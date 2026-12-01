@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
-use ontographia_adapters::load_ontology_from_path;
+use ontographia_adapters::{load_ontology, load_ontology_from_path};
 use ontographia_schema::{
     diff, diff_has_errors, emit_cypher25_constraints, GraphSchema, GraphSnapshot,
 };
@@ -101,4 +101,34 @@ fn diff_detects_missing_label() {
     let result = diff(&schema, &snapshot);
     assert!(diff_has_errors(&result));
     assert!(result.missing_labels.contains(&"Part".to_string()));
+}
+
+/// Two relationships with the same name previously last-won silently in
+/// `GraphSchema::from_com` (an `IndexMap` keyed by relationship name), so
+/// `otg schema` emitted a schema.json that kept only the last pair. The
+/// load-time structural check rejects the duplicate, which makes the
+/// last-win path unreachable for a loaded ontology.
+#[test]
+fn duplicate_relationship_name_fails_load_so_schema_cannot_last_win() {
+    let yaml = "\
+classes:
+  - name: Assembly
+  - name: Part
+  - name: Revision
+relationships:
+  - name: derived_from
+    from_class: Assembly
+    to_class: Part
+    direction: out
+  - name: derived_from
+    from_class: Part
+    to_class: Revision
+    direction: out
+";
+    let err = load_ontology(yaml.as_bytes(), Some("duplicated.native.yaml")).unwrap_err();
+    let msg = err.to_string();
+    assert!(
+        msg.contains("duplicate relationship name 'derived_from'"),
+        "{msg}"
+    );
 }
