@@ -131,4 +131,35 @@ mod tests {
         let ttl = "@prefix sh: <http://www.w3.org/ns/shacl#> .\n_:shape a sh:NodeShape ; sh:targetClass ex:Person .";
         assert!(ShaclAdapter::detect(ttl.as_bytes(), Some("shape.shacl.ttl")));
     }
+
+    /// A SHACL shape file reuses the turtle/OWL mapping, so its COM must be
+    /// valid for the registry-wide structural check: datatype ranges stay
+    /// properties, and the extracted constraints survive (issue #186).
+    #[test]
+    fn parses_shacl_ontology_valid_for_structural_check() {
+        let ttl = r#"
+@prefix ex: <http://example.org/ontographia/check#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+ex:Person a owl:Class .
+ex:name a owl:DatatypeProperty ;
+    rdfs:domain ex:Person ;
+    rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
+_:shape a sh:NodeShape ;
+    sh:targetClass ex:Person ;
+    sh:property [
+        sh:path ex:name ;
+        sh:datatype <http://www.w3.org/2001/XMLSchema#string> ;
+        sh:minCount 1
+    ] .
+"#;
+        let ont = ShaclAdapter::parse(ttl.as_bytes()).unwrap();
+        assert!(ont.resolve_class("Person").is_some());
+        let name = ont.resolve_property("Person", "name").unwrap();
+        assert_eq!(name.datatype, ontographia_core::com::Datatype::String);
+        assert!(!ont.relationships.iter().any(|r| r.name == "name"));
+        assert!(!ont.constraints.is_empty());
+        ont.validate_structure().unwrap();
+    }
 }

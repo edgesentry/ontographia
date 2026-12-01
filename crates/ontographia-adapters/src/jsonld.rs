@@ -178,4 +178,35 @@ mod tests {
         assert!(ont.classes.iter().any(|c| c.name == "Product"));
         assert!(ont.resolve_property("Part", "part_number").is_some());
     }
+
+    /// JSON-LD datatype properties go through the same turtle mapping, so
+    /// `xsd` ranges must not become relationships with an undeclared
+    /// `string` / `integer` to_class (issue #186).
+    #[test]
+    fn datatype_ranges_map_to_properties_not_relationships() {
+        let json = include_str!("../../../examples/manufacturing.jsonld");
+        let ont = JsonLdAdapter::parse(json.as_bytes()).unwrap();
+
+        assert_eq!(
+            ont.relationships
+                .iter()
+                .map(|r| r.name.as_str())
+                .collect::<Vec<_>>(),
+            vec![
+                "has_part",
+                "has_sub_part",
+                "supplied_by",
+                "located_at",
+                "produced_on",
+                "contains_part",
+                "has_defect"
+            ]
+        );
+        let lead_time = ont
+            .properties
+            .iter()
+            .find(|p| p.name == "lead_time_days" && p.owner_class == "Part")
+            .unwrap();
+        assert_eq!(lead_time.datatype, ontographia_core::com::Datatype::Integer);
+    }
 }
