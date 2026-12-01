@@ -1,5 +1,7 @@
+use crate::error::{OntographiaError, Result};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 /// Canonical Ontology Model — internal IR shared by all adapters and the query pipeline.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -179,6 +181,78 @@ impl CanonicalOntology {
                 .map(|c| c.super_classes.iter().any(|s| self.is_subclass_of(s, parent)))
                 .unwrap_or(false)
     }
+
+    /// Load-time structural check: class names, relationship names and
+    /// (`owner_class`, property name) pairs are unique, and every class
+    /// reference (`from_class`, `to_class`, `owner_class`, `super_classes`)
+    /// resolves to a declared class. Returns a single validation error naming
+    /// every offender, so one malformed ontology reports all of its problems.
+    pub fn validate_structure(&self) -> Result<()> {
+        let mut errors: Vec<String> = Vec::new();
+
+        let mut declared: HashSet<&str> = HashSet::new();
+        for class in &self.classes {
+            if !declared.insert(class.name.as_str()) {
+                errors.push(format!("duplicate class name '{}'", class.name));
+            }
+        }
+
+        let mut relationship_names: HashSet<&str> = HashSet::new();
+        for rel in &self.relationships {
+            if !relationship_names.insert(rel.name.as_str()) {
+                errors.push(format!("duplicate relationship name '{}'", rel.name));
+            }
+            if let Some(from) = &rel.from_class {
+                if !declared.contains(from.as_str()) {
+                    errors.push(format!(
+                        "undeclared class '{}' in from_class of relationship '{}'",
+                        from, rel.name
+                    ));
+                }
+            }
+            if let Some(to) = &rel.to_class {
+                if !declared.contains(to.as_str()) {
+                    errors.push(format!(
+                        "undeclared class '{}' in to_class of relationship '{}'",
+                        to, rel.name
+                    ));
+                }
+            }
+        }
+
+        let mut owned: HashSet<(&str, &str)> = HashSet::new();
+        for prop in &self.properties {
+            if !declared.contains(prop.owner_class.as_str()) {
+                errors.push(format!(
+                    "undeclared class '{}' in owner_class of property '{}'",
+                    prop.owner_class, prop.name
+                ));
+            }
+            if !owned.insert((prop.owner_class.as_str(), prop.name.as_str())) {
+                errors.push(format!(
+                    "duplicate property '{}' on class '{}'",
+                    prop.name, prop.owner_class
+                ));
+            }
+        }
+
+        for class in &self.classes {
+            for parent in &class.super_classes {
+                if !declared.contains(parent.as_str()) {
+                    errors.push(format!(
+                        "undeclared class '{}' in super_classes of class '{}'",
+                        parent, class.name
+                    ));
+                }
+            }
+        }
+
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(OntographiaError::Validation(errors.join("; ")))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -244,5 +318,115 @@ mod tests {
     fn resolve_property_via_inheritance() {
         let ont = sample();
         assert!(ont.resolve_property("Employee", "age").is_some());
+    }
+
+    #[test]
+    fn validate_structure_accepts_consistent_ontology() {
+        sample().validate_structure().unwrap();
+    }
+
+    #[test]
+    fn validate_structure_rejects_duplicate_class_name() {
+        let mut ont = sample();
+        ont.classes.push(ClassDef {
+            name: "Person".into(),
+            iri: None,
+            super_classes: vec![],
+            description: None,
+        });
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("duplicate class name 'Person'"), "{msg}");
+    }
+
+    #[test]
+    fn validate_structure_rejects_duplicate_relationship_name() {
+        let mut ont = sample();
+        ont.relationships.push(RelDef {
+            name: "knows".into(),
+            iri: None,
+            from_class: Some("Employee".into()),
+            to_class: Some("Person".into()),
+            direction: RelDirection::Out,
+        });
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("duplicate relationship name 'knows'"), "{msg}");
+    }
+
+    #[test]
+    fn validate_structure_rejects_duplicate_property_on_same_class() {
+        let mut ont = sample();
+        ont.properties.push(PropertyDef {
+            name: "age".into(),
+            iri: None,
+            owner_class: "Person".into(),
+            datatype: Datatype::Integer,
+            required: false,
+            unique: false,
+        });
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("duplicate property 'age' on class 'Person'"), "{msg}");
+    }
+
+    #[test]
+    fn validate_structure_rejects_undeclared_relationship_classes() {
+        let mut ont = sample();
+        ont.relationships[0].from_class = Some("Ghost".into());
+        ont.relationships[0].to_class = Some("Wraith".into());
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("undeclared class 'Ghost' in from_class of relationship 'knows'"),
+            "{msg}"
+        );
+        assert!(
+            msg.contains("undeclared class 'Wraith' in to_class of relationship 'knows'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn validate_structure_rejects_undeclared_owner_class() {
+        let mut ont = sample();
+        ont.properties[0].owner_class = "Ghost".into();
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("undeclared class 'Ghost' in owner_class of property 'name'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn validate_structure_rejects_undeclared_super_class() {
+        let mut ont = sample();
+        ont.classes[1].super_classes.push("Ghost".into());
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("undeclared class 'Ghost' in super_classes of class 'Employee'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn validate_structure_reports_every_offender_at_once() {
+        let mut ont = sample();
+        ont.relationships.push(RelDef {
+            name: "knows".into(),
+            iri: None,
+            from_class: Some("Person".into()),
+            to_class: Some("Ghost".into()),
+            direction: RelDirection::Out,
+        });
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'knows'")
+                && msg.contains("duplicate relationship name 'knows'"),
+            "{msg}"
+        );
     }
 }

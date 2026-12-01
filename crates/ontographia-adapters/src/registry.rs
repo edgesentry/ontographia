@@ -62,4 +62,14 @@ mod tests {
         let ont = load_ontology(yaml.as_bytes(), Some("manufacturing.native.yaml")).unwrap();
         assert!(!ont.classes.is_empty());
     }
+
+    #[test]
+    fn load_ontology_rejects_malformed_native_yaml() {
+        // The native adapter runs the COM structural check, so the shared
+        // load entry point (CLI / FFI / Python) cannot return this ontology.
+        let yaml = "classes:\n  - name: A\n  - name: A\n";
+        let err = load_ontology(yaml.as_bytes(), Some("bad.native.yaml")).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("duplicate class name 'A'"), "{msg}");
+    }
 }

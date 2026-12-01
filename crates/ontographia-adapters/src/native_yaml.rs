@@ -2,12 +2,13 @@ use indexmap::IndexMap;
 use ontographia_core::com::{
     CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelDirection, SourceMetadata,
 };
-use ontographia_core::error::Result;
+use ontographia_core::error::{OntographiaError, Result};
 use serde::Deserialize;
 
 use crate::registry::OntologyAdapter;
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct NativeOntology {
     #[serde(default)]
     namespaces: IndexMap<String, String>,
@@ -19,6 +20,7 @@ struct NativeOntology {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct NativeClass {
     name: String,
     #[serde(default)]
@@ -28,6 +30,7 @@ struct NativeClass {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct NativeRel {
     name: String,
     #[serde(default)]
@@ -39,6 +42,7 @@ struct NativeRel {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct NativeProp {
     name: String,
     owner_class: String,
@@ -72,7 +76,17 @@ impl OntologyAdapter for NativeYamlAdapter {
 
     fn parse(source: &[u8]) -> Result<CanonicalOntology> {
         let raw: NativeOntology = serde_yaml::from_slice(source)?;
-        Ok(CanonicalOntology {
+        let mut relationships = Vec::with_capacity(raw.relationships.len());
+        for r in raw.relationships {
+            relationships.push(RelDef {
+                name: r.name.clone(),
+                iri: None,
+                from_class: r.from_class,
+                to_class: r.to_class,
+                direction: parse_direction(&r.name, r.direction.as_deref())?,
+            });
+        }
+        let ontology = CanonicalOntology {
             namespaces: raw.namespaces,
             classes: raw
                 .classes
@@ -84,21 +98,7 @@ impl OntologyAdapter for NativeYamlAdapter {
                     description: c.description,
                 })
                 .collect(),
-            relationships: raw
-                .relationships
-                .into_iter()
-                .map(|r| RelDef {
-                    name: r.name,
-                    iri: None,
-                    from_class: r.from_class,
-                    to_class: r.to_class,
-                    direction: match r.direction.as_deref() {
-                        Some("in") => RelDirection::In,
-                        Some("both") => RelDirection::Both,
-                        _ => RelDirection::Out,
-                    },
-                })
-                .collect(),
+            relationships,
             properties: raw
                 .properties
                 .into_iter()
@@ -117,11 +117,27 @@ impl OntologyAdapter for NativeYamlAdapter {
                 uri: None,
                 version: None,
             },
-        })
+        };
+        ontology.validate_structure()?;
+        Ok(ontology)
     }
 
     fn supported_extensions() -> &'static [&'static str] {
         &[".native.yaml", ".ontographia.yaml", ".ont.yaml"]
+    }
+}
+
+fn parse_direction(rel_name: &str, value: Option<&str>) -> Result<RelDirection> {
+    match value {
+        // Omitted direction still defaults to out.
+        None => Ok(RelDirection::Out),
+        Some("out") => Ok(RelDirection::Out),
+        Some("in") => Ok(RelDirection::In),
+        Some("both") => Ok(RelDirection::Both),
+        Some(other) => Err(OntographiaError::Validation(format!(
+            "unrecognised direction '{other}' on relationship '{rel_name}' \
+             (expected 'out', 'in' or 'both')"
+        ))),
     }
 }
 
@@ -141,10 +157,301 @@ fn parse_datatype(value: Option<&str>) -> Datatype {
 mod tests {
     use super::*;
 
+    fn parse(yaml: &str) -> Result<CanonicalOntology> {
+        NativeYamlAdapter::parse(yaml.as_bytes())
+    }
+
+    fn err_msg(yaml: &str) -> String {
+        parse(yaml).unwrap_err().to_string()
+    }
+
+    fn valid() -> String {
+        "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: R
+    from_class: A
+    to_class: B
+    direction: out
+properties:
+  - name: id
+    owner_class: A
+    datatype: string
+"
+        .to_string()
+    }
+
     #[test]
     fn parses_native_yaml() {
         let yaml = include_str!("../../../examples/manufacturing.native.yaml");
         let ont = NativeYamlAdapter::parse(yaml.as_bytes()).unwrap();
         assert_eq!(ont.classes[0].name, "Product");
+    }
+
+    #[test]
+    fn committed_native_examples_still_load() {
+        for yaml in [
+            include_str!("../../../examples/manufacturing.native.yaml"),
+            include_str!("../../../examples/part_usage.native.yaml"),
+            include_str!("../../../examples/movies.native.yaml"),
+            include_str!("../../../examples/plm/plm.native.yaml"),
+        ] {
+            NativeYamlAdapter::parse(yaml.as_bytes())
+                .unwrap_or_else(|e| panic!("committed example must load: {e}"));
+        }
+    }
+
+    #[test]
+    fn issue_reproduction_fails_load() {
+        // Exact YAML from issue #165: undeclared Ghost, duplicate R,
+        // unknown bogus_key. serde rejects the unknown key first.
+        let yaml = "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: R
+    from_class: A
+    to_class: Ghost      # not declared
+    direction: out
+    bogus_key: 1         # unknown key
+  - name: R              # duplicate name
+    from_class: B
+    to_class: A
+    direction: out
+properties:
+  - name: id
+    owner_class: A
+    datatype: string
+";
+        let msg = err_msg(yaml);
+        assert!(msg.contains("bogus_key"), "{msg}");
+    }
+
+    #[test]
+    fn structural_reproduction_names_ghost_and_duplicate_r() {
+        // Issue #165 reproduction without the unknown key, so the
+        // structural check runs and names every offender.
+        let yaml = "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: R
+    from_class: A
+    to_class: Ghost
+    direction: out
+  - name: R
+    from_class: B
+    to_class: A
+    direction: out
+properties:
+  - name: id
+    owner_class: A
+    datatype: string
+";
+        let msg = err_msg(yaml);
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'R'")
+                && msg.contains("duplicate relationship name 'R'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_top_level_key() {
+        let mut yaml = valid();
+        yaml.push_str("bogus_top_level: 1\n");
+        let msg = err_msg(&yaml);
+        assert!(msg.contains("bogus_top_level"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_unknown_key_on_class() {
+        let yaml = "\
+classes:
+  - name: A
+    bogus_key: 1
+";
+        let msg = err_msg(yaml);
+        assert!(msg.contains("bogus_key"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_unknown_key_on_property() {
+        let yaml = "\
+classes:
+  - name: A
+properties:
+  - name: id
+    owner_class: A
+    bogus_key: 1
+";
+        let msg = err_msg(yaml);
+        assert!(msg.contains("bogus_key"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_undeclared_relationship_class() {
+        let yaml = "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: R
+    from_class: A
+    to_class: B
+    direction: out
+  - name: S
+    from_class: A
+    to_class: Ghost
+properties:
+  - name: id
+    owner_class: A
+    datatype: string
+";
+        let msg = err_msg(yaml);
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'S'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_relationship_name() {
+        // Two derived_from pairs with different from/to must fail instead
+        // of letting schema.json keep only the last pair.
+        let yaml = "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: derived_from
+    from_class: A
+    to_class: B
+    direction: out
+  - name: derived_from
+    from_class: B
+    to_class: A
+    direction: out
+";
+        let msg = err_msg(yaml);
+        assert!(
+            msg.contains("duplicate relationship name 'derived_from'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_class_name() {
+        let yaml = "\
+classes:
+  - name: A
+  - name: A
+";
+        let msg = err_msg(yaml);
+        assert!(msg.contains("duplicate class name 'A'"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_undeclared_super_class() {
+        let yaml = "\
+classes:
+  - name: A
+    super_classes: [Ghost]
+";
+        let msg = err_msg(yaml);
+        assert!(
+            msg.contains("undeclared class 'Ghost' in super_classes of class 'A'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn rejects_undeclared_owner_class() {
+        let yaml = "\
+classes:
+  - name: A
+properties:
+  - name: id
+    owner_class: Ghost
+";
+        let msg = err_msg(yaml);
+        assert!(
+            msg.contains("undeclared class 'Ghost' in owner_class of property 'id'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_property_on_class() {
+        let mut yaml = valid();
+        yaml.push_str("  - name: id\n    owner_class: A\n    datatype: integer\n");
+        let msg = err_msg(&yaml);
+        assert!(
+            msg.contains("duplicate property 'id' on class 'A'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn unrecognised_direction_fails() {
+        for bad in ["bogus", "OUT", "In", "Both"] {
+            let yaml = format!(
+                "classes:\n  - name: A\n  - name: B\nrelationships:\n  - name: R\n    \
+                 from_class: A\n    to_class: B\n    direction: {bad}\n"
+            );
+            let msg = err_msg(&yaml);
+            assert!(
+                msg.contains("unrecognised direction") && msg.contains(bad),
+                "direction={bad:?}: {msg}"
+            );
+        }
+        // The empty string is not a direction either.
+        let yaml = "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: R
+    from_class: A
+    to_class: B
+    direction: ''
+";
+        let msg = err_msg(yaml);
+        assert!(msg.contains("unrecognised direction ''"), "{msg}");
+    }
+
+    #[test]
+    fn omitted_direction_defaults_to_out() {
+        let yaml = "\
+classes:
+  - name: A
+  - name: B
+relationships:
+  - name: R
+    from_class: A
+    to_class: B
+";
+        let ont = parse(yaml).unwrap();
+        assert_eq!(ont.relationships[0].direction, RelDirection::Out);
+    }
+
+    #[test]
+    fn explicit_directions_parse() {
+        for (raw, expected) in [
+            ("out", RelDirection::Out),
+            ("in", RelDirection::In),
+            ("both", RelDirection::Both),
+        ] {
+            let yaml = format!(
+                "classes:\n  - name: A\n  - name: B\nrelationships:\n  - name: R\n    \
+                 from_class: A\n    to_class: B\n    direction: {raw}\n"
+            );
+            let ont = parse(&yaml).unwrap_or_else(|e| panic!("direction {raw:?}: {e}"));
+            assert_eq!(ont.relationships[0].direction, expected);
+        }
     }
 }
