@@ -14,31 +14,30 @@ pub struct AdapterRegistry;
 
 impl AdapterRegistry {
     pub fn load(source: &[u8], path_hint: Option<&str>) -> Result<CanonicalOntology> {
-        if crate::native_yaml::NativeYamlAdapter::detect(source, path_hint) {
-            return crate::native_yaml::NativeYamlAdapter::parse(source);
-        }
-        if crate::linkml::LinkMlAdapter::detect(source, path_hint) {
-            return crate::linkml::LinkMlAdapter::parse(source);
-        }
-        if crate::obo::OboAdapter::detect(source, path_hint) {
-            return crate::obo::OboAdapter::parse(source);
-        }
-        if crate::jsonld::JsonLdAdapter::detect(source, path_hint) {
-            return crate::jsonld::JsonLdAdapter::parse(source);
-        }
-        if crate::turtle_owl::TurtleOwlAdapter::detect(source, path_hint) {
-            return crate::turtle_owl::TurtleOwlAdapter::parse(source);
-        }
-        if crate::shacl::ShaclAdapter::detect(source, path_hint) {
-            return crate::shacl::ShaclAdapter::parse(source);
-        }
-        if crate::skos::SkosAdapter::detect(source, path_hint) {
-            return crate::skos::SkosAdapter::parse(source);
-        }
-
-        Err(OntographiaError::UnsupportedFormat(
-            "could not detect ontology format".into(),
-        ))
+        let ontology = if crate::native_yaml::NativeYamlAdapter::detect(source, path_hint) {
+            crate::native_yaml::NativeYamlAdapter::parse(source)?
+        } else if crate::linkml::LinkMlAdapter::detect(source, path_hint) {
+            crate::linkml::LinkMlAdapter::parse(source)?
+        } else if crate::obo::OboAdapter::detect(source, path_hint) {
+            crate::obo::OboAdapter::parse(source)?
+        } else if crate::jsonld::JsonLdAdapter::detect(source, path_hint) {
+            crate::jsonld::JsonLdAdapter::parse(source)?
+        } else if crate::turtle_owl::TurtleOwlAdapter::detect(source, path_hint) {
+            crate::turtle_owl::TurtleOwlAdapter::parse(source)?
+        } else if crate::shacl::ShaclAdapter::detect(source, path_hint) {
+            crate::shacl::ShaclAdapter::parse(source)?
+        } else if crate::skos::SkosAdapter::detect(source, path_hint) {
+            crate::skos::SkosAdapter::parse(source)?
+        } else {
+            return Err(OntographiaError::UnsupportedFormat(
+                "could not detect ontology format".into(),
+            ));
+        };
+        // Structural check for every format the registry can load, so a
+        // malformed ontology cannot pass `load_ontology` /
+        // `load_ontology_from_path` regardless of the adapter that parsed it.
+        ontology.validate_structure()?;
+        Ok(ontology)
     }
 }
 
@@ -56,6 +55,14 @@ pub fn load_ontology_from_path(path: impl AsRef<std::path::Path>) -> Result<Cano
 mod tests {
     use super::*;
 
+    fn load(bytes: &[u8], path: &str) -> Result<CanonicalOntology> {
+        load_ontology(bytes, Some(path))
+    }
+
+    fn err_msg(bytes: &[u8], path: &str) -> String {
+        load(bytes, path).unwrap_err().to_string()
+    }
+
     #[test]
     fn loads_native_yaml_by_extension() {
         let yaml = include_str!("../../../examples/manufacturing.native.yaml");
@@ -65,11 +72,265 @@ mod tests {
 
     #[test]
     fn load_ontology_rejects_malformed_native_yaml() {
-        // The native adapter runs the COM structural check, so the shared
-        // load entry point (CLI / FFI / Python) cannot return this ontology.
+        // The registry runs the COM structural check for every format, so the
+        // shared load entry point (CLI / FFI / Python) cannot return this
+        // ontology.
         let yaml = "classes:\n  - name: A\n  - name: A\n";
-        let err = load_ontology(yaml.as_bytes(), Some("bad.native.yaml")).unwrap_err();
-        let msg = err.to_string();
+        let msg = err_msg(yaml.as_bytes(), "bad.native.yaml");
         assert!(msg.contains("duplicate class name 'A'"), "{msg}");
+    }
+
+    /// Every committed example must load through the registry with the
+    /// structural check on (issue #186).
+    #[test]
+    fn committed_examples_load_for_every_format() {
+        for (path, bytes) in [
+            (
+                "manufacturing.native.yaml",
+                include_str!("../../../examples/manufacturing.native.yaml"),
+            ),
+            (
+                "part_usage.native.yaml",
+                include_str!("../../../examples/part_usage.native.yaml"),
+            ),
+            (
+                "movies.native.yaml",
+                include_str!("../../../examples/movies.native.yaml"),
+            ),
+            (
+                "plm/plm.native.yaml",
+                include_str!("../../../examples/plm/plm.native.yaml"),
+            ),
+            (
+                "manufacturing.linkml.yaml",
+                include_str!("../../../examples/manufacturing.linkml.yaml"),
+            ),
+            (
+                "manufacturing.owl.ttl",
+                include_str!("../../../examples/manufacturing.owl.ttl"),
+            ),
+            (
+                "manufacturing.jsonld",
+                include_str!("../../../examples/manufacturing.jsonld"),
+            ),
+            (
+                "manufacturing.obo",
+                include_str!("../../../examples/manufacturing.obo"),
+            ),
+        ] {
+            load(bytes.as_bytes(), path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        }
+    }
+
+    // --- Turtle / OWL: genuine structural faults fail load and name the
+    // offender. Datatype ranges must not mask these failures (issue #186).
+
+    const OWL_PREFIXES: &str = "\
+@prefix ex: <http://example.org/ontographia/check#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+";
+
+    #[test]
+    fn owl_undeclared_range_class_fails_load() {
+        let ttl = format!(
+            "{OWL_PREFIXES}\
+ex:A a owl:Class .
+ex:B a owl:Class .
+ex:has_ghost a owl:ObjectProperty ;
+    rdfs:domain ex:A ;
+    rdfs:range ex:Ghost .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "ghost.owl.ttl");
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'has_ghost'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn owl_duplicate_relationship_name_fails_load() {
+        let ttl = format!(
+            "{OWL_PREFIXES}\
+ex:A a owl:Class .
+ex:B a owl:Class .
+ex:linked a owl:ObjectProperty ;
+    rdfs:domain ex:A ;
+    rdfs:range ex:B .
+<http://example.org/ontographia/other#linked> a owl:ObjectProperty ;
+    rdfs:domain ex:B ;
+    rdfs:range ex:A .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "dup-rel.owl.ttl");
+        assert!(
+            msg.contains("duplicate relationship name 'linked'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn owl_duplicate_class_name_fails_load() {
+        let ttl = format!(
+            "{OWL_PREFIXES}\
+ex:Widget a owl:Class .
+<http://example.org/ontographia/other#Widget> a owl:Class .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "dup-class.owl.ttl");
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
+    }
+
+    // --- JSON-LD reaches the same turtle mapping, so the same genuine
+    // faults fail load there too.
+
+    const JSONLD_CONTEXT: &str = r#"{
+  "@context": {
+    "ex": "http://example.org/ontographia/check#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#"
+  },
+  "@graph": ["#;
+
+    #[test]
+    fn jsonld_undeclared_range_class_fails_load() {
+        let json = format!(
+            r#"{JSONLD_CONTEXT}
+    {{ "@id": "ex:A", "@type": "owl:Class" }},
+    {{ "@id": "ex:B", "@type": "owl:Class" }},
+    {{ "@id": "ex:has_ghost", "@type": "owl:ObjectProperty",
+      "rdfs:domain": {{ "@id": "ex:A" }},
+      "rdfs:range": {{ "@id": "ex:Ghost" }} }}
+  ]
+}}"#
+        );
+        let msg = err_msg(json.as_bytes(), "ghost.jsonld");
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'has_ghost'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn jsonld_duplicate_relationship_name_fails_load() {
+        let json = format!(
+            r#"{JSONLD_CONTEXT}
+    {{ "@id": "ex:A", "@type": "owl:Class" }},
+    {{ "@id": "ex:B", "@type": "owl:Class" }},
+    {{ "@id": "ex:linked", "@type": "owl:ObjectProperty",
+      "rdfs:domain": {{ "@id": "ex:A" }},
+      "rdfs:range": {{ "@id": "ex:B" }} }},
+    {{ "@id": "http://example.org/ontographia/other#linked",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": {{ "@id": "ex:B" }},
+      "rdfs:range": {{ "@id": "ex:A" }} }}
+  ]
+}}"#
+        );
+        let msg = err_msg(json.as_bytes(), "dup-rel.jsonld");
+        assert!(
+            msg.contains("duplicate relationship name 'linked'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn jsonld_duplicate_class_name_fails_load() {
+        let json = format!(
+            r#"{JSONLD_CONTEXT}
+    {{ "@id": "ex:Widget", "@type": "owl:Class" }},
+    {{ "@id": "http://example.org/ontographia/other#Widget", "@type": "owl:Class" }}
+  ]
+}}"#
+        );
+        let msg = err_msg(json.as_bytes(), "dup-class.jsonld");
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
+    }
+
+    // --- OBO: `[Term]` and `[Typedef]` stanzas must map to the COM without
+    // inventing undeclared classes.
+
+    #[test]
+    fn obo_undeclared_is_a_parent_fails_load() {
+        let obo = "\
+format-version: 1.2
+
+[Term]
+id: MFG:0000001
+name: Widget
+
+[Term]
+id: MFG:0000002
+name: Sprocket
+is_a: MFG:9999999 ! Ghost
+";
+        let msg = err_msg(obo.as_bytes(), "ghost.obo");
+        assert!(
+            msg.contains("undeclared class 'MFG:9999999' in super_classes of class 'Sprocket'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn obo_undeclared_relationship_target_fails_load() {
+        let obo = "\
+format-version: 1.2
+
+[Term]
+id: MFG:0000001
+name: Widget
+
+[Typedef]
+id: has_part
+name: has_part
+
+[Term]
+id: MFG:0000002
+name: Sprocket
+relationship: has_part MFG:9999999 ! Ghost
+";
+        let msg = err_msg(obo.as_bytes(), "ghost-target.obo");
+        assert!(
+            msg.contains("undeclared class 'MFG:9999999' in to_class of relationship 'has_part'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn obo_duplicate_typedef_name_fails_load() {
+        let obo = "\
+format-version: 1.2
+
+[Typedef]
+id: has_part
+name: has_part
+
+[Typedef]
+id: part_of
+name: has_part
+";
+        let msg = err_msg(obo.as_bytes(), "dup-rel.obo");
+        assert!(
+            msg.contains("duplicate relationship name 'has_part'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn obo_duplicate_term_name_fails_load() {
+        let obo = "\
+format-version: 1.2
+
+[Term]
+id: MFG:0000001
+name: Widget
+
+[Term]
+id: MFG:0000002
+name: Widget
+";
+        let msg = err_msg(obo.as_bytes(), "dup-class.obo");
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
     }
 }

@@ -118,7 +118,8 @@ impl OntologyAdapter for NativeYamlAdapter {
                 version: None,
             },
         };
-        ontology.validate_structure()?;
+        // The structural check runs in `AdapterRegistry::load` for every
+        // format, so it is not repeated here.
         Ok(ontology)
     }
 
@@ -156,9 +157,13 @@ fn parse_datatype(value: Option<&str>) -> Datatype {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // The structural check lives in `AdapterRegistry::load`, so these tests go
+    // through the shared load entry point (CLI / FFI / Python) rather than
+    // calling the adapter directly.
+    use crate::registry::load_ontology;
 
     fn parse(yaml: &str) -> Result<CanonicalOntology> {
-        NativeYamlAdapter::parse(yaml.as_bytes())
+        load_ontology(yaml.as_bytes(), Some("fixture.native.yaml"))
     }
 
     fn err_msg(yaml: &str) -> String {
@@ -186,7 +191,7 @@ properties:
     #[test]
     fn parses_native_yaml() {
         let yaml = include_str!("../../../examples/manufacturing.native.yaml");
-        let ont = NativeYamlAdapter::parse(yaml.as_bytes()).unwrap();
+        let ont = parse(yaml).unwrap();
         assert_eq!(ont.classes[0].name, "Product");
     }
 
@@ -198,8 +203,7 @@ properties:
             include_str!("../../../examples/movies.native.yaml"),
             include_str!("../../../examples/plm/plm.native.yaml"),
         ] {
-            NativeYamlAdapter::parse(yaml.as_bytes())
-                .unwrap_or_else(|e| panic!("committed example must load: {e}"));
+            parse(yaml).unwrap_or_else(|e| panic!("committed example must load: {e}"));
         }
     }
 

@@ -23,7 +23,10 @@ impl OntologyAdapter for SkosAdapter {
 
     fn parse(source: &[u8]) -> Result<CanonicalOntology> {
         let mut ont = TurtleOwlAdapter::parse(source)?;
-        if ont.classes.is_empty() {
+        // The injected relationships below point at `Concept`, so it must be
+        // declared even when the file also declares `owl:Class` classes —
+        // otherwise the COM references an undeclared class.
+        if !ont.classes.iter().any(|c| c.name == "Concept") {
             ont.classes.push(ClassDef {
                 name: "Concept".into(),
                 iri: Some("http://www.w3.org/2004/02/skos/core#Concept".into()),
@@ -74,5 +77,30 @@ ex:Thing a owl:Class .
 "#;
         let ont = SkosAdapter::parse(ttl.as_bytes()).unwrap();
         assert!(ont.relationships.iter().any(|r| r.name == "broader"));
+    }
+
+    /// The injected `broader` / `narrower` / `related` relationships point at
+    /// `Concept`, so it must be declared even when the file declares other
+    /// `owl:Class` classes — otherwise the registry-wide structural check
+    /// rejects the ontology (issue #186).
+    #[test]
+    fn concept_is_declared_alongside_owl_classes() {
+        let ttl = r#"
+@prefix ex: <http://example.org/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+ex:Thing a owl:Class .
+"#;
+        let ont = SkosAdapter::parse(ttl.as_bytes()).unwrap();
+        assert!(ont.resolve_class("Thing").is_some());
+        assert!(ont.resolve_class("Concept").is_some());
+        for name in ["broader", "narrower", "related"] {
+            let rel = ont.resolve_relationship(name).unwrap();
+            assert_eq!(rel.from_class.as_deref(), Some("Concept"));
+            assert_eq!(rel.to_class.as_deref(), Some("Concept"));
+        }
+        // The COM is valid for the registry-wide structural check whether
+        // the SKOS file declares its own classes or not.
+        ont.validate_structure().unwrap();
     }
 }

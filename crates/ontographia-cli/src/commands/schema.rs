@@ -61,3 +61,47 @@ fn write_file(path: &PathBuf, contents: &str, label: &str) -> Result<(), Box<dyn
     eprintln!("wrote {label}: {}", path.display());
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn example_path(name: &str) -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples")
+            .join(name)
+    }
+
+    /// `otg schema` must exit 0 on every committed example format now that
+    /// the registry runs the structural check for all of them (issue #186):
+    /// owl.ttl, jsonld, obo and linkml included.
+    #[test]
+    fn schema_command_accepts_every_committed_example_format() {
+        for name in [
+            "manufacturing.native.yaml",
+            "manufacturing.linkml.yaml",
+            "manufacturing.owl.ttl",
+            "manufacturing.jsonld",
+            "manufacturing.obo",
+        ] {
+            let json_out = std::env::temp_dir().join(format!(
+                "ontographia-schema-{}-{name}.json",
+                std::process::id()
+            ));
+            let cypher_out = std::env::temp_dir().join(format!(
+                "ontographia-schema-{}-{name}.cypher",
+                std::process::id()
+            ));
+            let args = SchemaArgs {
+                ontology: example_path(name),
+                out: Some(cypher_out.clone()),
+                json_out: Some(json_out.clone()),
+                snapshot: None,
+            };
+            super::run(args).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert!(json_out.exists(), "{name}: schema.json must be written");
+            let _ = fs::remove_file(&json_out);
+            let _ = fs::remove_file(&cypher_out);
+        }
+    }
+}
