@@ -65,6 +65,11 @@ impl OntologyAdapter for TurtleOwlAdapter {
     }
 
     fn detect(source: &[u8], path_hint: Option<&str>) -> bool {
+        // `.shacl.ttl` and `.skos.ttl` are Turtle too, but belong to the
+        // SHACL and SKOS adapters, which the registry probes after this one.
+        if path_hint.is_some_and(|p| p.ends_with(".shacl.ttl") || p.ends_with(".skos.ttl")) {
+            return false;
+        }
         if path_hint.is_some_and(|p| {
             p.ends_with(".ttl") || p.ends_with(".turtle") || p.ends_with(".owl")
         }) {
