@@ -333,4 +333,226 @@ name: Widget
         let msg = err_msg(obo.as_bytes(), "dup-class.obo");
         assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
     }
+
+    // --- SHACL and SKOS files reach their own adapters instead of the
+    // general Turtle/OWL mapping (issue #188). The registry still runs the
+    // structural check on those loads, so genuine faults fail there too.
+
+    const SHACL_PREFIXES: &str = "\
+@prefix ex: <http://example.org/ontographia/check#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+";
+
+    const SKOS_PREFIXES: &str = "\
+@prefix ex: <http://example.org/ontographia/check#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+";
+
+    #[test]
+    fn shacl_ttl_path_loads_as_shacl() {
+        // `@prefix`, an `owl:Class` and a `sh:NodeShape` in one file: the
+        // Turtle/OWL probe used to claim it because of the `.ttl` suffix.
+        let ttl = format!(
+            "{SHACL_PREFIXES}\
+ex:Person a owl:Class .
+ex:name a owl:DatatypeProperty ;
+    rdfs:domain ex:Person ;
+    rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
+_:shape a sh:NodeShape ;
+    sh:targetClass ex:Person .
+"
+        );
+        let ont = load(ttl.as_bytes(), "shape.shacl.ttl").unwrap();
+        assert_eq!(ont.source.format.as_deref(), Some("shacl"));
+        assert!(ont.resolve_class("Person").is_some());
+        assert!(!ont.constraints.is_empty());
+    }
+
+    #[test]
+    fn skos_ttl_path_with_owl_class_loads_as_skos() {
+        // An `owl:Class` plus `skos:Concept` / `skos:broader`: the
+        // Turtle/OWL mapping used to keep only the OWL class and drop the
+        // SKOS terms.
+        let ttl = format!(
+            "{SKOS_PREFIXES}\
+ex:Thing a owl:Class .
+ex:ConceptA a skos:Concept ;
+    skos:broader ex:ConceptB .
+ex:ConceptB a skos:Concept .
+"
+        );
+        let ont = load(ttl.as_bytes(), "vocab.skos.ttl").unwrap();
+        assert_eq!(ont.source.format.as_deref(), Some("skos"));
+        assert!(ont.resolve_class("Thing").is_some());
+        assert!(ont.resolve_class("Concept").is_some());
+        for name in ["broader", "narrower", "related"] {
+            assert!(ont.relationships.iter().any(|r| r.name == name), "{name}");
+        }
+    }
+
+    #[test]
+    fn skos_concepts_only_ttl_is_not_an_empty_load() {
+        // Only `skos:Concept` and `skos:broader`: this used to succeed with
+        // 0 classes and 0 relationships through the Turtle/OWL mapping.
+        let ttl = format!(
+            "{SKOS_PREFIXES}\
+ex:ConceptA a skos:Concept ;
+    skos:broader ex:ConceptB .
+ex:ConceptB a skos:Concept .
+"
+        );
+        let ont = load(ttl.as_bytes(), "concepts-only.skos.ttl").unwrap();
+        assert_eq!(ont.source.format.as_deref(), Some("skos"));
+        assert!(!ont.classes.is_empty());
+        assert!(!ont.relationships.is_empty());
+        assert!(ont.resolve_class("Concept").is_some());
+        for name in ["broader", "narrower", "related"] {
+            assert!(ont.relationships.iter().any(|r| r.name == name), "{name}");
+        }
+    }
+
+    #[test]
+    fn owl_turtle_example_still_loads_as_turtle_owl() {
+        // Plain OWL/Turtle without SHACL or SKOS markers keeps the general
+        // Turtle/OWL adapter (issue #188).
+        let ttl = include_str!("../../../examples/manufacturing.owl.ttl");
+        let ont = load(ttl.as_bytes(), "manufacturing.owl.ttl").unwrap();
+        assert_eq!(ont.source.format.as_deref(), Some("turtle_owl"));
+        assert!(ont.classes.iter().any(|c| c.name == "Product"));
+    }
+
+    #[test]
+    fn shacl_undeclared_range_class_fails_load() {
+        let ttl = format!(
+            "{SHACL_PREFIXES}\
+ex:A a owl:Class .
+ex:B a owl:Class .
+ex:has_ghost a owl:ObjectProperty ;
+    rdfs:domain ex:A ;
+    rdfs:range ex:Ghost .
+_:shape a sh:NodeShape ;
+    sh:targetClass ex:A .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "ghost.shacl.ttl");
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'has_ghost'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn shacl_duplicate_class_name_fails_load() {
+        let ttl = format!(
+            "{SHACL_PREFIXES}\
+ex:Widget a owl:Class .
+<http://example.org/ontographia/other#Widget> a owl:Class .
+_:shape a sh:NodeShape ;
+    sh:targetClass ex:Widget .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "dup-class.shacl.ttl");
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
+    }
+
+    #[test]
+    fn shacl_duplicate_relationship_name_fails_load() {
+        let ttl = format!(
+            "{SHACL_PREFIXES}\
+ex:A a owl:Class .
+ex:B a owl:Class .
+ex:linked a owl:ObjectProperty ;
+    rdfs:domain ex:A ;
+    rdfs:range ex:B .
+<http://example.org/ontographia/other#linked> a owl:ObjectProperty ;
+    rdfs:domain ex:B ;
+    rdfs:range ex:A .
+_:shape a sh:NodeShape ;
+    sh:targetClass ex:A .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "dup-rel.shacl.ttl");
+        assert!(
+            msg.contains("duplicate relationship name 'linked'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn skos_undeclared_range_class_fails_load() {
+        let ttl = format!(
+            "{SKOS_PREFIXES}\
+ex:A a owl:Class .
+ex:B a owl:Class .
+ex:has_ghost a owl:ObjectProperty ;
+    rdfs:domain ex:A ;
+    rdfs:range ex:Ghost .
+ex:ConceptA a skos:Concept .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "ghost.skos.ttl");
+        assert!(
+            msg.contains("undeclared class 'Ghost' in to_class of relationship 'has_ghost'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn skos_duplicate_class_name_fails_load() {
+        let ttl = format!(
+            "{SKOS_PREFIXES}\
+ex:Widget a owl:Class .
+<http://example.org/ontographia/other#Widget> a owl:Class .
+ex:ConceptA a skos:Concept .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "dup-class.skos.ttl");
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
+    }
+
+    #[test]
+    fn skos_duplicate_relationship_name_fails_load() {
+        let ttl = format!(
+            "{SKOS_PREFIXES}\
+ex:A a owl:Class .
+ex:B a owl:Class .
+ex:linked a owl:ObjectProperty ;
+    rdfs:domain ex:A ;
+    rdfs:range ex:B .
+<http://example.org/ontographia/other#linked> a owl:ObjectProperty ;
+    rdfs:domain ex:B ;
+    rdfs:range ex:A .
+ex:ConceptA a skos:Concept .
+"
+        );
+        let msg = err_msg(ttl.as_bytes(), "dup-rel.skos.ttl");
+        assert!(
+            msg.contains("duplicate relationship name 'linked'"),
+            "{msg}"
+        );
+    }
+
+    // --- LinkML: a repeated class key in the `classes` mapping fails load
+    // instead of silently keeping the last declaration (issue #188).
+
+    #[test]
+    fn linkml_duplicate_class_name_fails_load() {
+        let yaml = "\
+id: http://example.org/ontographia/check
+name: check
+linkml_version: 1.7.0
+classes:
+  Widget:
+    description: first
+  Widget:
+    description: second
+slots: {}
+";
+        let msg = err_msg(yaml.as_bytes(), "dup-class.linkml.yaml");
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
+    }
 }

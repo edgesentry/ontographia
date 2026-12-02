@@ -3,6 +3,7 @@ use ontographia_core::com::{
     CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelDirection, SourceMetadata,
 };
 use ontographia_core::error::Result;
+use serde::de::{Error, MapAccess, Visitor};
 use serde::Deserialize;
 
 use crate::registry::OntologyAdapter;
@@ -18,7 +19,7 @@ struct LinkMlSchema {
     prefixes: IndexMap<String, String>,
     #[serde(default)]
     default_range: Option<String>,
-    classes: IndexMap<String, LinkMlClass>,
+    classes: UniqueClasses,
     #[serde(default)]
     slots: IndexMap<String, LinkMlSlot>,
 }
@@ -31,6 +32,45 @@ struct LinkMlClass {
     slots: Vec<String>,
     #[serde(default)]
     description: Option<String>,
+}
+
+/// LinkML `classes` mapping that rejects duplicate keys. A YAML mapping with
+/// a repeated class name would otherwise keep only the last declaration, so
+/// the earlier definition would silently disappear before the structural
+/// check could report the clash (issue #188).
+#[derive(Debug, Default)]
+struct UniqueClasses(IndexMap<String, LinkMlClass>);
+
+impl<'de> Deserialize<'de> for UniqueClasses {
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        struct ClassesVisitor;
+
+        impl<'de> Visitor<'de> for ClassesVisitor {
+            type Value = UniqueClasses;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a mapping of class names to class definitions")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> std::result::Result<Self::Value, A::Error>
+            where
+                A: MapAccess<'de>,
+            {
+                let mut classes: IndexMap<String, LinkMlClass> = IndexMap::new();
+                while let Some((name, class)) = map.next_entry::<String, LinkMlClass>()? {
+                    if classes.insert(name.clone(), class).is_some() {
+                        return Err(Error::custom(format!("duplicate class name '{name}'")));
+                    }
+                }
+                Ok(UniqueClasses(classes))
+            }
+        }
+
+        deserializer.deserialize_map(ClassesVisitor)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -67,7 +107,7 @@ impl OntologyAdapter for LinkMlAdapter {
         let mut properties = Vec::new();
         let mut relationships = Vec::new();
 
-        for (name, class) in &schema.classes {
+        for (name, class) in &schema.classes.0 {
             classes.push(ClassDef {
                 name: name.clone(),
                 iri: schema.prefixes.get("linkml").map(|_| name.clone()),
@@ -78,7 +118,7 @@ impl OntologyAdapter for LinkMlAdapter {
             for slot_name in &class.slots {
                 if let Some(slot) = schema.slots.get(slot_name) {
                     if let Some(range) = &slot.range {
-                        if schema.classes.contains_key(range) {
+                        if schema.classes.0.contains_key(range) {
                             relationships.push(RelDef {
                                 name: slot_name.clone(),
                                 iri: slot.slot_uri.clone(),
@@ -141,5 +181,26 @@ mod tests {
         let yaml = include_str!("../../../examples/manufacturing.linkml.yaml");
         let ont = LinkMlAdapter::parse(yaml.as_bytes()).unwrap();
         assert!(ont.classes.iter().any(|c| c.name == "Product"));
+    }
+
+    /// A repeated class name must fail instead of keeping only the last
+    /// declaration (issue #188). The registry runs the same parse through
+    /// `load_ontology`, so this also fails every load entry point.
+    #[test]
+    fn duplicate_class_name_fails_parse() {
+        let yaml = "\
+id: http://example.org/ontographia/check
+name: check
+linkml_version: 1.7.0
+classes:
+  Widget:
+    description: first
+  Widget:
+    description: second
+slots: {}
+";
+        let err = LinkMlAdapter::parse(yaml.as_bytes()).unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("duplicate class name 'Widget'"), "{msg}");
     }
 }
