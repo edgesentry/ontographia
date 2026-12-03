@@ -38,6 +38,8 @@ export interface TraverseStep {
   relationship: string;
   direction: Direction;
   to: NodeRef;
+  /** Relationship variable for reading properties of the traversed relationship (single hop only). */
+  alias?: string;
   min_hops?: number;
   max_hops?: number;
 }

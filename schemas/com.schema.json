@@ -46,7 +46,23 @@
         "iri": { "type": "string" },
         "from_class": { "type": "string" },
         "to_class": { "type": "string" },
-        "direction": { "enum": ["out", "in", "both"] }
+        "direction": { "enum": ["out", "in", "both"] },
+        "properties": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RelPropertyDef" }
+        }
+      }
+    },
+    "RelPropertyDef": {
+      "type": "object",
+      "required": ["name", "datatype"],
+      "properties": {
+        "name": { "type": "string" },
+        "iri": { "type": "string" },
+        "datatype": {
+          "enum": ["string", "integer", "float", "boolean", "date", "datetime", "iri"]
+        },
+        "required": { "type": "boolean", "default": false }
       }
     },
     "PropertyDef": {

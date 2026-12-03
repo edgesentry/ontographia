@@ -170,6 +170,7 @@ impl OntologyAdapter for TurtleOwlAdapter {
                         _ => None,
                     },
                     direction: RelDirection::Out,
+                    properties: vec![],
                 });
             } else {
                 for owner_class in &info.domains {

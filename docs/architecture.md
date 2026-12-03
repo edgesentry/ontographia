@@ -94,13 +94,13 @@ COM is the shared intermediate representation for all formats. JSON Schema: [`sc
 | COM section | Purpose |
 |-------------|---------|
 | `classes` | Node labels, optional IRI, `super_classes` for inheritance |
-| `relationships` | Edge types with optional `from_class` / `to_class` domain/range |
+| `relationships` | Edge types with optional `from_class` / `to_class` domain/range and per-relationship `properties` (native YAML `relationships[].properties`) |
 | `properties` | Datatype properties per owner class |
 | `constraints` | SHACL-style hints (min/max count, pattern, …) |
 | `namespaces` | Prefix → IRI map from source ontology |
 | `source` | Provenance (`format`, `uri`, `version`) |
 
-`CanonicalOntology` exposes resolution helpers used during validation: `resolve_class`, `resolve_relationship`, `resolve_property` (with inheritance via `ancestor_classes`), and `is_subclass_of`.
+`CanonicalOntology` exposes resolution helpers used during validation: `resolve_class`, `resolve_relationship`, `resolve_property` (with inheritance via `ancestor_classes`), `resolve_relationship_property`, and `is_subclass_of`.
 
 ## Stage 2 — Intent JSON schema (LLM boundary)
 
@@ -124,7 +124,7 @@ Intent extraction (LLM prompts, retries, repair) lives in the **application laye
 | Field | Role |
 |-------|------|
 | `start` | `{ class, alias }` — anchor node of the pattern |
-| `traverse` | Ordered relationship hops (`relationship`, `direction`, `to`, optional `min_hops` / `max_hops`). Read-only execute allows only one hop: both bounds omitted, or both exactly `1`, including every step inside `not_exists[].traverse`. See [MCP server](mcp.md). |
+| `traverse` | Ordered relationship hops (`relationship`, `direction`, `to`, optional `min_hops` / `max_hops`, optional `alias` binding the relationship variable for its properties — single-hop steps only, not inside `not_exists`). Read-only execute allows only one hop: both bounds omitted, or both exactly `1`, including every step inside `not_exists[].traverse`. See [MCP server](mcp.md). |
 | `filter` | Property predicates on bound aliases |
 | `not_exists` | Correlated `NOT EXISTS { MATCH … }` sub-patterns (anti-join), joined with `AND` |
 | `return` | Projections (property, whole node, or aggregate) |
@@ -181,9 +181,9 @@ Rules:
 
 1. **Classes** — `start.class` and each `traverse.to.class` must exist in COM.
 2. **Relationships** — each `traverse.relationship` must exist; `from_class` / `to_class` must align with the path (subclass-aware).
-3. **Aliases** — unique across the pattern; filter/return aliases must refer to nodes in the pattern.
-4. **Properties** — filter and return properties must exist on the resolved class (inheritance-aware).
-5. **Return** — at least one `return` item required.
+3. **Aliases** — unique across the pattern, including relationship variables (`traverse[].alias`, which share the node-alias namespace); filter/return aliases must refer to the pattern. A relationship alias needs a single-hop step and is rejected inside `not_exists`.
+4. **Properties** — filter and return properties must exist on the resolved class (inheritance-aware), or — on a relationship alias — on that step's relationship.
+5. **Return** — at least one `return` item required; a relationship alias must project one of its properties, never the relationship itself.
 6. **`not_exists`** — each entry is validated as a correlated sub-pattern: at least one main alias reused with the same class, new aliases unique across the Intent, at least one traverse step, relationship origin/target checks, and filters restricted to that entry's aliases. See [Correlated `not_exists`](#correlated-not_exists).
 
 On success, filter literal values are copied into `ValidatedIntent.params` as `param_0`, `param_1`, … (main filters first, then `not_exists` filters in Intent order) — never embedded in query strings.

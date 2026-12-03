@@ -125,6 +125,7 @@ impl OntologyAdapter for LinkMlAdapter {
                                 from_class: Some(name.clone()),
                                 to_class: Some(range.clone()),
                                 direction: RelDirection::Out,
+                                properties: vec![],
                             });
                         } else {
                             properties.push(PropertyDef {

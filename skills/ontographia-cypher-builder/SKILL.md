@@ -51,6 +51,7 @@ Seed graph: `examples/neo4j/seed.cypher`
 - Never output Cypher, SQL, or other query languages.
 - Use abstract operators (`eq`, `gte`, `contains`, `in`) in filters.
 - Literal values in filters are bound as parameters automatically.
+- To filter or return a property of the relationship itself, set `alias` on that traverse step (single hop) and use that alias with a relationship `property` in filter / return / order_by.
 - For multi-level BOM (sub-assemblies), insert a `has_sub_part` traverse step between `has_part` and `supplied_by`.
 
 ## Python example

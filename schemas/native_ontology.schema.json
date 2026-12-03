@@ -34,7 +34,21 @@
           "name": { "type": "string" },
           "from_class": { "type": "string" },
           "to_class": { "type": "string" },
-          "direction": { "enum": ["out", "in", "both"] }
+          "direction": { "enum": ["out", "in", "both"] },
+          "properties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string" },
+                "datatype": {
+                  "enum": ["string", "integer", "float", "boolean", "date", "datetime", "iri"]
+                },
+                "required": { "type": "boolean", "default": false }
+              }
+            }
+          }
         }
       }
     },

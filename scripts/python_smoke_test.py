@@ -71,6 +71,22 @@ def main() -> int:
         )
         return 1
 
+    # Issue #190: relationship properties on a traversed relationship.
+    link_engine = ontographia.Engine.load("examples/link_evidence.native.yaml")
+    with open("examples/link_evidence_intent.json") as f:
+        link_intent = json.load(f)
+    link_result = link_engine.build(link_intent)
+    if (
+        "-[link:uses]->" not in link_result["query"]
+        or "link.asserting_source" not in link_result["query"]
+        or link_result["params"] != {"param_0": "so101"}
+    ):
+        print(
+            f"unexpected link_evidence result: {link_result!r}",
+            file=sys.stderr,
+        )
+        return 1
+
     print("ok")
     return 0
 
