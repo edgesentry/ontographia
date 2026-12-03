@@ -1,0 +1,39 @@
+# Ontographia native ontology — dataset/robot link-evidence fixture
+# Used by the relationship-property integration and Python smoke tests:
+# Dataset (id, label), Robot (id, label), uses Dataset->Robot with relationship
+# properties asserting_source and retrieved_at (issue #190).
+
+namespaces:
+  ex: http://example.org/ontographia/link-evidence#
+
+classes:
+  - name: Dataset
+    description: External dataset that may assert a link to a robot
+  - name: Robot
+    description: Robot referenced by an external dataset
+
+relationships:
+  - name: uses
+    from_class: Dataset
+    to_class: Robot
+    direction: out
+    properties:
+      - name: asserting_source
+        datatype: iri
+        required: true
+      - name: retrieved_at
+        datatype: datetime
+
+properties:
+  - name: id
+    owner_class: Dataset
+    datatype: string
+  - name: label
+    owner_class: Dataset
+    datatype: string
+  - name: id
+    owner_class: Robot
+    datatype: string
+  - name: label
+    owner_class: Robot
+    datatype: string

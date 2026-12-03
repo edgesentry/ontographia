@@ -135,14 +135,17 @@ fn render_node(node: &NodePattern) -> String {
 
 fn render_rel(rel: &RelPattern) -> String {
     let ty = render_ident(&rel.rel_type);
+    // Relationship variable (`-[link:uses]->`) for reading relationship
+    // properties; empty for the plain `[:uses]` form.
+    let var = rel.alias.as_deref().map(render_ident).unwrap_or_default();
     let rel_part = if let (Some(min), Some(max)) = (rel.min_hops, rel.max_hops) {
         if min == max && min == 1 {
-            format!(":{}", ty)
+            format!("{var}:{ty}")
         } else {
-            format!(":{}*{}..{}", ty, min, max)
+            format!("{var}:{ty}*{min}..{max}")
         }
     } else {
-        format!(":{}", ty)
+        format!("{var}:{ty}")
     };
 
     match rel.direction {
@@ -326,6 +329,81 @@ mod tests {
 
         let emitted = Cypher25Emitter.emit(&ast, &IndexMap::new()).unwrap();
         assert!(emitted.query.contains("knows*1..3"));
+    }
+
+    /// Issue #190: a relationship variable renders as `-[link:uses]->` in
+    /// every direction, and its properties read as `link.prop` in every clause.
+    #[test]
+    fn emits_relationship_alias_in_all_directions() {
+        for (direction, expected) in [
+            (Direction::Out, "(d:Dataset)-[link:uses]->(r:Robot)"),
+            (Direction::In, "(d:Dataset)<-[link:uses]-(r:Robot)"),
+            (Direction::Both, "(d:Dataset)-[link:uses]-(r:Robot)"),
+        ] {
+            let ast = QueryAst {
+                match_clause: MatchClause {
+                    optional: false,
+                    patterns: vec![PatternNode {
+                        nodes: vec![
+                            NodePattern {
+                                alias: "d".into(),
+                                labels: vec!["Dataset".into()],
+                            },
+                            NodePattern {
+                                alias: "r".into(),
+                                labels: vec!["Robot".into()],
+                            },
+                        ],
+                        relationships: vec![RelPattern {
+                            alias: Some("link".into()),
+                            rel_type: "uses".into(),
+                            direction,
+                            min_hops: None,
+                            max_hops: None,
+                        }],
+                    }],
+                },
+                filters: vec![FilterNode {
+                    alias: "link".into(),
+                    property: "asserting_source".into(),
+                    op: FilterOp::Eq,
+                    param_name: "param_0".into(),
+                }],
+                not_exists: vec![],
+                returns: vec![ReturnNode {
+                    expr: ReturnExpr::Property {
+                        alias: "link".into(),
+                        property: "asserting_source".into(),
+                    },
+                    alias: Some("source".into()),
+                }],
+                order_by: Some(crate::ast::OrderByNode {
+                    alias: "link".into(),
+                    property: Some("asserting_source".into()),
+                    descending: false,
+                }),
+                limit: None,
+                skip: None,
+            };
+
+            let mut params = IndexMap::new();
+            params.insert("param_0".into(), serde_json::json!("https://example.org/d"));
+            let emitted = Cypher25Emitter.emit(&ast, &params).unwrap();
+            let q = &emitted.query;
+            assert!(q.contains(expected), "direction {direction:?}: {q}");
+            assert!(
+                q.contains("FILTER link.asserting_source = $param_0"),
+                "direction {direction:?}: {q}"
+            );
+            assert!(
+                q.contains("RETURN link.asserting_source AS source"),
+                "direction {direction:?}: {q}"
+            );
+            assert!(
+                q.contains("ORDER BY link.asserting_source ASC"),
+                "direction {direction:?}: {q}"
+            );
+        }
     }
 
     #[test]

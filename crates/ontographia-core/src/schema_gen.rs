@@ -101,6 +101,7 @@ mod tests {
                 to_class: Some("Plant".into()),
                 direction: RelDirection::Out,
                 iri: None,
+                properties: vec![],
             }],
             properties: vec![],
             constraints: vec![],
@@ -159,5 +160,18 @@ mod tests {
                 "{def}"
             );
         }
+    }
+
+    /// Issue #190: the relationship variable is part of the TraverseStep
+    /// definition, so constrained decoding can emit it.
+    #[test]
+    fn schema_includes_traverse_alias() {
+        let schema = intent_json_schema(&sample_ontology());
+        let step = &schema["$defs"]["TraverseStep"];
+        assert!(
+            step["properties"]["alias"].is_object(),
+            "TraverseStep.alias: {step}"
+        );
+        assert_eq!(step["additionalProperties"], serde_json::json!(false));
     }
 }

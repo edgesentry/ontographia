@@ -144,6 +144,7 @@ impl OntologyAdapter for OboAdapter {
                 from_class: None,
                 to_class: None,
                 direction: RelDirection::Out,
+                properties: vec![],
             });
         }
 
@@ -184,6 +185,7 @@ impl OntologyAdapter for OboAdapter {
                         from_class: Some(class_name.clone()),
                         to_class: Some(to_class),
                         direction: RelDirection::Out,
+                        properties: vec![],
                     });
                 }
             }

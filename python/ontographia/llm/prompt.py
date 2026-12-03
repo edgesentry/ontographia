@@ -16,7 +16,8 @@ Rules:
 - Use ONLY class and relationship names from the allowed vocabulary (exact PascalCase / snake_case).
 - Do NOT invent synonyms (e.g. use Line, not production_line; use Plant, not plant; use located_at, not located_in).
 - If the answer is on a related node, you MUST add a traverse step and define that node in traverse[].to.
-- Every return[].alias must be start.alias or a traverse[].to.alias from the same Intent.
+- Every return[].alias must be start.alias, a traverse[].to.alias, or a traverse[].alias (relationship variable) from the same Intent.
+- A return[] on a traverse[].alias must name one property of that relationship (never the relationship itself).
 - return[].property must be a single property name (e.g. "name"), never a phrase.
 - return[] entries that read a property must include property and as_name.
 - When the question names a specific entity (SKU, lot_id, line name, status), you MUST add a matching filter[] entry.

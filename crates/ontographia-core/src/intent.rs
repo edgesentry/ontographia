@@ -51,6 +51,11 @@ pub struct TraverseStep {
     pub relationship: String,
     pub direction: Direction,
     pub to: NodeRef,
+    /// Relationship variable, usable in filter / return / order_by to read a
+    /// property of the traversed relationship itself (issue #190). Single-hop
+    /// steps only; not supported inside `not_exists`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alias: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_hops: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -169,6 +174,42 @@ mod tests {
         .unwrap();
         let value = serde_json::to_value(&intent).unwrap();
         assert!(value.get("not_exists").is_none(), "{value}");
+    }
+
+    #[test]
+    fn accepts_relationship_alias_on_traverse_step() {
+        // Issue #190: the relationship variable binds a traversed relationship
+        // so its properties can be filtered / returned.
+        let intent = parse(serde_json::json!({
+            "start": {"class": "Dataset", "alias": "d"},
+            "traverse": [{"relationship": "uses", "direction": "out", "alias": "link",
+                          "to": {"class": "Robot", "alias": "robot"}}],
+            "return": [{"alias": "link", "property": "asserting_source"}]
+        }))
+        .unwrap();
+        assert_eq!(intent.traverse[0].alias.as_deref(), Some("link"));
+
+        // Omitted on steps without one, so older Intent JSON is unchanged.
+        let value = serde_json::to_value(&intent).unwrap();
+        let steps = value["traverse"].as_array().unwrap();
+        assert!(
+            steps[0].as_object().unwrap().contains_key("alias"),
+            "{value}"
+        );
+    }
+
+    #[test]
+    fn omits_alias_when_serializing_a_step_without_one() {
+        let intent = parse(serde_json::json!({
+            "start": {"class": "Product", "alias": "p"},
+            "traverse": [{"relationship": "has_part", "direction": "out",
+                          "to": {"class": "Part", "alias": "part"}}],
+            "return": [{"alias": "part", "property": "name"}]
+        }))
+        .unwrap();
+        let value = serde_json::to_value(&intent).unwrap();
+        let step = &value["traverse"][0];
+        assert!(step.as_object().unwrap().get("alias").is_none(), "{step}");
     }
 
     #[test]

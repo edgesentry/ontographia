@@ -46,7 +46,7 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
 
     for step in &intent.traverse {
         relationships.push(RelPattern {
-            alias: None,
+            alias: step.alias.clone(),
             rel_type: step.relationship.clone(),
             direction: step.direction,
             min_hops: step.min_hops,
@@ -236,23 +236,15 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
     let mut aliases = vec![intent.start.alias.clone()];
     let mut prev_class = intent.start.class.clone();
 
-    for step in &intent.traverse {
-        require_safe_ident("traverse.to.alias", &step.to.alias)?;
-        if aliases.contains(&step.to.alias) {
-            return Err(OntographiaError::Validation(format!(
-                "duplicate alias: {}",
-                step.to.alias
-            )));
-        }
-        aliases.push(step.to.alias.clone());
-
-        validate_traverse_step(ontology, step, &prev_class)?;
-        prev_class = step.to.class.clone();
-    }
-
-    // Aliases offered by not_exists sub-patterns. Used only to explain why a
-    // sub-pattern-only alias cannot be used in the main filter / return /
-    // order_by; correlated aliases are already part of `aliases`.
+    // Every node alias of the main pattern, collected up front so a
+    // relationship alias can be checked against later steps too.
+    let main_node_aliases: Vec<String> = std::iter::once(intent.start.alias.clone())
+        .chain(intent.traverse.iter().map(|s| s.to.alias.clone()))
+        .collect();
+    // Aliases bound inside not_exists sub-patterns: they share the main
+    // pattern's namespace, and are also used to explain why a sub-pattern-only
+    // alias cannot be used in the main filter / return / order_by (correlated
+    // aliases are already part of `aliases`).
     let sub_aliases: Vec<String> = intent
         .not_exists
         .iter()
@@ -262,10 +254,54 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
         })
         .collect();
 
+    // Relationship variables (`traverse[].alias`) → relationship name.
+    let mut rel_aliases: Vec<(String, String)> = Vec::new();
+
+    for step in &intent.traverse {
+        require_safe_ident("traverse.to.alias", &step.to.alias)?;
+        if aliases.contains(&step.to.alias) || rel_aliases.iter().any(|(a, _)| a == &step.to.alias)
+        {
+            return Err(OntographiaError::Validation(format!(
+                "duplicate alias: {}",
+                step.to.alias
+            )));
+        }
+        aliases.push(step.to.alias.clone());
+
+        if let Some(rel_alias) = &step.alias {
+            require_safe_ident("traverse.alias", rel_alias)?;
+            if main_node_aliases.contains(rel_alias)
+                || sub_aliases.contains(rel_alias)
+                || rel_aliases.iter().any(|(a, _)| a == rel_alias)
+            {
+                return Err(OntographiaError::Validation(format!(
+                    "duplicate alias: {}",
+                    rel_alias
+                )));
+            }
+            let single_hop = matches!(
+                (step.min_hops, step.max_hops),
+                (None, None) | (Some(1), Some(1))
+            );
+            if !single_hop {
+                return Err(OntographiaError::Validation(format!(
+                    "relationship alias '{}' needs a single-hop step (omit min_hops and \
+                     max_hops, or set both to 1)",
+                    rel_alias
+                )));
+            }
+            rel_aliases.push((rel_alias.clone(), step.relationship.clone()));
+        }
+
+        validate_traverse_step(ontology, step, &prev_class)?;
+        prev_class = step.to.class.clone();
+    }
+
     for f in &intent.filter {
         require_safe_ident("filter.alias", &f.alias)?;
         require_safe_ident("filter.property", &f.property)?;
-        if !aliases.contains(&f.alias) {
+        let rel_name = rel_alias_relationship(&rel_aliases, &f.alias);
+        if !aliases.contains(&f.alias) && rel_name.is_none() {
             if sub_aliases.contains(&f.alias) {
                 return Err(OntographiaError::Validation(format!(
                     "filter alias '{}' is only bound inside not_exists",
@@ -277,15 +313,26 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
                 f.alias
             )));
         }
-        let class = find_class_for_alias(&intent, &f.alias)?;
-        ontology
-            .resolve_property(&class, &f.property)
-            .ok_or_else(|| {
-                OntographiaError::Validation(format!(
-                    "unknown property '{}' on class '{}'",
-                    f.property, class
-                ))
-            })?;
+        if let Some(rel) = rel_name {
+            ontology
+                .resolve_relationship_property(rel, &f.property)
+                .ok_or_else(|| {
+                    OntographiaError::Validation(format!(
+                        "unknown property '{}' on relationship '{}'",
+                        f.property, rel
+                    ))
+                })?;
+        } else {
+            let class = find_class_for_alias(&intent, &f.alias)?;
+            ontology
+                .resolve_property(&class, &f.property)
+                .ok_or_else(|| {
+                    OntographiaError::Validation(format!(
+                        "unknown property '{}' on class '{}'",
+                        f.property, class
+                    ))
+                })?;
+        }
     }
 
     // New aliases introduced by sub-patterns, across the whole Intent.
@@ -346,6 +393,11 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
 
         let mut sub_prev_class = sub.start.class.clone();
         for step in &sub.traverse {
+            if step.alias.is_some() {
+                return Err(OntographiaError::Validation(format!(
+                    "not_exists[{i}]: relationship alias is not supported in a sub-pattern"
+                )));
+            }
             require_safe_ident(
                 &format!("not_exists[{i}].traverse.to.alias"),
                 &step.to.alias,
@@ -408,7 +460,8 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
             require_safe_ident("return.as_name", as_name)?;
             projected_as_names.push(as_name.clone());
         }
-        if !aliases.contains(&r.alias) {
+        let rel_name = rel_alias_relationship(&rel_aliases, &r.alias);
+        if !aliases.contains(&r.alias) && rel_name.is_none() {
             if sub_aliases.contains(&r.alias) {
                 return Err(OntographiaError::Validation(format!(
                     "return alias '{}' is only bound inside not_exists",
@@ -420,7 +473,24 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
                 r.alias
             )));
         }
-        if let Some(prop) = &r.property {
+        if let Some(rel) = rel_name {
+            // A relationship alias must project one of the relationship's
+            // properties; the relationship itself is not a return value.
+            let Some(prop) = &r.property else {
+                return Err(OntographiaError::Validation(format!(
+                    "return alias '{}' is a relationship alias and needs a property",
+                    r.alias
+                )));
+            };
+            ontology
+                .resolve_relationship_property(rel, prop)
+                .ok_or_else(|| {
+                    OntographiaError::Validation(format!(
+                        "unknown property '{}' on relationship '{}'",
+                        prop, rel
+                    ))
+                })?;
+        } else if let Some(prop) = &r.property {
             let class = find_class_for_alias(&intent, &r.alias)?;
             ontology.resolve_property(&class, prop).ok_or_else(|| {
                 OntographiaError::Validation(format!(
@@ -466,6 +536,30 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
                     ))
                 })?;
             }
+        } else if let Some(rel) = rel_alias_relationship(&rel_aliases, &order.alias) {
+            // Same rule as node aliases: must be projected in return, and the
+            // relationship itself is not orderable — one of its properties is.
+            let in_return = intent.r#return.iter().any(|r| r.alias == order.alias);
+            if !in_return {
+                return Err(OntographiaError::Validation(format!(
+                    "order_by alias '{}' is not projected in return",
+                    order.alias
+                )));
+            }
+            let Some(prop) = &order.property else {
+                return Err(OntographiaError::Validation(format!(
+                    "order_by alias '{}' is a relationship alias and needs a property",
+                    order.alias
+                )));
+            };
+            ontology
+                .resolve_relationship_property(rel, prop)
+                .ok_or_else(|| {
+                    OntographiaError::Validation(format!(
+                        "unknown property '{}' on relationship '{}' in order_by",
+                        prop, rel
+                    ))
+                })?;
         } else if sub_aliases.contains(&order.alias) {
             return Err(OntographiaError::Validation(format!(
                 "order_by alias '{}' is only bound inside not_exists",
@@ -514,10 +608,19 @@ fn find_class_for_alias(intent: &Intent, alias: &str) -> Result<String> {
     )))
 }
 
+/// The relationship name a main-pattern relationship alias is bound to, or
+/// `None` when `alias` is not a relationship variable.
+fn rel_alias_relationship<'a>(rel_aliases: &'a [(String, String)], alias: &str) -> Option<&'a str> {
+    rel_aliases
+        .iter()
+        .find(|(a, _)| a == alias)
+        .map(|(_, rel)| rel.as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::com::{CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef};
+    use crate::com::{CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelPropertyDef};
     use crate::emit::{Cypher25Emitter, QueryEmitter};
     use crate::intent::{
         Direction, FilterExpr, FilterOp, NodeRef, OrderBy, ReturnItem, SubPattern, TraverseStep,
@@ -537,6 +640,7 @@ mod tests {
                 from_class: Some("Person".into()),
                 to_class: Some("Person".into()),
                 direction: crate::com::RelDirection::Out,
+                properties: vec![],
             }],
             properties: vec![
                 PropertyDef {
@@ -575,6 +679,7 @@ mod tests {
                     class: "Person".into(),
                     alias: "friend".into(),
                 },
+                alias: None,
                 min_hops: None,
                 max_hops: None,
             }],
@@ -621,6 +726,7 @@ mod tests {
                     from_class: Some("Usage".into()),
                     to_class: Some("Part".into()),
                     direction: crate::com::RelDirection::Out,
+                    properties: vec![],
                 },
                 // Reverse hop used only to test a correlated alias at the
                 // start of a sub-pattern without relying on inbound traversal.
@@ -630,6 +736,7 @@ mod tests {
                     from_class: Some("Part".into()),
                     to_class: Some("Usage".into()),
                     direction: crate::com::RelDirection::Out,
+                    properties: vec![],
                 },
             ],
             properties: vec![
@@ -664,6 +771,123 @@ mod tests {
         }
     }
 
+    /// Issue #190 fixture: `uses` carries `asserting_source` / `retrieved_at`,
+    /// so a traversed relationship has properties of its own.
+    fn link_evidence_ontology() -> CanonicalOntology {
+        CanonicalOntology {
+            classes: vec![
+                ClassDef {
+                    name: "Dataset".into(),
+                    iri: None,
+                    super_classes: vec![],
+                    description: None,
+                },
+                ClassDef {
+                    name: "Robot".into(),
+                    iri: None,
+                    super_classes: vec![],
+                    description: None,
+                },
+            ],
+            relationships: vec![RelDef {
+                name: "uses".into(),
+                iri: None,
+                from_class: Some("Dataset".into()),
+                to_class: Some("Robot".into()),
+                direction: crate::com::RelDirection::Out,
+                properties: vec![
+                    RelPropertyDef {
+                        name: "asserting_source".into(),
+                        iri: None,
+                        datatype: Datatype::Iri,
+                        required: true,
+                    },
+                    RelPropertyDef {
+                        name: "retrieved_at".into(),
+                        iri: None,
+                        datatype: Datatype::DateTime,
+                        required: false,
+                    },
+                ],
+            }],
+            properties: vec![
+                PropertyDef {
+                    name: "id".into(),
+                    iri: None,
+                    owner_class: "Dataset".into(),
+                    datatype: Datatype::String,
+                    required: false,
+                    unique: false,
+                },
+                PropertyDef {
+                    name: "label".into(),
+                    iri: None,
+                    owner_class: "Dataset".into(),
+                    datatype: Datatype::String,
+                    required: false,
+                    unique: false,
+                },
+                PropertyDef {
+                    name: "id".into(),
+                    iri: None,
+                    owner_class: "Robot".into(),
+                    datatype: Datatype::String,
+                    required: false,
+                    unique: false,
+                },
+                PropertyDef {
+                    name: "label".into(),
+                    iri: None,
+                    owner_class: "Robot".into(),
+                    datatype: Datatype::String,
+                    required: false,
+                    unique: false,
+                },
+            ],
+            constraints: vec![],
+            namespaces: indexmap::IndexMap::new(),
+            source: Default::default(),
+        }
+    }
+
+    /// The Intent behind `examples/link_evidence_intent.json`: which datasets
+    /// link to robot `so101`, and which source URL asserts each link.
+    fn link_evidence_intent() -> Intent {
+        Intent {
+            start: node("Dataset", "d"),
+            traverse: vec![step_with_alias(
+                "uses",
+                Direction::Out,
+                node("Robot", "robot"),
+                "link",
+            )],
+            filter: vec![filter("robot", "id", serde_json::json!("so101"))],
+            not_exists: vec![],
+            r#return: vec![
+                ReturnItem {
+                    alias: "d".into(),
+                    property: Some("id".into()),
+                    aggregate: None,
+                    as_name: Some("dataset".into()),
+                },
+                ReturnItem {
+                    alias: "link".into(),
+                    property: Some("asserting_source".into()),
+                    aggregate: None,
+                    as_name: Some("source".into()),
+                },
+            ],
+            order_by: Some(OrderBy {
+                alias: "link".into(),
+                property: Some("asserting_source".into()),
+                descending: false,
+            }),
+            limit: None,
+            skip: None,
+            optional: false,
+        }
+    }
+
     fn node(class: &str, alias: &str) -> NodeRef {
         NodeRef {
             class: class.into(),
@@ -685,8 +909,21 @@ mod tests {
             relationship: relationship.into(),
             direction,
             to,
+            alias: None,
             min_hops: None,
             max_hops: None,
+        }
+    }
+
+    fn step_with_alias(
+        relationship: &str,
+        direction: Direction,
+        to: NodeRef,
+        alias: &str,
+    ) -> TraverseStep {
+        TraverseStep {
+            alias: Some(alias.into()),
+            ..step(relationship, direction, to)
         }
     }
 
@@ -1168,5 +1405,272 @@ mod tests {
         assert!(!is_safe_cypher_ident("a-b"));
         assert!(!is_safe_cypher_ident("a b"));
         assert!(!is_safe_cypher_ident("a`b"));
+    }
+
+    // --- Issue #190: relationship properties on a traversed relationship.
+
+    #[test]
+    fn link_evidence_intent_emits_exact_cypher25() {
+        let ont = link_evidence_ontology();
+        let validated = validate_intent(&ont, link_evidence_intent()).expect("validate");
+        let ast = build_ast(&ont, &validated).unwrap();
+        let emitted = Cypher25Emitter.emit(&ast, &validated.params).unwrap();
+        assert_eq!(
+            emitted.query,
+            "CYPHER 25\n\
+             MATCH (d:Dataset)-[link:uses]->(robot:Robot)\n\
+             FILTER robot.id = $param_0\n\
+             RETURN d.id AS dataset, link.asserting_source AS source\n\
+             ORDER BY link.asserting_source ASC"
+        );
+        assert_eq!(
+            emitted.params.get("param_0"),
+            Some(&serde_json::json!("so101"))
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_relationship_property_in_filter() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.filter[0] = filter("link", "asserting_sourcee", serde_json::json!("x"));
+        let err = validate_intent(&ont, intent).expect_err("unknown rel property");
+        assert_eq!(
+            err.to_string(),
+            "validation error: unknown property 'asserting_sourcee' on relationship 'uses'"
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_relationship_property_in_return() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.r#return[1].property = Some("nope".into());
+        let err = validate_intent(&ont, intent).expect_err("unknown rel property");
+        assert_eq!(
+            err.to_string(),
+            "validation error: unknown property 'nope' on relationship 'uses'"
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_relationship_property_in_order_by() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.order_by = Some(OrderBy {
+            alias: "link".into(),
+            property: Some("nope".into()),
+            descending: false,
+        });
+        let err = validate_intent(&ont, intent).expect_err("unknown rel property");
+        assert_eq!(
+            err.to_string(),
+            "validation error: unknown property 'nope' on relationship 'uses' in order_by"
+        );
+    }
+
+    #[test]
+    fn rejects_relationship_alias_colliding_with_node_alias() {
+        let ont = link_evidence_ontology();
+        // Collides with the start alias.
+        let mut intent = link_evidence_intent();
+        intent.traverse[0].alias = Some("d".into());
+        let err = validate_intent(&ont, intent).expect_err("collision with start alias");
+        assert_eq!(err.to_string(), "validation error: duplicate alias: d");
+
+        // Collides with a later node alias of the main pattern.
+        let mut intent = link_evidence_intent();
+        intent.traverse[0].alias = Some("robot".into());
+        let err = validate_intent(&ont, intent).expect_err("collision with to alias");
+        assert_eq!(err.to_string(), "validation error: duplicate alias: robot");
+
+        // Collides with a node alias bound inside not_exists.
+        let mut intent = link_evidence_intent();
+        intent.traverse[0].alias = Some("u".into());
+        intent.not_exists = vec![SubPattern {
+            start: node("Robot", "robot2"),
+            traverse: vec![step("uses", Direction::In, node("Dataset", "u"))],
+            filter: vec![],
+        }];
+        let err = validate_intent(&ont, intent).expect_err("collision with not_exists alias");
+        assert_eq!(err.to_string(), "validation error: duplicate alias: u");
+    }
+
+    #[test]
+    fn rejects_relationship_alias_on_variable_length_step() {
+        let ont = link_evidence_ontology();
+        for (min_hops, max_hops) in [(Some(1), None), (None, Some(3)), (Some(1), Some(3))] {
+            let mut intent = link_evidence_intent();
+            intent.traverse[0].min_hops = min_hops;
+            intent.traverse[0].max_hops = max_hops;
+            let err = validate_intent(&ont, intent).expect_err("variable-length step with alias");
+            let msg = err.to_string();
+            assert!(
+                msg.contains("relationship alias 'link'") && msg.contains("single-hop step"),
+                "hops=({min_hops:?}, {max_hops:?}): {msg}"
+            );
+        }
+        // Both bounds exactly 1 stays a single hop and is allowed.
+        let mut intent = link_evidence_intent();
+        intent.traverse[0].min_hops = Some(1);
+        intent.traverse[0].max_hops = Some(1);
+        validate_intent(&ont, intent).expect("explicit single hop");
+    }
+
+    #[test]
+    fn rejects_relationship_alias_inside_not_exists() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.not_exists = vec![SubPattern {
+            start: node("Dataset", "other"),
+            traverse: vec![step_with_alias(
+                "uses",
+                Direction::Out,
+                node("Robot", "other_robot"),
+                "other_link",
+            )],
+            filter: vec![],
+        }];
+        let err = validate_intent(&ont, intent).expect_err("alias inside not_exists");
+        assert_eq!(
+            err.to_string(),
+            "validation error: not_exists[0]: relationship alias is not supported in a sub-pattern"
+        );
+    }
+
+    #[test]
+    fn rejects_whole_relationship_return() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.r#return[1] = ReturnItem {
+            alias: "link".into(),
+            property: None,
+            aggregate: None,
+            as_name: Some("the_link".into()),
+        };
+        let err = validate_intent(&ont, intent).expect_err("whole-relationship return");
+        assert_eq!(
+            err.to_string(),
+            "validation error: return alias 'link' is a relationship alias and needs a property"
+        );
+    }
+
+    #[test]
+    fn rejects_whole_relationship_order_by() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.order_by = Some(OrderBy {
+            alias: "link".into(),
+            property: None,
+            descending: false,
+        });
+        let err = validate_intent(&ont, intent).expect_err("whole-relationship order_by");
+        assert_eq!(
+            err.to_string(),
+            "validation error: order_by alias 'link' is a relationship alias and needs a property"
+        );
+    }
+
+    #[test]
+    fn rejects_order_by_on_unprojected_relationship_alias() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.r#return.truncate(1);
+        let err = validate_intent(&ont, intent).expect_err("unprojected rel order_by");
+        assert_eq!(
+            err.to_string(),
+            "validation error: order_by alias 'link' is not projected in return"
+        );
+    }
+
+    #[test]
+    fn filter_on_relationship_property_is_parameter_bound() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.filter = vec![
+            filter(
+                "link",
+                "asserting_source",
+                serde_json::json!("https://example.org/datasets/a"),
+            ),
+            filter("robot", "id", serde_json::json!("so101")),
+        ];
+        let validated = validate_intent(&ont, intent).expect("validate");
+        // Main filters keep their Intent-order numbering: the relationship
+        // filter is just another filter.
+        assert_eq!(
+            validated.params.get("param_0"),
+            Some(&serde_json::json!("https://example.org/datasets/a"))
+        );
+        assert_eq!(
+            validated.params.get("param_1"),
+            Some(&serde_json::json!("so101"))
+        );
+        let ast = build_ast(&ont, &validated).unwrap();
+        let emitted = Cypher25Emitter.emit(&ast, &validated.params).unwrap();
+        assert_eq!(
+            emitted.query,
+            "CYPHER 25\n\
+             MATCH (d:Dataset)-[link:uses]->(robot:Robot)\n\
+             FILTER link.asserting_source = $param_0 AND robot.id = $param_1\n\
+             RETURN d.id AS dataset, link.asserting_source AS source\n\
+             ORDER BY link.asserting_source ASC"
+        );
+    }
+
+    #[test]
+    fn accepts_aggregates_over_relationship_properties() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.r#return = vec![
+            ReturnItem {
+                alias: "d".into(),
+                property: Some("id".into()),
+                aggregate: None,
+                as_name: Some("dataset".into()),
+            },
+            ReturnItem {
+                alias: "link".into(),
+                property: Some("asserting_source".into()),
+                aggregate: Some(crate::intent::AggregateFn::Collect),
+                as_name: Some("sources".into()),
+            },
+        ];
+        intent.order_by = None;
+        let validated = validate_intent(&ont, intent).expect("validate");
+        let ast = build_ast(&ont, &validated).unwrap();
+        let emitted = Cypher25Emitter.emit(&ast, &validated.params).unwrap();
+        assert!(
+            emitted
+                .query
+                .contains("collect(link.asserting_source) AS sources"),
+            "{}",
+            emitted.query
+        );
+    }
+
+    #[test]
+    fn rejects_hostile_relationship_alias() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.traverse[0].alias = Some("link} //".into());
+        let err = validate_intent(&ont, intent).expect_err("hostile traverse.alias");
+        let msg = err.to_string();
+        assert!(
+            msg.contains("invalid Cypher identifier") && msg.contains("traverse.alias"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn rejects_filter_on_unknown_relationship_alias() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.filter[0].alias = "ghost_link".into();
+        let err = validate_intent(&ont, intent).expect_err("unknown rel alias");
+        assert_eq!(
+            err.to_string(),
+            "validation error: filter alias not in pattern: ghost_link"
+        );
     }
 }

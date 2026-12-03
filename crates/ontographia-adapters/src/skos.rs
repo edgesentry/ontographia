@@ -47,6 +47,7 @@ impl OntologyAdapter for SkosAdapter {
                     from_class: Some("Concept".into()),
                     to_class: Some("Concept".into()),
                     direction: RelDirection::Out,
+                    properties: vec![],
                 });
             }
         }

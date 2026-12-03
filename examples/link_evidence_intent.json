@@ -1,0 +1,19 @@
+{
+  "start": { "class": "Dataset", "alias": "d" },
+  "traverse": [
+    {
+      "relationship": "uses",
+      "direction": "out",
+      "alias": "link",
+      "to": { "class": "Robot", "alias": "robot" }
+    }
+  ],
+  "filter": [
+    { "alias": "robot", "property": "id", "op": "eq", "value": "so101" }
+  ],
+  "return": [
+    { "alias": "d", "property": "id", "as_name": "dataset" },
+    { "alias": "link", "property": "asserting_source", "as_name": "source" }
+  ],
+  "order_by": { "alias": "link", "property": "asserting_source", "descending": false }
+}

@@ -1,6 +1,7 @@
 use indexmap::IndexMap;
 use ontographia_core::com::{
-    CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelDirection, SourceMetadata,
+    CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelDirection, RelPropertyDef,
+    SourceMetadata,
 };
 use ontographia_core::error::{OntographiaError, Result};
 use serde::Deserialize;
@@ -39,6 +40,19 @@ struct NativeRel {
     to_class: Option<String>,
     #[serde(default)]
     direction: Option<String>,
+    /// Datatype properties carried by the relationship itself (issue #190).
+    #[serde(default)]
+    properties: Vec<NativeRelProp>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NativeRelProp {
+    name: String,
+    #[serde(default)]
+    datatype: Option<String>,
+    #[serde(default)]
+    required: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -78,12 +92,23 @@ impl OntologyAdapter for NativeYamlAdapter {
         let raw: NativeOntology = serde_yaml::from_slice(source)?;
         let mut relationships = Vec::with_capacity(raw.relationships.len());
         for r in raw.relationships {
+            let rel_name = r.name.clone();
+            let mut properties = Vec::with_capacity(r.properties.len());
+            for p in r.properties {
+                properties.push(RelPropertyDef {
+                    name: p.name,
+                    iri: None,
+                    datatype: parse_datatype(p.datatype.as_deref()),
+                    required: p.required,
+                });
+            }
             relationships.push(RelDef {
-                name: r.name.clone(),
+                name: rel_name.clone(),
                 iri: None,
                 from_class: r.from_class,
                 to_class: r.to_class,
-                direction: parse_direction(&r.name, r.direction.as_deref())?,
+                direction: parse_direction(&rel_name, r.direction.as_deref())?,
+                properties,
             });
         }
         let ontology = CanonicalOntology {
@@ -201,6 +226,7 @@ properties:
             include_str!("../../../examples/manufacturing.native.yaml"),
             include_str!("../../../examples/part_usage.native.yaml"),
             include_str!("../../../examples/movies.native.yaml"),
+            include_str!("../../../examples/link_evidence.native.yaml"),
             include_str!("../../../examples/plm/plm.native.yaml"),
         ] {
             parse(yaml).unwrap_or_else(|e| panic!("committed example must load: {e}"));
@@ -457,5 +483,91 @@ relationships:
             let ont = parse(&yaml).unwrap_or_else(|e| panic!("direction {raw:?}: {e}"));
             assert_eq!(ont.relationships[0].direction, expected);
         }
+    }
+
+    // --- Issue #190: relationship properties in native YAML.
+
+    fn rel_props_yaml() -> String {
+        "\
+classes:
+  - name: Dataset
+  - name: Robot
+relationships:
+  - name: uses
+    from_class: Dataset
+    to_class: Robot
+    direction: out
+    properties:
+      - name: asserting_source
+        datatype: iri
+        required: true
+      - name: retrieved_at
+        datatype: datetime
+"
+        .to_string()
+    }
+
+    #[test]
+    fn parses_relationship_properties() {
+        let ont = parse(&rel_props_yaml()).unwrap();
+        let rel = ont.resolve_relationship("uses").unwrap();
+        assert_eq!(rel.properties.len(), 2);
+        assert_eq!(rel.properties[0].name, "asserting_source");
+        assert_eq!(rel.properties[0].datatype, Datatype::Iri);
+        assert!(rel.properties[0].required);
+        assert_eq!(rel.properties[1].name, "retrieved_at");
+        assert_eq!(rel.properties[1].datatype, Datatype::DateTime);
+        assert!(!rel.properties[1].required);
+        // Resolvable through the shared COM helper.
+        assert!(ont
+            .resolve_relationship_property("uses", "asserting_source")
+            .is_some());
+        assert!(ont.resolve_relationship_property("uses", "nope").is_none());
+    }
+
+    #[test]
+    fn relationship_property_datatype_defaults_to_string() {
+        let mut yaml = rel_props_yaml();
+        yaml.push_str("      - name: note\n");
+        let ont = parse(&yaml).unwrap();
+        let note = ont.resolve_relationship_property("uses", "note").unwrap();
+        assert_eq!(note.datatype, Datatype::String);
+        assert!(!note.required);
+    }
+
+    #[test]
+    fn rejects_unknown_key_on_relationship_property() {
+        let mut yaml = rel_props_yaml();
+        yaml.push_str("      - name: note\n        bogus_key: 1\n");
+        let msg = err_msg(&yaml);
+        assert!(msg.contains("bogus_key"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_unknown_key_on_relationship() {
+        let mut yaml = rel_props_yaml();
+        yaml.push_str("    bogus_key: 1\n");
+        let msg = err_msg(&yaml);
+        assert!(msg.contains("bogus_key"), "{msg}");
+    }
+
+    #[test]
+    fn rejects_duplicate_relationship_property() {
+        let mut yaml = rel_props_yaml();
+        yaml.push_str("      - name: asserting_source\n        datatype: iri\n");
+        let msg = err_msg(&yaml);
+        assert!(
+            msg.contains("duplicate property 'asserting_source' on relationship 'uses'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn committed_link_evidence_example_loads() {
+        let yaml = include_str!("../../../examples/link_evidence.native.yaml");
+        let ont = parse(yaml).unwrap();
+        assert!(ont
+            .resolve_relationship_property("uses", "asserting_source")
+            .is_some());
     }
 }

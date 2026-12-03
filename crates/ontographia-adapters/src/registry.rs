@@ -98,6 +98,10 @@ mod tests {
                 include_str!("../../../examples/movies.native.yaml"),
             ),
             (
+                "link_evidence.native.yaml",
+                include_str!("../../../examples/link_evidence.native.yaml"),
+            ),
+            (
                 "plm/plm.native.yaml",
                 include_str!("../../../examples/plm/plm.native.yaml"),
             ),

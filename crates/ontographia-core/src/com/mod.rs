@@ -39,6 +39,19 @@ pub struct RelDef {
     pub to_class: Option<String>,
     #[serde(default)]
     pub direction: RelDirection,
+    /// Datatype properties carried by the relationship itself (issue #190).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub properties: Vec<RelPropertyDef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RelPropertyDef {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub iri: Option<String>,
+    pub datatype: Datatype,
+    #[serde(default)]
+    pub required: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -162,6 +175,18 @@ impl CanonicalOntology {
         self.relationships.iter().find(|r| r.name == name)
     }
 
+    /// Resolve a property declared on a relationship itself (issue #190).
+    pub fn resolve_relationship_property(
+        &self,
+        rel_name: &str,
+        property_name: &str,
+    ) -> Option<&RelPropertyDef> {
+        self.resolve_relationship(rel_name)?
+            .properties
+            .iter()
+            .find(|p| p.name == property_name)
+    }
+
     pub fn resolve_property(&self, class_name: &str, property_name: &str) -> Option<&PropertyDef> {
         let ancestors = self.ancestor_classes(class_name);
         self.properties.iter().find(|p| {
@@ -182,11 +207,12 @@ impl CanonicalOntology {
                 .unwrap_or(false)
     }
 
-    /// Load-time structural check: class names, relationship names and
-    /// (`owner_class`, property name) pairs are unique, and every class
-    /// reference (`from_class`, `to_class`, `owner_class`, `super_classes`)
-    /// resolves to a declared class. Returns a single validation error naming
-    /// every offender, so one malformed ontology reports all of its problems.
+    /// Load-time structural check: class names, relationship names,
+    /// (`owner_class`, property name) pairs and property names within one
+    /// relationship are unique, and every class reference (`from_class`,
+    /// `to_class`, `owner_class`, `super_classes`) resolves to a declared
+    /// class. Returns a single validation error naming every offender, so one
+    /// malformed ontology reports all of its problems.
     pub fn validate_structure(&self) -> Result<()> {
         let mut errors: Vec<String> = Vec::new();
 
@@ -201,6 +227,15 @@ impl CanonicalOntology {
         for rel in &self.relationships {
             if !relationship_names.insert(rel.name.as_str()) {
                 errors.push(format!("duplicate relationship name '{}'", rel.name));
+            }
+            let mut rel_prop_names: HashSet<&str> = HashSet::new();
+            for prop in &rel.properties {
+                if !rel_prop_names.insert(prop.name.as_str()) {
+                    errors.push(format!(
+                        "duplicate property '{}' on relationship '{}'",
+                        prop.name, rel.name
+                    ));
+                }
             }
             if let Some(from) = &rel.from_class {
                 if !declared.contains(from.as_str()) {
@@ -281,6 +316,7 @@ mod tests {
                 from_class: Some("Person".into()),
                 to_class: Some("Person".into()),
                 direction: RelDirection::Out,
+                properties: vec![],
             }],
             properties: vec![
                 PropertyDef {
@@ -348,10 +384,75 @@ mod tests {
             from_class: Some("Employee".into()),
             to_class: Some("Person".into()),
             direction: RelDirection::Out,
+            properties: vec![],
         });
         let err = ont.validate_structure().unwrap_err();
         let msg = err.to_string();
         assert!(msg.contains("duplicate relationship name 'knows'"), "{msg}");
+    }
+
+    #[test]
+    fn validate_structure_rejects_duplicate_property_on_one_relationship() {
+        let mut ont = sample();
+        ont.relationships[0].properties = vec![
+            RelPropertyDef {
+                name: "since".into(),
+                iri: None,
+                datatype: Datatype::Date,
+                required: false,
+            },
+            RelPropertyDef {
+                name: "since".into(),
+                iri: None,
+                datatype: Datatype::Date,
+                required: false,
+            },
+        ];
+        let err = ont.validate_structure().unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.contains("duplicate property 'since' on relationship 'knows'"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn resolve_relationship_property_finds_declared_property() {
+        let mut ont = sample();
+        ont.relationships[0].properties = vec![RelPropertyDef {
+            name: "asserting_source".into(),
+            iri: None,
+            datatype: Datatype::Iri,
+            required: true,
+        }];
+        assert!(ont
+            .resolve_relationship_property("knows", "asserting_source")
+            .is_some());
+        let resolved = ont
+            .resolve_relationship_property("knows", "asserting_source")
+            .unwrap();
+        assert_eq!(resolved.datatype, Datatype::Iri);
+        assert!(resolved.required);
+        assert!(ont.resolve_relationship_property("knows", "nope").is_none());
+        assert!(ont
+            .resolve_relationship_property("ghost", "since")
+            .is_none());
+    }
+
+    #[test]
+    fn serialized_com_omits_empty_relationship_properties() {
+        // COM JSON for an ontology without relationship properties stays
+        // byte-identical (skip_serializing_if on RelDef.properties).
+        let ont = sample();
+        let value = serde_json::to_value(&ont).unwrap();
+        assert!(
+            value["relationships"][0]
+                .as_object()
+                .unwrap()
+                .get("properties")
+                .is_none(),
+            "{value}"
+        );
     }
 
     #[test]
@@ -420,6 +521,7 @@ mod tests {
             from_class: Some("Person".into()),
             to_class: Some("Ghost".into()),
             direction: RelDirection::Out,
+            properties: vec![],
         });
         let err = ont.validate_structure().unwrap_err();
         let msg = err.to_string();

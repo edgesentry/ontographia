@@ -21,6 +21,7 @@ fn sample_intent() -> Intent {
                     class: "Part".into(),
                     alias: "part".into(),
                 },
+                alias: None,
                 min_hops: None,
                 max_hops: None,
             },
@@ -31,6 +32,7 @@ fn sample_intent() -> Intent {
                     class: "Supplier".into(),
                     alias: "supplier".into(),
                 },
+                alias: None,
                 min_hops: None,
                 max_hops: None,
             },
@@ -208,4 +210,114 @@ fn neo4j_cypher25_query_shape() {
     for (key, _) in &emitted.params {
         assert!(emitted.query.contains(&format!("${}", key)));
     }
+}
+
+// --- Issue #190: properties of a traversed relationship.
+
+fn link_evidence_intent() -> serde_json::Value {
+    let bytes = std::fs::read(example_path("link_evidence_intent.json")).unwrap();
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+fn link_evidence_engine() -> Engine {
+    let ontology = load_ontology_from_path(example_path("link_evidence.native.yaml")).unwrap();
+    Engine::new(ontology)
+}
+
+#[test]
+fn link_evidence_cypher25_end_to_end() {
+    let engine = link_evidence_engine();
+    let emitted = engine
+        .build_from_json(&link_evidence_intent(), Dialect::Cypher25)
+        .unwrap();
+
+    assert_eq!(
+        emitted.query,
+        "CYPHER 25\n\
+         MATCH (d:Dataset)-[link:uses]->(robot:Robot)\n\
+         FILTER robot.id = $param_0\n\
+         RETURN d.id AS dataset, link.asserting_source AS source\n\
+         ORDER BY link.asserting_source ASC"
+    );
+    // The filter value stays parameter-bound; the query string carries only
+    // the placeholder.
+    assert_eq!(
+        emitted.params.keys().cloned().collect::<Vec<_>>(),
+        vec!["param_0".to_string()]
+    );
+    assert_eq!(
+        emitted.params.get("param_0"),
+        Some(&serde_json::json!("so101"))
+    );
+    assert!(!emitted.query.contains("so101"));
+}
+
+#[test]
+fn link_evidence_cypher5_end_to_end() {
+    let engine = link_evidence_engine();
+    let emitted = engine
+        .build_from_json(&link_evidence_intent(), Dialect::Cypher5)
+        .unwrap();
+
+    assert_eq!(
+        emitted.query,
+        "CYPHER 5\n\
+         MATCH (d:Dataset)-[link:uses]->(robot:Robot)\n\
+         WHERE robot.id = $param_0\n\
+         RETURN d.id AS dataset, link.asserting_source AS source\n\
+         ORDER BY link.asserting_source ASC"
+    );
+    assert!(!emitted.query.contains("FILTER"), "{}", emitted.query);
+    assert_eq!(
+        emitted.params.get("param_0"),
+        Some(&serde_json::json!("so101"))
+    );
+}
+
+#[test]
+fn link_evidence_gql_keeps_the_cypher25_body() {
+    let engine = link_evidence_engine();
+    let emitted = engine
+        .build_from_json(&link_evidence_intent(), Dialect::Gql)
+        .unwrap();
+
+    assert_eq!(
+        emitted.query,
+        "SESSION SET QUERY LANGUAGE GQL\n\
+         MATCH (d:Dataset)-[link:uses]->(robot:Robot)\n\
+         FILTER robot.id = $param_0\n\
+         RETURN d.id AS dataset, link.asserting_source AS source\n\
+         ORDER BY link.asserting_source ASC"
+    );
+}
+
+#[test]
+fn link_evidence_unknown_relationship_property_is_rejected() {
+    let engine = link_evidence_engine();
+    let mut intent = link_evidence_intent();
+    intent["return"][1]["property"] = serde_json::json!("asserting_sourcee");
+    let err = engine
+        .build_from_json(&intent, Dialect::Cypher25)
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "validation error: unknown property 'asserting_sourcee' on relationship 'uses'"
+    );
+}
+
+/// The pre-existing sample Intent keeps its exact compiled string (no
+/// relationship aliases, no output change).
+#[test]
+fn manufacturing_sample_intent_string_is_unchanged() {
+    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let engine = Engine::new(ontology);
+    let emitted = engine.build(sample_intent(), Dialect::Cypher25).unwrap();
+    assert_eq!(
+        emitted.query,
+        "CYPHER 25\n\
+         MATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\n\
+         FILTER product.sku = $param_0\n\
+         RETURN supplier.name AS supplier_name\n\
+         LIMIT 20"
+    );
 }
