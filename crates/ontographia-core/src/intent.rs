@@ -49,6 +49,7 @@ pub struct SubPattern {
 #[serde(deny_unknown_fields)]
 pub struct TraverseStep {
     pub relationship: String,
+    /// `out`: hop along the declared edge; `in`: reverse hop; `both`: either end when unambiguous.
     pub direction: Direction,
     pub to: NodeRef,
     /// Relationship variable, usable in filter / return / order_by to read a
@@ -65,9 +66,22 @@ pub struct TraverseStep {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Direction {
+    /// Current node must match the relationship `from_class`; neighbor `to.class` must match `to_class`.
     Out,
+    /// Current node must match the relationship `to_class`; neighbor `to.class` must match `from_class`.
     In,
+    /// Either orientation when the current class matches one end and `to.class` matches the other.
     Both,
+}
+
+impl Direction {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Direction::Out => "out",
+            Direction::In => "in",
+            Direction::Both => "both",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
