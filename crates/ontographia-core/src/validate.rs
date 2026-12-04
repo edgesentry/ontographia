@@ -180,39 +180,64 @@ fn map_return_item(item: &ReturnItem) -> ReturnNode {
 /// `prev_class`, the target class exists, and it accepts the target class.
 ///
 /// Shared by the main pattern and `not_exists` sub-patterns so both keep the
-/// same `direction` behaviour (including the current inbound rule).
+/// same `direction` behaviour.
+fn class_matches(ontology: &CanonicalOntology, actual: &str, expected: &str) -> bool {
+    ontology.is_subclass_of(actual, expected) || actual == expected
+}
+
 fn validate_traverse_step(
     ontology: &CanonicalOntology,
     step: &TraverseStep,
     prev_class: &str,
 ) -> Result<()> {
+    use crate::intent::Direction;
+
     let rel = ontology
         .resolve_relationship(&step.relationship)
         .ok_or_else(|| {
             OntographiaError::Validation(format!("unknown relationship: {}", step.relationship))
         })?;
 
-    if let Some(from) = &rel.from_class {
-        if !ontology.is_subclass_of(prev_class, from) && prev_class != *from {
-            return Err(OntographiaError::Validation(format!(
-                "relationship '{}' does not originate from class '{}'",
-                step.relationship, prev_class
-            )));
-        }
-    }
     if ontology.resolve_class(&step.to.class).is_none() {
         return Err(OntographiaError::Validation(format!(
             "unknown class: {}",
             step.to.class
         )));
     }
-    if let Some(to) = &rel.to_class {
-        if !ontology.is_subclass_of(&step.to.class, to) && step.to.class != *to {
-            return Err(OntographiaError::Validation(format!(
-                "relationship '{}' does not target class '{}'",
-                step.relationship, step.to.class
-            )));
-        }
+
+    let out_ok = rel
+        .from_class
+        .as_ref()
+        .is_none_or(|from| class_matches(ontology, prev_class, from))
+        && rel
+            .to_class
+            .as_ref()
+            .is_none_or(|to| class_matches(ontology, &step.to.class, to));
+    let in_ok = rel
+        .to_class
+        .as_ref()
+        .is_none_or(|to| class_matches(ontology, prev_class, to))
+        && rel
+            .from_class
+            .as_ref()
+            .is_none_or(|from| class_matches(ontology, &step.to.class, from));
+
+    let allowed = match step.direction {
+        Direction::Out => out_ok,
+        Direction::In => in_ok,
+        Direction::Both => out_ok || in_ok,
+    };
+    if !allowed {
+        let from = rel.from_class.as_deref().unwrap_or("(any)");
+        let to = rel.to_class.as_deref().unwrap_or("(any)");
+        return Err(OntographiaError::Validation(format!(
+            "relationship '{}' cannot start from class '{}' with direction '{}'; \
+             outbound (out) hops require current class at from_class '{from}', \
+             inbound (in) hops at to_class '{to}' (both allows either end when unambiguous)",
+            step.relationship,
+            prev_class,
+            step.direction.as_str(),
+        )));
     }
     Ok(())
 }
@@ -1228,9 +1253,165 @@ mod tests {
         };
         let err = validate_intent(&part_usage_ontology(), intent).unwrap_err();
         assert!(
-            err.to_string()
-                .contains("does not originate from class 'Part'"),
+            err.to_string().contains(
+                "relationship 'USES_ITEM' cannot start from class 'Part' with direction 'out'"
+            ),
             "{err}"
+        );
+    }
+
+    fn model_lineage_ontology() -> CanonicalOntology {
+        CanonicalOntology {
+            classes: vec![
+                ClassDef {
+                    name: "Model".into(),
+                    iri: None,
+                    super_classes: vec![],
+                    description: None,
+                },
+                ClassDef {
+                    name: "Dataset".into(),
+                    iri: None,
+                    super_classes: vec![],
+                    description: None,
+                },
+            ],
+            relationships: vec![RelDef {
+                name: "derived_from".into(),
+                iri: None,
+                from_class: Some("Model".into()),
+                to_class: Some("Dataset".into()),
+                direction: crate::com::RelDirection::Out,
+                properties: vec![],
+            }],
+            properties: vec![],
+            constraints: vec![],
+            namespaces: indexmap::IndexMap::new(),
+            source: Default::default(),
+        }
+    }
+
+    #[test]
+    fn inbound_traverse_at_range_validates_and_emits_cypher() {
+        let ont = model_lineage_ontology();
+        let intent = Intent {
+            start: node("Dataset", "ds"),
+            traverse: vec![step("derived_from", Direction::In, node("Model", "m"))],
+            filter: vec![],
+            not_exists: vec![],
+            r#return: vec![ReturnItem {
+                alias: "m".into(),
+                property: None,
+                aggregate: None,
+                as_name: None,
+            }],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+        };
+        let validated = validate_intent(&ont, intent).expect("inbound at to_class");
+        let ast = build_ast(&ont, &validated).unwrap();
+        let emitted = Cypher25Emitter.emit(&ast, &validated.params).unwrap();
+        assert_eq!(
+            emitted.query,
+            "CYPHER 25\nMATCH (ds:Dataset)<-[:derived_from]-(m:Model)\nRETURN m"
+        );
+    }
+
+    #[test]
+    fn both_traverse_allows_either_end() {
+        let ont = model_lineage_ontology();
+        let from_dataset = Intent {
+            start: node("Dataset", "ds"),
+            traverse: vec![step("derived_from", Direction::Both, node("Model", "m"))],
+            filter: vec![],
+            not_exists: vec![],
+            r#return: vec![ReturnItem {
+                alias: "m".into(),
+                property: None,
+                aggregate: None,
+                as_name: None,
+            }],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+        };
+        validate_intent(&ont, from_dataset).expect("both from to_class end");
+
+        let from_model = Intent {
+            start: node("Model", "m"),
+            traverse: vec![step("derived_from", Direction::Both, node("Dataset", "ds"))],
+            filter: vec![],
+            not_exists: vec![],
+            r#return: vec![ReturnItem {
+                alias: "ds".into(),
+                property: None,
+                aggregate: None,
+                as_name: None,
+            }],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+        };
+        validate_intent(&ont, from_model).expect("both from from_class end");
+    }
+
+    #[test]
+    fn wrong_end_outbound_from_range_is_rejected() {
+        let ont = model_lineage_ontology();
+        let intent = Intent {
+            start: node("Dataset", "ds"),
+            traverse: vec![step("derived_from", Direction::Out, node("Model", "m"))],
+            filter: vec![],
+            not_exists: vec![],
+            r#return: vec![],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+        };
+        let err = validate_intent(&ont, intent).unwrap_err();
+        assert!(
+            err.to_string().contains("direction 'out'")
+                && err.to_string().contains("from_class 'Model'")
+                && err.to_string().contains("to_class 'Dataset'"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn multi_hop_mixing_inbound_and_outbound() {
+        let ont = part_usage_ontology();
+        let intent = Intent {
+            start: node("Usage", "u"),
+            traverse: vec![
+                step("USES_ITEM", Direction::Out, node("Part", "part")),
+                step("USES_ITEM", Direction::In, node("Usage", "u2")),
+            ],
+            filter: vec![],
+            not_exists: vec![],
+            r#return: vec![ReturnItem {
+                alias: "u2".into(),
+                property: None,
+                aggregate: None,
+                as_name: None,
+            }],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+        };
+        let validated = validate_intent(&ont, intent).expect("in then out");
+        let ast = build_ast(&ont, &validated).unwrap();
+        let emitted = Cypher25Emitter.emit(&ast, &validated.params).unwrap();
+        assert_eq!(
+            emitted.query,
+            "CYPHER 25\n\
+             MATCH (u:Usage)-[:USES_ITEM]->(part:Part)<-[:USES_ITEM]-(u2:Usage)\n\
+             RETURN u2"
         );
     }
 
@@ -1240,7 +1421,8 @@ mod tests {
         intent.not_exists[0] = usage_not_exists(node("Usage", "u"), node("Usage", "u2"));
         let err = validate_intent(&part_usage_ontology(), intent).unwrap_err();
         assert!(
-            err.to_string().contains("does not target class 'Usage'"),
+            err.to_string().contains("cannot start from class 'Usage'")
+                && err.to_string().contains("to_class 'Part'"),
             "{err}"
         );
     }
