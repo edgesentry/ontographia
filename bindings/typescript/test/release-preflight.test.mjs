@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -46,6 +46,19 @@ function runNode(script, args, env) {
     env,
   });
 }
+
+function runBash(script, args, env) {
+  return spawnSync("bash", [script, ...args], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env,
+  });
+}
+
+const formulaScript = join(repoRoot, "scripts", "update-homebrew-formula.sh");
+const formulaFixture = join(here, "fixtures", "ontographia-formula-v9.9.9.rb");
+const FIXTURE_MACOS_SHA = "a".repeat(64);
+const FIXTURE_LINUX_SHA = "b".repeat(64);
 
 // spawnSync blocks the event loop, so a mock HTTP server in this process cannot answer.
 function runNodeAsync(script, args, env) {
@@ -159,6 +172,36 @@ describe("release workflow self-check", () => {
     rmSync(work, { recursive: true, force: true });
   });
 
+  it("rejects a missing Homebrew tap job or one that does not wait for upload-assets", () => {
+    const text = readFileSync(releaseYml, "utf8");
+    const stripped = text.replace(
+      /\n  update-homebrew-tap:\n[\s\S]*?(?=\n  [A-Za-z0-9_-]+:\n)/,
+      "\n",
+    );
+    assert.match(
+      workflowProblems(stripped).join("\n"),
+      /job id update-homebrew-tap is missing/,
+    );
+
+    const wrongNeeds = text.replace(
+      "needs: [resolve-version, upload-assets]",
+      "needs: [resolve-version]",
+    );
+    assert.match(
+      workflowProblems(wrongNeeds).join("\n"),
+      /update-homebrew-tap must need upload-assets/,
+    );
+
+    const unpinned = text.replace(
+      "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510",
+      "actions/create-github-app-token@v3.3.0",
+    );
+    assert.match(
+      workflowProblems(unpinned).join("\n"),
+      /create-github-app-token pinned/,
+    );
+  });
+
   it("does not pass NPM_TRUST_TOKEN or NPM_TOKEN into preflight or publish-npm", () => {
     for (const rel of [
       ".github/workflows/release-check.yml",
@@ -173,6 +216,225 @@ describe("release workflow self-check", () => {
     const publish = release.split("\n  publish-npm:\n")[1] ?? "";
     assert.match(publish, /id-token:\s*write/);
     assert.equal(/^\s*NPM_TOKEN\s*:/m.test(publish), false);
+  });
+});
+
+describe("Homebrew formula renderer", () => {
+  it("renders Formula/ontographia.rb from fixture version and sha256 inputs", () => {
+    const result = runBash(
+      formulaScript,
+      [
+        "--render",
+        "--tag",
+        "v9.9.9",
+        "--macos-sha256",
+        FIXTURE_MACOS_SHA,
+        "--linux-sha256",
+        FIXTURE_LINUX_SHA,
+      ],
+      childEnv(),
+    );
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    assert.equal(result.stdout, readFileSync(formulaFixture, "utf8"));
+    assert.equal(result.stdout.includes("windows"), false);
+    assert.equal(result.stdout.includes('version "'), false);
+    assert.match(result.stdout, /bin\.install binary => "otg"/);
+    assert.match(
+      result.stdout,
+      /ontographia-9\.9\.9-macos-arm64\.tar\.gz/,
+    );
+    assert.match(
+      result.stdout,
+      /ontographia-9\.9\.9-linux-x86_64\.tar\.gz/,
+    );
+  });
+
+  it("refuses to render without a token when not in --render mode, and rejects bad inputs", () => {
+    const env = childEnv();
+    delete env.HOMEBREW_TAP_TOKEN;
+    const noToken = runBash(formulaScript, ["v9.9.9"], env);
+    assert.notEqual(noToken.status, 0);
+    assert.match(noToken.stderr, /HOMEBREW_TAP_TOKEN/);
+
+    const badTag = runBash(
+      formulaScript,
+      [
+        "--render",
+        "--tag",
+        "9.9.9",
+        "--macos-sha256",
+        FIXTURE_MACOS_SHA,
+        "--linux-sha256",
+        FIXTURE_LINUX_SHA,
+      ],
+      childEnv(),
+    );
+    assert.notEqual(badTag.status, 0);
+    assert.match(badTag.stderr, /tag/);
+
+    const badSha = runBash(
+      formulaScript,
+      [
+        "--render",
+        "--tag",
+        "v9.9.9",
+        "--macos-sha256",
+        "not-a-digest",
+        "--linux-sha256",
+        FIXTURE_LINUX_SHA,
+      ],
+      childEnv(),
+    );
+    assert.notEqual(badSha.status, 0);
+    assert.match(badSha.stderr, /sha256/);
+  });
+});
+
+describe("Homebrew tap branch and pull request reuse", () => {
+  function gitEnv() {
+    return {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Tap Fixture",
+      GIT_AUTHOR_EMAIL: "tap-fixture@example.com",
+      GIT_COMMITTER_NAME: "Tap Fixture",
+      GIT_COMMITTER_EMAIL: "tap-fixture@example.com",
+    };
+  }
+
+  function runGit(cwd, args) {
+    return spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnv() });
+  }
+
+  function commitCount(bare, range) {
+    const result = runGit(bare, ["rev-list", "--count", range]);
+    assert.equal(result.status, 0, result.stderr);
+    return Number(result.stdout.trim());
+  }
+
+  function writeFakeGh(binDir, stateDir) {
+    mkdirSync(binDir, { recursive: true });
+    mkdirSync(stateDir, { recursive: true });
+    const script = `#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\n' "$*" >> "${stateDir}/gh.log"
+if [[ "\${1:-}" == pr && "\${2:-}" == list ]]; then
+  if printf '%s\\n' "$*" | grep -q -- '--json'; then
+    if [[ -f "${stateDir}/open" ]]; then
+      printf '1\\n'
+    else
+      printf '0\\n'
+    fi
+    exit 0
+  fi
+  if [[ -f "${stateDir}/open" ]]; then
+    printf 'open pull request 1\\n'
+  fi
+  exit 0
+fi
+if [[ "\${1:-}" == pr && "\${2:-}" == create ]]; then
+  : > "${stateDir}/open"
+  printf 'created\\n'
+  exit 0
+fi
+printf 'unexpected gh invocation: %s\\n' "$*" >&2
+exit 1
+`;
+    const gh = join(binDir, "gh");
+    writeFileSync(gh, script);
+    chmodSync(gh, 0o755);
+  }
+
+  function setupTap(work) {
+    const src = join(work, "tap-src");
+    const bare = join(work, "tap.git");
+    const binDir = join(work, "bin");
+    const ghState = join(work, "gh-state");
+    mkdirSync(join(src, "Formula"), { recursive: true });
+    writeFileSync(join(src, "Formula", "ontographia.rb"), "class Ontographia < Formula\nend\n");
+    let result = runGit(src, ["init", "-b", "main"]);
+    assert.equal(result.status, 0, result.stderr);
+    result = runGit(src, ["config", "user.name", "Tap Fixture"]);
+    assert.equal(result.status, 0, result.stderr);
+    result = runGit(src, ["config", "user.email", "tap-fixture@example.com"]);
+    assert.equal(result.status, 0, result.stderr);
+    result = runGit(src, ["add", "Formula/ontographia.rb"]);
+    assert.equal(result.status, 0, result.stderr);
+    result = runGit(src, ["commit", "-m", "base formula"]);
+    assert.equal(result.status, 0, result.stderr);
+    result = runGit(work, ["clone", "--bare", src, bare]);
+    assert.equal(result.status, 0, result.stderr);
+    writeFakeGh(binDir, ghState);
+    return { bare, binDir, ghState };
+  }
+
+  function applyFormula(bare, binDir, formulaPath) {
+    const env = childEnv({
+      HOMEBREW_TAP_TOKEN: "test-token",
+      PATH: `${binDir}${envPathSep()}${process.env.PATH ?? ""}`,
+    });
+    return runBash(
+      formulaScript,
+      ["--apply", "--tag", "v9.9.9", "--formula", formulaPath, "--tap-url", `file://${bare}`],
+      env,
+    );
+  }
+
+  function envPathSep() {
+    return ":";
+  }
+
+  function changedFormula() {
+    return readFileSync(formulaFixture, "utf8").replace(FIXTURE_MACOS_SHA, "c".repeat(64));
+  }
+
+  it("reuses an existing update branch as a no-op when the formula is unchanged", () => {
+    const work = mkdtempSync(join(tmpdir(), "ontographia-tap-same-"));
+    try {
+      const { bare, binDir, ghState } = setupTap(work);
+      const first = applyFormula(bare, binDir, formulaFixture);
+      assert.equal(first.status, 0, `${first.stdout}\n${first.stderr}`);
+      assert.equal(commitCount(bare, "main..ontographia-v9.9.9"), 1);
+      assert.equal(readFileSync(join(ghState, "open"), "utf8") !== undefined, true);
+      const createsAfterFirst = (readFileSync(join(ghState, "gh.log"), "utf8").match(/^pr create /gm) || []).length;
+
+      const second = applyFormula(bare, binDir, formulaFixture);
+      assert.equal(second.status, 0, `${second.stdout}\n${second.stderr}`);
+      assert.doesNotMatch(second.stderr, /would be overwritten/);
+      assert.equal(commitCount(bare, "main..ontographia-v9.9.9"), 1);
+      const createsAfterSecond = (readFileSync(join(ghState, "gh.log"), "utf8").match(/^pr create /gm) || []).length;
+      assert.equal(createsAfterSecond, createsAfterFirst);
+      assert.match(second.stderr, /already up to date/);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  it("commits an updated formula on the existing update branch", () => {
+    const work = mkdtempSync(join(tmpdir(), "ontographia-tap-changed-"));
+    try {
+      const { bare, binDir } = setupTap(work);
+      const first = applyFormula(bare, binDir, formulaFixture);
+      assert.equal(first.status, 0, `${first.stdout}\n${first.stderr}`);
+      const firstHead = runGit(bare, ["rev-parse", "ontographia-v9.9.9"]);
+      assert.equal(firstHead.status, 0, firstHead.stderr);
+      const firstSha = firstHead.stdout.trim();
+      assert.equal(commitCount(bare, "main..ontographia-v9.9.9"), 1);
+
+      const updated = join(work, "updated.rb");
+      writeFileSync(updated, changedFormula());
+      const second = applyFormula(bare, binDir, updated);
+      assert.equal(second.status, 0, `${second.stdout}\n${second.stderr}`);
+      assert.doesNotMatch(second.stderr, /would be overwritten/);
+      assert.equal(commitCount(bare, "main..ontographia-v9.9.9"), 2);
+      const secondHead = runGit(bare, ["rev-parse", "ontographia-v9.9.9"]);
+      assert.equal(secondHead.status, 0, secondHead.stderr);
+      assert.notEqual(secondHead.stdout.trim(), firstSha);
+      const show = runGit(bare, ["show", "ontographia-v9.9.9:Formula/ontographia.rb"]);
+      assert.equal(show.status, 0, show.stderr);
+      assert.equal(show.stdout, changedFormula());
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
   });
 });
 

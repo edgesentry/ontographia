@@ -20,13 +20,14 @@ flowchart LR
   F --> G2[crates.io optional]
   F --> G3[PyPI optional]
   F --> G4[npm optional]
+  F --> G5[Homebrew tap PR]
 ```
 
 1. Merge feature work to `main` and confirm [CI](https://github.com/edgesentry/ontographia/actions/workflows/ci.yml) passes.
 2. Bump the workspace version on `main` by editing `[workspace.package] version` in `Cargo.toml` and running `scripts/sync-version.sh` (or run `scripts/bump-version.sh X.Y.Z`) — see [Version bumps](#version-bumps). **No local git tag**.
 3. Run **[Release check](https://github.com/edgesentry/ontographia/actions/workflows/release-check.yml)** on `main` and wait until it is green. Detail: [GitHub Actions (Release check)](#github-actions-release-check).
 4. Run the [Mac workstation](#mac-workstation) smoke (Cursor Agent CLI, checkout under `~/agent-work`).
-5. Run **[Release](https://github.com/edgesentry/ontographia/actions/workflows/release.yml)** — reads `Cargo.toml`, creates `vX.Y.Z`, uploads artifacts.
+5. Run **[Release](https://github.com/edgesentry/ontographia/actions/workflows/release.yml)** — reads `Cargo.toml`, creates `vX.Y.Z`, uploads artifacts, and opens a Homebrew tap pull request.
 
 Steps 3 and 4 are the [pre-release checks](#pre-release-checks). Release waits until both are done.
 
@@ -42,7 +43,7 @@ Run these before **Run workflow** on Release. Order:
 2. Mac workstation smoke below.
 3. Then Release.
 
-Release check validates the commit on `main` (the version in `Cargo.toml`, free tags, pack metadata, tests, wheels). The Mac smoke installs the channels a person on Apple Silicon uses. `brew upgrade` and `npm install` exercise the **already published** artifacts (v0.1.8 today). They do not compile the unreleased commit. The release workflow does not edit the Homebrew tap. After the GitHub Release exists, a follow-up pull request on [`edgesentry/homebrew-tap`](https://github.com/edgesentry/homebrew-tap) points `Formula/ontographia.rb` at the new archive.
+Release check validates the commit on `main` (the version in `Cargo.toml`, free tags, pack metadata, tests, wheels). The Mac smoke installs the channels a person on Apple Silicon uses. `brew upgrade` and `npm install` exercise the **already published** artifacts (v0.1.8 today). They do not compile the unreleased commit. After the GitHub Release assets are uploaded, the Release workflow opens a pull request on [`edgesentry/homebrew-tap`](https://github.com/edgesentry/homebrew-tap) that points `Formula/ontographia.rb` at the new archives. Merging that pull request stays a separate step.
 
 The Mac smoke runs under the **Cursor Agent CLI**, from a checkout under `~/agent-work`. agy stays on docs and decks.
 
@@ -388,7 +389,7 @@ cargo install ontographia-cli
 otg --version
 ```
 
-Cargo builds `otg`. `ontographia-{version}-{target}.tar.gz` also contains a copy of that file named `ontographia`. `--version` prints `otg` for both files. The formula prefers `otg` and, for an older archive that only has `ontographia`, installs that file as `otg`. The release workflow does not edit the tap. After the next GitHub Release, a follow-up pull request on `edgesentry/homebrew-tap` points `Formula/ontographia.rb` at the new archive.
+Cargo builds `otg`. `ontographia-{version}-{target}.tar.gz` also contains a copy of that file named `ontographia`. `--version` prints `otg` for both files. The formula prefers `otg` and, for an older archive that only has `ontographia`, installs that file as `otg`. After the GitHub Release assets are uploaded, the Release workflow opens a pull request on `edgesentry/homebrew-tap` that points `Formula/ontographia.rb` at the new archives. Merging that pull request stays a separate step.
 
 A checkout:
 

@@ -46,7 +46,7 @@ Full setup: [docs/litellm-local.md](../docs/litellm-local.md)
 | [`preflight-release.sh`](preflight-release.sh) | Version, tag, workflow, registry, npm package presence, npm pack dry-runs (Node-native and browser wasm), then `release-check.sh` |
 | [`trigger-release.sh`](trigger-release.sh) | Read `Cargo.toml` version, preflight, then `gh workflow run Release` |
 | [`release-check.sh`](release-check.sh) | Tests, `cargo publish --dry-run` (core only), wheel build (called by preflight) |
-| [`check-release-workflow.mjs`](check-release-workflow.mjs) | Assert `release.yml` name Release, job id `publish-npm`, and `upload-assets` checkout + `GH_REPO` |
+| [`check-release-workflow.mjs`](check-release-workflow.mjs) | Assert `release.yml` name Release, job id `publish-npm`, `upload-assets` checkout + `GH_REPO`, and `update-homebrew-tap` after `upload-assets` |
 | [`check-npm-trusted-publishers.mjs`](check-npm-trusted-publishers.mjs) | Confirm the five npm packages exist. Does not publish. Actions skips the trust API. Local `NPM_TRUST_TOKEN` opts into `evaluatePublishers`. Operators use `npm trust list` |
 | [`check-registry-reachability.sh`](check-registry-reachability.sh) | Read-only ping of npm, crates.io, and PyPI |
 | [`package-npm-dry-run.mjs`](package-npm-dry-run.mjs) | `npm pack` metadata check with stub FFI archives. Does not publish |
