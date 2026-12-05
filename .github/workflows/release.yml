@@ -1,5 +1,5 @@
 # Manual release only (workflow_dispatch). Never runs on push to main or release events.
-# Preflight → tag + GitHub Release → build & upload. Version from Cargo.toml.
+# Preflight → tag + GitHub Release → build & upload → Homebrew tap PR. Version from Cargo.toml.
 # npm tarballs are always attached. npm publish runs only when PUBLISH_TO_REGISTRIES is true.
 # See docs/release.md
 name: Release
@@ -412,6 +412,34 @@ jobs:
           # Equivalent to softprops/action-gh-release overwrite_files=true.
           # GH_REPO names the repo even if git remote detection fails.
           gh release upload "${{ env.RELEASE_TAG }}" release-files/* --clobber
+
+  update-homebrew-tap:
+    name: Update Homebrew tap formula
+    needs: [resolve-version, upload-assets]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ needs.resolve-version.outputs.release_tag }}
+    steps:
+      - name: Generate GitHub App token (scoped to homebrew-tap)
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
+        with:
+          app-id: ${{ secrets.HOMEBREW_TAP_APP_ID }}
+          private-key: ${{ secrets.HOMEBREW_TAP_APP_PRIVATE_KEY }}
+          repositories: homebrew-tap
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Update Formula/ontographia.rb via PR
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: bash scripts/update-homebrew-formula.sh "${{ env.RELEASE_TAG }}"
 
   tag-go-module:
     name: Tag Go module

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Release workflow invariants for npm Trusted Publishing and gh release upload.
+// Release workflow invariants for npm Trusted Publishing, gh release upload,
+// and the Homebrew tap pull request after assets are uploaded.
 // Reads .github/workflows/release.yml. Does not run the workflow.
 // publish-wasm-npm, when present, must also grant id-token: write.
 //
@@ -55,6 +56,41 @@ export function splitWorkflow(text) {
 function jobBody(jobs, id) {
   const lines = jobs.get(id);
   return lines ? lines.join("\n") : "";
+}
+
+// actions/create-github-app-token v3.3.0 (must stay SHA-pinned).
+const CREATE_GITHUB_APP_TOKEN_PIN =
+  "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510";
+
+export function jobNeeds(jobText) {
+  const lines = jobText.split(/\r?\n/);
+  const needs = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const inline = line.match(/^    needs:\s*\[([^\]]*)\]\s*(?:#.*)?$/);
+    if (inline) {
+      return inline[1]
+        .split(",")
+        .map((item) => stripQuotes(item.trim()))
+        .filter(Boolean);
+    }
+    if (/^    needs:\s*(?:#.*)?$/.test(line)) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const item = lines[j].match(/^      -\s+(\S+)/);
+        if (item) {
+          needs.push(stripQuotes(item[1]));
+          continue;
+        }
+        break;
+      }
+      return needs;
+    }
+    const single = line.match(/^    needs:\s+(\S+)\s*(?:#.*)?$/);
+    if (single && !single[1].startsWith("[")) {
+      return [stripQuotes(single[1])];
+    }
+  }
+  return [];
 }
 
 export function hasCheckout(jobText) {
@@ -120,6 +156,48 @@ export function workflowProblems(text) {
       problems.push("job upload-assets must run gh release upload");
     }
   }
+  if (!jobs.has("update-homebrew-tap")) {
+    problems.push(
+      "job id update-homebrew-tap is missing. After upload-assets, Release must open or reuse a pull request on edgesentry/homebrew-tap.",
+    );
+  } else {
+    const body = jobBody(jobs, "update-homebrew-tap");
+    const needs = jobNeeds(body);
+    if (!needs.includes("upload-assets")) {
+      problems.push(
+        "job update-homebrew-tap must need upload-assets so the formula SHA-256 values come from uploaded release archives.",
+      );
+    }
+    if (!body.includes(CREATE_GITHUB_APP_TOKEN_PIN)) {
+      problems.push(
+        "job update-homebrew-tap must use actions/create-github-app-token pinned at 64ab729a6294000f5aa4a4bc0b73d1f32bc45510 (v3.3.0).",
+      );
+    }
+    if (!/\$\{\{\s*secrets\.HOMEBREW_TAP_APP_ID\s*\}\}/.test(body)) {
+      problems.push("job update-homebrew-tap must use secrets.HOMEBREW_TAP_APP_ID");
+    }
+    if (!/\$\{\{\s*secrets\.HOMEBREW_TAP_APP_PRIVATE_KEY\s*\}\}/.test(body)) {
+      problems.push(
+        "job update-homebrew-tap must use secrets.HOMEBREW_TAP_APP_PRIVATE_KEY",
+      );
+    }
+    if (!/^[ \t]*repositories:\s*['"]?homebrew-tap['"]?\s*(?:#.*)?$/m.test(body)) {
+      problems.push(
+        "job update-homebrew-tap must scope the app token to repositories: homebrew-tap",
+      );
+    }
+    if (!/^[ \t]*permission-contents:\s*write\s*(?:#.*)?$/m.test(body)) {
+      problems.push("job update-homebrew-tap must set permission-contents: write");
+    }
+    if (!/^[ \t]*permission-pull-requests:\s*write\s*(?:#.*)?$/m.test(body)) {
+      problems.push(
+        "job update-homebrew-tap must set permission-pull-requests: write",
+      );
+    }
+    if (!/\bscripts\/update-homebrew-formula\.sh\b/.test(body)) {
+      problems.push("job update-homebrew-tap must run scripts/update-homebrew-formula.sh");
+    }
+  }
   return problems;
 }
 
@@ -129,6 +207,7 @@ function usage() {
   Default PATH is .github/workflows/release.yml.
   The workflow file name, workflow name Release, and job id publish-npm are
   npm Trusted Publishing / OIDC invariants. upload-assets must checkout and set GH_REPO.
+  update-homebrew-tap must need upload-assets and use a SHA-pinned GitHub App token.
 `);
 }
 

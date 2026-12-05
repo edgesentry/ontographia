@@ -47,6 +47,19 @@ function runNode(script, args, env) {
   });
 }
 
+function runBash(script, args, env) {
+  return spawnSync("bash", [script, ...args], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env,
+  });
+}
+
+const formulaScript = join(repoRoot, "scripts", "update-homebrew-formula.sh");
+const formulaFixture = join(here, "fixtures", "ontographia-formula-v9.9.9.rb");
+const FIXTURE_MACOS_SHA = "a".repeat(64);
+const FIXTURE_LINUX_SHA = "b".repeat(64);
+
 // spawnSync blocks the event loop, so a mock HTTP server in this process cannot answer.
 function runNodeAsync(script, args, env) {
   return new Promise((resolvePromise, reject) => {
@@ -159,6 +172,36 @@ describe("release workflow self-check", () => {
     rmSync(work, { recursive: true, force: true });
   });
 
+  it("rejects a missing Homebrew tap job or one that does not wait for upload-assets", () => {
+    const text = readFileSync(releaseYml, "utf8");
+    const stripped = text.replace(
+      /\n  update-homebrew-tap:\n[\s\S]*?(?=\n  [A-Za-z0-9_-]+:\n)/,
+      "\n",
+    );
+    assert.match(
+      workflowProblems(stripped).join("\n"),
+      /job id update-homebrew-tap is missing/,
+    );
+
+    const wrongNeeds = text.replace(
+      "needs: [resolve-version, upload-assets]",
+      "needs: [resolve-version]",
+    );
+    assert.match(
+      workflowProblems(wrongNeeds).join("\n"),
+      /update-homebrew-tap must need upload-assets/,
+    );
+
+    const unpinned = text.replace(
+      "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510",
+      "actions/create-github-app-token@v3.3.0",
+    );
+    assert.match(
+      workflowProblems(unpinned).join("\n"),
+      /create-github-app-token pinned/,
+    );
+  });
+
   it("does not pass NPM_TRUST_TOKEN or NPM_TOKEN into preflight or publish-npm", () => {
     for (const rel of [
       ".github/workflows/release-check.yml",
@@ -173,6 +216,77 @@ describe("release workflow self-check", () => {
     const publish = release.split("\n  publish-npm:\n")[1] ?? "";
     assert.match(publish, /id-token:\s*write/);
     assert.equal(/^\s*NPM_TOKEN\s*:/m.test(publish), false);
+  });
+});
+
+describe("Homebrew formula renderer", () => {
+  it("renders Formula/ontographia.rb from fixture version and sha256 inputs", () => {
+    const result = runBash(
+      formulaScript,
+      [
+        "--render",
+        "--tag",
+        "v9.9.9",
+        "--macos-sha256",
+        FIXTURE_MACOS_SHA,
+        "--linux-sha256",
+        FIXTURE_LINUX_SHA,
+      ],
+      childEnv(),
+    );
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    assert.equal(result.stdout, readFileSync(formulaFixture, "utf8"));
+    assert.equal(result.stdout.includes("windows"), false);
+    assert.equal(result.stdout.includes('version "'), false);
+    assert.match(result.stdout, /bin\.install binary => "otg"/);
+    assert.match(
+      result.stdout,
+      /ontographia-9\.9\.9-macos-arm64\.tar\.gz/,
+    );
+    assert.match(
+      result.stdout,
+      /ontographia-9\.9\.9-linux-x86_64\.tar\.gz/,
+    );
+  });
+
+  it("refuses to render without a token when not in --render mode, and rejects bad inputs", () => {
+    const env = childEnv();
+    delete env.HOMEBREW_TAP_TOKEN;
+    const noToken = runBash(formulaScript, ["v9.9.9"], env);
+    assert.notEqual(noToken.status, 0);
+    assert.match(noToken.stderr, /HOMEBREW_TAP_TOKEN/);
+
+    const badTag = runBash(
+      formulaScript,
+      [
+        "--render",
+        "--tag",
+        "9.9.9",
+        "--macos-sha256",
+        FIXTURE_MACOS_SHA,
+        "--linux-sha256",
+        FIXTURE_LINUX_SHA,
+      ],
+      childEnv(),
+    );
+    assert.notEqual(badTag.status, 0);
+    assert.match(badTag.stderr, /tag/);
+
+    const badSha = runBash(
+      formulaScript,
+      [
+        "--render",
+        "--tag",
+        "v9.9.9",
+        "--macos-sha256",
+        "not-a-digest",
+        "--linux-sha256",
+        FIXTURE_LINUX_SHA,
+      ],
+      childEnv(),
+    );
+    assert.notEqual(badSha.status, 0);
+    assert.match(badSha.stderr, /sha256/);
   });
 });
 
