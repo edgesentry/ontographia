@@ -58,9 +58,9 @@ function jobBody(jobs, id) {
   return lines ? lines.join("\n") : "";
 }
 
-// actions/create-github-app-token v3.3.0 (must stay SHA-pinned).
+// actions/create-github-app-token v3.4.0 (must stay SHA-pinned).
 const CREATE_GITHUB_APP_TOKEN_PIN =
-  "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510";
+  "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc";
 
 export function jobNeeds(jobText) {
   const lines = jobText.split(/\r?\n/);
@@ -170,7 +170,7 @@ export function workflowProblems(text) {
     }
     if (!body.includes(CREATE_GITHUB_APP_TOKEN_PIN)) {
       problems.push(
-        "job update-homebrew-tap must use actions/create-github-app-token pinned at 64ab729a6294000f5aa4a4bc0b73d1f32bc45510 (v3.3.0).",
+        "job update-homebrew-tap must use actions/create-github-app-token pinned at f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc (v3.4.0).",
       );
     }
     if (!/\$\{\{\s*secrets\.HOMEBREW_TAP_APP_ID\s*\}\}/.test(body)) {
