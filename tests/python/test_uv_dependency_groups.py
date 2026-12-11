@@ -1,8 +1,14 @@
-"""Ensure uv ``--group`` references in scripts/ and docs/ exist in pyproject.toml.
+"""Guard the uv dependency-group surface and the Docker-only LiteLLM start path.
 
-No network; parses local files only. Prevents mismatches like ``--group llm``
-when the dependency group is named ``litellm`` (distinct from the
-``ontographia[llm]`` package extra).
+No network; parses local files only. Two concerns:
+
+- ``--group`` references in scripts/ and docs/ must match pyproject.toml
+  ``[dependency-groups]`` (only ``dev`` is defined; the ``litellm`` group was
+  removed — the local proxy now runs through the pinned Docker image).
+- The LiteLLM proxy must not resolve through uv: no ``litellm``/``orjson`` in
+  uv.lock, no ``uv run`` in start.sh, and no ``--group litellm`` in CI.
+
+Distinct from the ``ontographia[llm]`` package extra, which is unrelated.
 """
 
 from __future__ import annotations
@@ -20,13 +26,27 @@ _GROUP_REF = re.compile(
     r"--group(?:=|\s+)([A-Za-z0-9][A-Za-z0-9._-]*)",
 )
 
+# Pinned LiteLLM image: tag v1.106.5 plus a 64-hex-char sha256 digest.
+_PINNED_IMAGE = re.compile(r"ghcr\.io/berriai/litellm:v1\.106\.5@sha256:[0-9a-f]{64}")
+
 # Directories to scan (issue #108).
 _SCAN_DIRS = ("scripts", "docs")
 
 
+def _pyproject() -> dict:
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def _lock_packages() -> dict[str, dict]:
+    data = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    packages = data.get("package")
+    if not isinstance(packages, list):
+        pytest.fail("[[package]] entries missing or invalid in uv.lock")
+    return {pkg["name"]: pkg for pkg in packages if isinstance(pkg, dict)}
+
+
 def _defined_groups() -> set[str]:
-    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    groups = data.get("dependency-groups") or {}
+    groups = _pyproject().get("dependency-groups") or {}
     if not isinstance(groups, dict):
         pytest.fail("[dependency-groups] missing or invalid in pyproject.toml")
     return set(groups)
@@ -80,10 +100,39 @@ def test_uv_group_refs_exist_in_pyproject() -> None:
     )
 
 
-def test_litellm_group_excludes_malicious_release() -> None:
-    """Lock/docs pin: litellm must exclude known-bad 1.107.0 (see pyproject.toml)."""
-    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    specs = (data.get("dependency-groups") or {}).get("litellm") or []
-    joined = " ".join(specs)
-    assert "litellm" in joined
-    assert "!=1.107.0" in joined
+def test_pyproject_has_no_litellm_group() -> None:
+    """The litellm dependency group is gone; Docker is the only proxy path."""
+    assert "litellm" not in _defined_groups()
+
+
+def test_lock_has_no_litellm_or_orjson() -> None:
+    """uv.lock resolves no litellm (and no orjson, which had open OSV advisories)."""
+    packages = _lock_packages()
+    assert "litellm" not in packages
+    assert "orjson" not in packages
+
+
+def test_lock_ontographia_has_no_litellm_dev_group() -> None:
+    """The ontographia package entry in uv.lock lists no litellm dev group."""
+    ontographia = _lock_packages().get("ontographia")
+    assert isinstance(ontographia, dict), "ontographia package missing from uv.lock"
+    dev_groups = ontographia.get("dev-dependencies") or {}
+    assert isinstance(dev_groups, dict), "ontographia [package.dev-dependencies] invalid"
+    assert "litellm" not in dev_groups
+
+
+def test_start_sh_is_docker_only() -> None:
+    """start.sh runs the pinned Docker image and never resolves through uv."""
+    text = (ROOT / "scripts/litellm/start.sh").read_text(encoding="utf-8")
+    assert "uv run" not in text
+    assert "--group litellm" not in text
+    assert "docker run" in text
+    assert _PINNED_IMAGE.search(text), (
+        "expected the pinned litellm image (v1.106.5@sha256:<64 hex chars>)"
+    )
+
+
+def test_ci_has_no_litellm_group() -> None:
+    """.github/workflows/ci.yml must not sync the removed litellm group."""
+    text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "--group litellm" not in text

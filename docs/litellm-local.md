@@ -56,7 +56,7 @@ Create the vault and items yourself in the 1Password app or CLI. Leave a field e
 
 Override the template path with `LITELLM_OP_ENV_FILE`.
 
-There is **no** plaintext `.env` fallback in `start.sh` / `use-provider.sh` / `run-e2e.sh` / `healthcheck.sh`. A missing `op`, a signed-out session, or a missing template is a hard error.
+There is **no** plaintext `.env` fallback in `start.sh` / `use-provider.sh` / `run-e2e.sh` / `healthcheck.sh`. A missing `docker`, a missing `op`, a signed-out session, or a missing template is a hard error.
 
 ### Install and sign in
 
@@ -74,30 +74,31 @@ Update the field in the 1Password item. Nothing in the repository changes. If a 
 ## 1. One-time setup
 
 ```bash
+# Install Docker (required for the LiteLLM proxy, section 2)
 # Install and sign in to op, create vault ontographia-dev (see Secrets layout above)
 
-uv sync --group dev --group litellm
+uv sync --group dev
 uv run maturin develop --release
 chmod +x scripts/litellm/*.sh
 ```
 
 ## 2. Start LiteLLM proxy
 
-**Terminal A** — uv (recommended):
+Docker is required: the proxy always runs from the pinned image below.
+
+**Terminal A** — Docker (the only supported mode):
 
 ```bash
 ./scripts/litellm/start.sh
 ```
 
-This runs `op run --env-file scripts/litellm/.env.op -- uv run --group litellm litellm ...`, so provider keys exist only in the proxy process environment.
-
-**Or Docker:**
+`--docker` is still accepted as a harmless no-op for compatibility:
 
 ```bash
 ./scripts/litellm/start.sh --docker
 ```
 
-`--docker` runs `docker run` under `op run` and forwards the keys with `-e`. It pins `ghcr.io/berriai/litellm:v1.106.5` (digest in `scripts/litellm/start.sh`). Leave the floating tags `main-stable` and `latest` unused: they pointed at the compromised `v1.107.0` image on 2026-10-21.
+The script checks that `docker` is on `PATH` and `op` is signed in, then runs `docker run` under `op run --env-file scripts/litellm/.env.op`, forwarding the provider keys with `-e` so they exist only in the proxy process environment. It pins `ghcr.io/berriai/litellm:v1.106.5` (digest in `scripts/litellm/start.sh`). Leave the floating tags `main-stable` and `latest` unused: they pointed at the compromised `v1.107.0` image on 2026-10-21.
 
 Verify:
 
@@ -174,7 +175,7 @@ For the Cursor Cloud Agents API (`/v0/agents`), set `CURSOR_API_KEY` in the `lit
 | [`scripts/litellm/.env.op`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/.env.op) | Committed `op://` template (no secret values) |
 | [`scripts/litellm/env.example`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/env.example) | Annotated copy of the template for reference |
 | [`scripts/litellm/_lib.sh`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/_lib.sh) | Shared `op` helpers |
-| [`scripts/litellm/start.sh`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/start.sh) | Start proxy via `op run` (uv or `--docker`) |
+| [`scripts/litellm/start.sh`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/start.sh) | Start proxy via Docker (`op run`) |
 | [`scripts/litellm/use-provider.sh`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/use-provider.sh) | `source` to set `OPENAI_*` for a provider |
 | [`scripts/litellm/run-e2e.sh`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/run-e2e.sh) | One-shot E2E through LiteLLM |
 | [`scripts/litellm/healthcheck.sh`](https://github.com/edgesentry/ontographia/blob/main/scripts/litellm/healthcheck.sh) | Proxy liveness + model list |
