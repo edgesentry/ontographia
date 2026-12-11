@@ -133,7 +133,7 @@ fn inbound_traverse_rejects_wrong_endpoints() {
     // Starting at `from_class` (`Usage`) with `direction: in` must be rejected.
     let wrong_start = Intent {
         start: node("Usage", "u"),
-        traverse: vec![step("USES_ITEM", Direction::In, node("Part", "p"))],
+        traverse: vec![step("USES_ITEM", Direction::In, node("Usage", "p"))],
         filter: vec![],
         not_exists: vec![],
         r#return: vec![ReturnItem {
