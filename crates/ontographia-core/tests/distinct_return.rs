@@ -1,6 +1,6 @@
 use indexmap::IndexMap;
 use ontographia_core::com::{
-    CanonicalOntology, ClassDef, PropertyDef, PropertyType, RelDef, RelDirection,
+    CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelDirection,
 };
 use ontographia_core::emit::Dialect;
 use ontographia_core::engine::Engine;
@@ -49,15 +49,19 @@ fn bom_ontology() -> CanonicalOntology {
         properties: vec![
             PropertyDef {
                 name: "name".into(),
+                iri: None,
                 owner_class: "Part".into(),
-                value_type: PropertyType::String,
+                datatype: Datatype::String,
                 required: false,
+                unique: false,
             },
             PropertyDef {
                 name: "name".into(),
+                iri: None,
                 owner_class: "Chapter".into(),
-                value_type: PropertyType::String,
+                datatype: Datatype::String,
                 required: false,
+                unique: false,
             },
         ],
         constraints: vec![],
@@ -175,7 +179,8 @@ fn intent_json_schema_includes_distinct_and_unknown_fields_are_rejected() {
     let schema = engine.intent_json_schema();
     let distinct_prop = &schema["properties"]["distinct"];
     assert_eq!(distinct_prop["type"], serde_json::json!("boolean"));
-    assert_eq!(distinct_prop["default"], serde_json::json!(false));
+    let required = schema["required"].as_array().expect("required array");
+    assert!(!required.contains(&serde_json::json!("distinct")));
 
     let mut invalid = many_to_one_intent_json(Some(true));
     invalid
