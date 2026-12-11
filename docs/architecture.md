@@ -68,7 +68,7 @@ Source: [`crates/ontographia-core/src/engine.rs`](https://github.com/edgesentry/
 
 ### Adapter registry
 
-`AdapterRegistry::load()` probes adapters in a fixed order (native YAML → LinkML → OBO → JSON-LD → Turtle/OWL → SHACL → SKOS) using `detect()` heuristics on bytes and optional path hints.
+`AdapterRegistry::load()` probes adapters in a fixed order (native YAML → LinkML → OBO → JSON-LD → SAMM → Turtle/OWL → SHACL → SKOS) using `detect()` heuristics on bytes and optional path hints. The SAMM probe is content based (the SAMM meta-model namespace), so a SAMM Aspect Model `.ttl` never falls through to the Turtle/OWL mapping.
 
 Each adapter implements:
 

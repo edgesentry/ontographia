@@ -1,0 +1,1229 @@
+# Test fixture copied from the open-dataspaces SDK-for-semantics repository:
+# Documents/WebServiceAspectModel/UASL_AspectModel/UASL_AspectModel.ttl
+# Trimmed for size: every samm:preferredName, samm:description, samm:exampleValue and
+# samm:see statement was removed. No other triple was changed.
+#
+# Original license notice:
+#
+# MIT License
+#
+# Copyright (c) 2026 Open Dataspaces
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+@prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.1.0#> .
+@prefix samm-c: <urn:samm:org.eclipse.esmf.samm:characteristic:2.1.0#> .
+@prefix samm-e: <urn:samm:org.eclipse.esmf.samm:entity:2.1.0#> .
+@prefix unit: <urn:samm:org.eclipse.esmf.samm:unit:2.1.0#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix : <urn:samm:com.uasl.service:1.2.0#> .
+
+# ==================== Enumerations ====================
+
+:ReservationStatusEnum a samm-c:Enumeration ;
+   samm:dataType xsd:string ;
+   samm-c:values ( "PENDING" "RESERVED" "CANCELED" "RESCINDED" ) .
+
+:UsageTypeEnum a samm-c:Enumeration ;
+   samm:dataType xsd:int ;
+   samm-c:values ( "1"^^xsd:int "2"^^xsd:int "3"^^xsd:int ) .
+
+# ==================== Shared Characteristics ====================
+
+:IntCharacteristic a samm:Characteristic ;
+   samm:dataType xsd:int .
+
+:StringListCharacteristic a samm-c:List ;
+   samm:dataType xsd:string .
+
+:IntListCharacteristic a samm-c:List ;
+   samm:dataType xsd:int .
+
+:DoubleCharacteristic a samm:Characteristic ;
+   samm:dataType xsd:double .
+
+# ==================== Shared Basic Properties ====================
+
+:businessNumber a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:createdAt a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:updatedAt a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:startAt a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:endAt a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:name a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+# ==================== UASL Properties ====================
+
+:uaslId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslIdList a samm:Property ;
+   samm:characteristic :StringListCharacteristic .
+
+:all a samm:Property ;
+   samm:characteristic samm-c:Boolean .
+
+:flightPurpose a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:flightPurposeList a samm:Property ;
+   samm:characteristic :StringListCharacteristic .
+
+:determinationDateFrom a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:determinationDateTo a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:maxFallRangeId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:areaName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:point1 a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:point2 a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:point3 a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:point4 a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslAdministratorId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:droneList a samm:Property ;
+   samm:characteristic :IntListCharacteristic .
+
+:uaslPointId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslPointName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslSectionName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslPointIds a samm:Property ;
+   samm:characteristic :StringListCharacteristic .
+
+:droneportIds a samm:Property ;
+   samm:characteristic :StringListCharacteristic .
+
+:geometryType a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:coordinates a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+# ==================== UASL Properties ====================
+
+:operatorId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslSectionId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:vehicleId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:portId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:usageType a samm:Property ;
+   samm:characteristic :UsageTypeEnum .
+
+:status a samm:Property ;
+   samm:characteristic :ReservationStatusEnum .
+
+:reservedAt a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:reservationId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:ignoreFlightPlanConflict a samm:Property ;
+   samm:characteristic samm-c:Boolean .
+
+:model a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:page a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:currentPage a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:lastPage a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:perPage a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:total a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:conflictedFlightPlanIds a samm:Property ;
+   samm:characteristic :StringListCharacteristic .
+
+:requestId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:totalAmount a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:estimatedAt a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:sequence a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:amount a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+# ==================== DronePort Environment Properties ====================
+
+:windSpeed a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:windDirection a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:rainfall a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:temp a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:pressure a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:obstacleDetected a samm:Property ;
+   samm:characteristic samm-c:Boolean .
+
+:observationTime a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+# ==================== Aircraft Info Properties ====================
+
+:aircraftInfoId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:aircraftName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:manufacturer a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:modelNumber a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:manufacturingNumber a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:DoubleCharacteristic a samm:Characteristic ;
+   samm:dataType xsd:double .
+
+:aircraftType a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:maxTakeoffWeight a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:bodyWeight a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:maxFlightSpeed a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:maxFlightTime a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:certification a samm:Property ;
+   samm:characteristic samm-c:Boolean .
+
+:latitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:longitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:dipsRegistrationCode a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:ownerType a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:ownerId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:imageData a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:minLatitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:minLongitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:maxLatitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:maxLongitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:sortOrders a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:sortColumns a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:isRequiredPayloadInfo a samm:Property ;
+   samm:characteristic samm-c:Boolean .
+
+:isRequiredPriceInfo a samm:Property ;
+   samm:characteristic samm-c:Boolean .
+
+:fileId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:fileLogicalName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:filePhysicalName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:payloadId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:payloadName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:payloadDetailText a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:priceId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:priceType a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:pricePerUnit a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:price a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:effectiveStartTime a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:effectiveEndTime a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:priority a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+# ==================== DronePort Properties ====================
+
+:dronePortId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:dronePortName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:address a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:serialNumber a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:portType a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:visDronePortCompanyId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:storedAircraftId a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:altitude a samm:Property ;
+   samm:characteristic :DoubleCharacteristic .
+
+:supportDroneType a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:activeStatus a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:portTypeFilter a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:activeStatusFilter a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:scheduledStatus a samm:Property ;
+   samm:characteristic :IntCharacteristic .
+
+:inactiveTimeFrom a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:inactiveTimeTo a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+:updateTime a samm:Property ;
+   samm:characteristic samm-c:Timestamp .
+
+# ==================== Geometry Entity ====================
+
+:GeometryEntity a samm:Entity ;
+   samm:properties ( :geometryType :coordinates ) .
+
+:GeometryCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :GeometryEntity .
+
+:geometry a samm:Property ;
+   samm:characteristic :GeometryCharacteristic .
+
+:deviationGeometry a samm:Property ;
+   samm:characteristic :GeometryCharacteristic .
+
+# ==================== UASL Entities ====================
+
+:UaslPointEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :uaslPointId ; samm:optional true ]
+     [ samm:property :uaslPointName ; samm:optional true ]
+     [ samm:property :geometry ; samm:optional true ]
+     [ samm:property :deviationGeometry ; samm:optional true ]
+   ) .
+
+:UaslPointList a samm-c:List ;
+   samm:dataType :UaslPointEntity .
+
+:uaslPoints a samm:Property ;
+   samm:characteristic :UaslPointList .
+
+:UaslSectionEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :uaslSectionId ; samm:optional true ]
+     [ samm:property :uaslSectionName ; samm:optional true ]
+     [ samm:property :uaslPointIds ; samm:optional true ]
+     [ samm:property :droneportIds ; samm:optional true ]
+   ) .
+
+:UaslSectionList a samm-c:List ;
+   samm:dataType :UaslSectionEntity .
+
+:uaslSections a samm:Property ;
+   samm:characteristic :UaslSectionList .
+
+:UaslEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :uaslId ; samm:optional true ]
+     [ samm:property :uaslName ; samm:optional true ]
+     [ samm:property :flightPurpose ; samm:optional true ]
+     [ samm:property :createdAt ; samm:optional true ]
+     [ samm:property :updatedAt ; samm:optional true ]
+     [ samm:property :droneList ; samm:optional true ]
+     [ samm:property :uaslPoints ; samm:optional true ]
+     [ samm:property :uaslSections ; samm:optional true ]
+   ) .
+
+:UaslList a samm-c:List ;
+   samm:dataType :UaslEntity .
+
+:uaslEntityList a samm:Property ;
+   samm:characteristic :UaslList .
+
+:UaslInfoEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :uaslAdministratorId ; samm:optional true ]
+     [ samm:property :businessNumber ; samm:optional true ]
+     [ samm:property :uaslEntityList ; samm:optional true ]
+   ) .
+
+:UaslInfoList a samm-c:List ;
+   samm:dataType :UaslInfoEntity .
+
+:uaslInfoArray a samm:Property ;
+   samm:characteristic :UaslInfoList .
+
+:UaslTopEntity a samm:Entity ;
+   samm:properties ( [ samm:property :uaslInfoArray ; samm:optional true ] ) .
+
+# ==================== UASL Reservation Entities ====================
+
+:UaslSectionInputEntity a samm:Entity ;
+   samm:properties (
+     :uaslSectionId
+     :startAt
+     :endAt
+     [ samm:property :uaslId ; samm:optional true ]
+     [ samm:property :sequence ; samm:optional true ]
+   ) .
+
+:VehicleInputEntity a samm:Entity ;
+   samm:properties (
+     :vehicleId
+     [ samm:property :startAt ; samm:optional true ]
+     [ samm:property :endAt ; samm:optional true ]
+   ) .
+
+:PortInputEntity a samm:Entity ;
+   samm:properties ( :portId :usageType :startAt :endAt ) .
+
+:VehicleDetailEntity a samm:Entity ;
+   samm:properties ( [ samm:property :model ; samm:optional true ] ) .
+
+:PortDetailEntity a samm:Entity ;
+   samm:properties ( [ samm:property :name ; samm:optional true ] ) .
+
+:vehicleDetail a samm:Property ;
+   samm:characteristic :VehicleDetailCharacteristic .
+
+:VehicleDetailCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :VehicleDetailEntity .
+
+:portDetail a samm:Property ;
+   samm:characteristic :PortDetailCharacteristic .
+
+:PortDetailCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :PortDetailEntity .
+
+:VehicleElementEntity a samm:Entity ;
+   samm:properties (
+     :vehicleId
+     [ samm:property :reservationId ; samm:optional true ]
+     [ samm:property :startAt ; samm:optional true ]
+     [ samm:property :endAt ; samm:optional true ]
+     [ samm:property :name ; samm:optional true ]
+     [ samm:property :amount ; samm:optional true ]
+   ) .
+
+:PortElementEntity a samm:Entity ;
+   samm:properties (
+     :portId
+     :usageType
+     :startAt
+     :endAt
+     [ samm:property :reservationId ; samm:optional true ]
+     [ samm:property :name ; samm:optional true ]
+     [ samm:property :amount ; samm:optional true ]
+   ) .
+
+:VehicleListElementEntity a samm:Entity ;
+   samm:properties (
+     :vehicleId
+     :reservationId
+     [ samm:property :name ; samm:optional true ]
+     [ samm:property :amount ; samm:optional true ]
+   ) .
+
+:PortListElementEntity a samm:Entity ;
+   samm:properties (
+     :portId
+     :reservationId
+     [ samm:property :name ; samm:optional true ]
+     [ samm:property :usageType ; samm:optional true ]
+     [ samm:property :amount ; samm:optional true ]
+   ) .
+
+# ==================== Aircraft Info Entities ====================
+
+:AircraftFileInfoEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :fileLogicalName ; samm:optional true ]
+     [ samm:property :filePhysicalName ; samm:optional true ]
+     [ samm:property :fileId ; samm:optional true ]
+   ) .
+
+:PayloadInfoEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :payloadId ; samm:optional true ]
+     [ samm:property :payloadName ; samm:optional true ]
+     [ samm:property :payloadDetailText ; samm:optional true ]
+     [ samm:property :imageData ; samm:optional true ]
+     [ samm:property :filePhysicalName ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+   ) .
+
+:PriceInfoEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :priceId ; samm:optional true ]
+     [ samm:property :priceType ; samm:optional true ]
+     [ samm:property :pricePerUnit ; samm:optional true ]
+     [ samm:property :price ; samm:optional true ]
+     [ samm:property :effectiveStartTime ; samm:optional true ]
+     [ samm:property :effectiveEndTime ; samm:optional true ]
+     [ samm:property :priority ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+   ) .
+
+:AircraftFileInfoList a samm-c:List ;
+   samm:dataType :AircraftFileInfoEntity .
+
+:PayloadInfoList a samm-c:List ;
+   samm:dataType :PayloadInfoEntity .
+
+:PriceInfoList a samm-c:List ;
+   samm:dataType :PriceInfoEntity .
+
+:fileInfos a samm:Property ;
+   samm:characteristic :AircraftFileInfoList .
+
+:payloadInfos a samm:Property ;
+   samm:characteristic :PayloadInfoList .
+
+:priceInfos a samm:Property ;
+   samm:characteristic :PriceInfoList .
+
+:AircraftListElementEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :aircraftInfoId ; samm:optional true ]
+     [ samm:property :aircraftName ; samm:optional true ]
+     [ samm:property :manufacturer ; samm:optional true ]
+     [ samm:property :modelNumber ; samm:optional true ]
+     [ samm:property :manufacturingNumber ; samm:optional true ]
+     [ samm:property :aircraftType ; samm:optional true ]
+     [ samm:property :maxTakeoffWeight ; samm:optional true ]
+     [ samm:property :bodyWeight ; samm:optional true ]
+     [ samm:property :maxFlightSpeed ; samm:optional true ]
+     [ samm:property :maxFlightTime ; samm:optional true ]
+     [ samm:property :certification ; samm:optional true ]
+     [ samm:property :latitude ; samm:optional true ]
+     [ samm:property :longitude ; samm:optional true ]
+     [ samm:property :dipsRegistrationCode ; samm:optional true ]
+     [ samm:property :ownerType ; samm:optional true ]
+     [ samm:property :ownerId ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :payloadInfos ; samm:optional true ]
+     [ samm:property :priceInfos ; samm:optional true ]
+   ) .
+
+:AircraftDetailEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :aircraftInfoId ; samm:optional true ]
+     [ samm:property :aircraftName ; samm:optional true ]
+     [ samm:property :manufacturer ; samm:optional true ]
+     [ samm:property :modelNumber ; samm:optional true ]
+     [ samm:property :manufacturingNumber ; samm:optional true ]
+     [ samm:property :aircraftType ; samm:optional true ]
+     [ samm:property :maxTakeoffWeight ; samm:optional true ]
+     [ samm:property :bodyWeight ; samm:optional true ]
+     [ samm:property :maxFlightSpeed ; samm:optional true ]
+     [ samm:property :maxFlightTime ; samm:optional true ]
+     [ samm:property :certification ; samm:optional true ]
+     [ samm:property :latitude ; samm:optional true ]
+     [ samm:property :longitude ; samm:optional true ]
+     [ samm:property :dipsRegistrationCode ; samm:optional true ]
+     [ samm:property :ownerType ; samm:optional true ]
+     [ samm:property :ownerId ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :imageData ; samm:optional true ]
+     [ samm:property :fileInfos ; samm:optional true ]
+     [ samm:property :payloadInfos ; samm:optional true ]
+     [ samm:property :priceInfos ; samm:optional true ]
+   ) .
+
+:AircraftListElementList a samm-c:List ;
+   samm:dataType :AircraftListElementEntity .
+
+:aircraftDataList a samm:Property ;
+   samm:characteristic :AircraftListElementList .
+
+# ==================== DronePort Entities ====================
+
+:DronePortListElementEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :dronePortId ; samm:optional true ]
+     [ samm:property :dronePortName ; samm:optional true ]
+     [ samm:property :address ; samm:optional true ]
+     [ samm:property :manufacturer ; samm:optional true ]
+     [ samm:property :serialNumber ; samm:optional true ]
+     [ samm:property :portType ; samm:optional true ]
+     [ samm:property :visDronePortCompanyId ; samm:optional true ]
+     [ samm:property :storedAircraftId ; samm:optional true ]
+     [ samm:property :latitude ; samm:optional true ]
+     [ samm:property :longitude ; samm:optional true ]
+     [ samm:property :altitude ; samm:optional true ]
+     [ samm:property :supportDroneType ; samm:optional true ]
+     [ samm:property :activeStatus ; samm:optional true ]
+     [ samm:property :scheduledStatus ; samm:optional true ]
+     [ samm:property :inactiveTimeFrom ; samm:optional true ]
+     [ samm:property :inactiveTimeTo ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :updateTime ; samm:optional true ]
+     [ samm:property :priceInfos ; samm:optional true ]
+   ) .
+
+:DronePortDetailEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :dronePortId ; samm:optional true ]
+     [ samm:property :dronePortName ; samm:optional true ]
+     [ samm:property :address ; samm:optional true ]
+     [ samm:property :manufacturer ; samm:optional true ]
+     [ samm:property :serialNumber ; samm:optional true ]
+     [ samm:property :portType ; samm:optional true ]
+     [ samm:property :visDronePortCompanyId ; samm:optional true ]
+     [ samm:property :storedAircraftId ; samm:optional true ]
+     [ samm:property :latitude ; samm:optional true ]
+     [ samm:property :longitude ; samm:optional true ]
+     [ samm:property :altitude ; samm:optional true ]
+     [ samm:property :supportDroneType ; samm:optional true ]
+     [ samm:property :activeStatus ; samm:optional true ]
+     [ samm:property :scheduledStatus ; samm:optional true ]
+     [ samm:property :inactiveTimeFrom ; samm:optional true ]
+     [ samm:property :inactiveTimeTo ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :updateTime ; samm:optional true ]
+     [ samm:property :imageData ; samm:optional true ]
+     [ samm:property :priceInfos ; samm:optional true ]
+   ) .
+
+:DronePortListElementList a samm-c:List ;
+   samm:dataType :DronePortListElementEntity .
+
+:dronePortDataList a samm:Property ;
+   samm:characteristic :DronePortListElementList .
+
+# ==================== DronePort Environment Entity ====================
+
+:DronePortEnvironmentEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :dronePortId ; samm:optional true ]
+     [ samm:property :windSpeed ; samm:optional true ]
+     [ samm:property :windDirection ; samm:optional true ]
+     [ samm:property :rainfall ; samm:optional true ]
+     [ samm:property :temp ; samm:optional true ]
+     [ samm:property :pressure ; samm:optional true ]
+     [ samm:property :obstacleDetected ; samm:optional true ]
+     [ samm:property :observationTime ; samm:optional true ]
+   ) .
+
+# ==================== UASL Section Response Entity ====================
+
+:UaslSectionResponseEntity a samm:Entity ;
+   samm:properties (
+     :uaslSectionId
+     :startAt
+     :endAt
+     [ samm:property :reservationId ; samm:optional true ]
+     [ samm:property :uaslId ; samm:optional true ]
+     [ samm:property :sequence ; samm:optional true ]
+     [ samm:property :amount ; samm:optional true ]
+   ) .
+
+:UaslSectionResponseList a samm-c:List ;
+   samm:dataType :UaslSectionResponseEntity .
+
+# ==================== List Characteristics ====================
+
+:UaslSectionInputList a samm-c:List ;
+   samm:dataType :UaslSectionInputEntity .
+
+:VehicleInputList a samm-c:List ;
+   samm:dataType :VehicleInputEntity .
+
+:PortInputList a samm-c:List ;
+   samm:dataType :PortInputEntity .
+
+:VehicleElementList a samm-c:List ;
+   samm:dataType :VehicleElementEntity .
+
+:PortElementList a samm-c:List ;
+   samm:dataType :PortElementEntity .
+
+:VehicleListElementList a samm-c:List ;
+   samm:dataType :VehicleListElementEntity .
+
+:PortListElementList a samm-c:List ;
+   samm:dataType :PortListElementEntity .
+
+:UaslReservationListItemList a samm-c:List ;
+   samm:dataType :UaslReservationListItemEntity .
+
+# ==================== Array Properties ====================
+
+:uaslSectionsInput a samm:Property ;
+   samm:characteristic :UaslSectionInputList .
+
+:uaslSectionsResponse a samm:Property ;
+   samm:characteristic :UaslSectionResponseList .
+
+:vehiclesInput a samm:Property ;
+   samm:characteristic :VehicleInputList .
+
+:portsInput a samm:Property ;
+   samm:characteristic :PortInputList .
+
+:vehicleElements a samm:Property ;
+   samm:characteristic :VehicleElementList .
+
+:portElements a samm:Property ;
+   samm:characteristic :PortElementList .
+
+:vehicleListElements a samm:Property ;
+   samm:characteristic :VehicleListElementList .
+
+:portListElements a samm:Property ;
+   samm:characteristic :PortListElementList .
+
+:resultList a samm:Property ;
+   samm:characteristic :UaslReservationListItemList .
+
+# ==================== Request/Response Entities ====================
+
+:CreateUaslReservationsRequestEntity a samm:Entity ;
+   samm:properties (
+     :operatorId
+     :uaslSectionsInput
+     [ samm:property :ignoreFlightPlanConflict ; samm:optional true ]
+     [ samm:property :vehiclesInput ; samm:optional true ]
+     [ samm:property :portsInput ; samm:optional true ]
+   ) .
+
+:CreateUaslReservationsResponseEntity a samm:Entity ;
+   samm:properties (
+     :requestId
+     :operatorId
+     :status
+     [ samm:property :totalAmount ; samm:optional true ]
+     [ samm:property :estimatedAt ; samm:optional true ]
+     [ samm:property :updatedAt ; samm:optional true ]
+     :uaslSectionsResponse
+     :conflictedFlightPlanIds
+     [ samm:property :vehicleElements ; samm:optional true ]
+     [ samm:property :portElements ; samm:optional true ]
+   ) .
+
+:CreateUaslReservationsNotExecutedResponseEntity a samm:Entity ;
+   samm:properties (
+     :message
+     :conflictedFlightPlanIds
+   ) .
+
+:message a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:GetByOperatorRequestEntity a samm:Entity ;
+   samm:properties (
+     :operatorId
+     [ samm:property :page ; samm:optional true ]
+   ) .
+
+:UaslReservationListItemEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :requestId ; samm:optional true ]
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :flightPurpose ; samm:optional true ]
+     [ samm:property :status ; samm:optional true ]
+     [ samm:property :totalAmount ; samm:optional true ]
+     [ samm:property :estimatedAt ; samm:optional true ]
+     [ samm:property :reservedAt ; samm:optional true ]
+     [ samm:property :updatedAt ; samm:optional true ]
+     [ samm:property :uaslSectionsResponse ; samm:optional true ]
+     [ samm:property :vehicleListElements ; samm:optional true ]
+     [ samm:property :portListElements ; samm:optional true ]
+   ) .
+
+:ListUaslReservationResponseEntity a samm:Entity ;
+   samm:properties (
+     :resultList
+     :currentPage
+     :lastPage
+     :perPage
+     :total
+   ) .
+
+:GetDetailRequestEntity a samm:Entity ;
+   samm:properties ( :requestId ) .
+
+:UaslReservationDetailResponseEntity a samm:Entity ;
+   samm:properties (
+     :requestId
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :flightPurpose ; samm:optional true ]
+     [ samm:property :status ; samm:optional true ]
+     [ samm:property :totalAmount ; samm:optional true ]
+     [ samm:property :estimatedAt ; samm:optional true ]
+     [ samm:property :reservedAt ; samm:optional true ]
+     [ samm:property :updatedAt ; samm:optional true ]
+     [ samm:property :uaslSectionsResponse ; samm:optional true ]
+     [ samm:property :conflictedFlightPlanIds ; samm:optional true ]
+     [ samm:property :vehicleElements ; samm:optional true ]
+     [ samm:property :portElements ; samm:optional true ]
+   ) .
+
+:UaslGetRequestEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :uaslIdList ; samm:optional true ]
+     [ samm:property :all ; samm:optional true ]
+     [ samm:property :flightPurposeList ; samm:optional true ]
+     [ samm:property :determinationDateFrom ; samm:optional true ]
+     [ samm:property :determinationDateTo ; samm:optional true ]
+     [ samm:property :businessNumber ; samm:optional true ]
+     [ samm:property :maxFallRangeId ; samm:optional true ]
+     [ samm:property :areaName ; samm:optional true ]
+   ) .
+
+:UaslListGetRequestEntity a samm:Entity ;
+   samm:properties ( :point1 :point2 :point3 :point4 ) .
+
+:AircraftListRequestEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :aircraftName ; samm:optional true ]
+     [ samm:property :manufacturer ; samm:optional true ]
+     [ samm:property :modelNumber ; samm:optional true ]
+     [ samm:property :manufacturingNumber ; samm:optional true ]
+     [ samm:property :certification ; samm:optional true ]
+     [ samm:property :dipsRegistrationCode ; samm:optional true ]
+     [ samm:property :ownerId ; samm:optional true ]
+     [ samm:property :minLatitude ; samm:optional true ]
+     [ samm:property :minLongitude ; samm:optional true ]
+     [ samm:property :maxLatitude ; samm:optional true ]
+     [ samm:property :maxLongitude ; samm:optional true ]
+     [ samm:property :perPage ; samm:optional true ]
+     [ samm:property :page ; samm:optional true ]
+     [ samm:property :sortOrders ; samm:optional true ]
+     [ samm:property :sortColumns ; samm:optional true ]
+     [ samm:property :isRequiredPayloadInfo ; samm:optional true ]
+     [ samm:property :isRequiredPriceInfo ; samm:optional true ]
+   ) .
+
+:AircraftListResponseEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :aircraftDataList ; samm:optional true ]
+     [ samm:property :perPage ; samm:optional true ]
+     [ samm:property :currentPage ; samm:optional true ]
+     [ samm:property :lastPage ; samm:optional true ]
+     [ samm:property :total ; samm:optional true ]
+   ) .
+
+:AircraftDetailRequestEntity a samm:Entity ;
+   samm:properties (
+     :aircraftInfoId
+     [ samm:property :isRequiredPriceInfo ; samm:optional true ]
+     [ samm:property :isRequiredPayloadInfo ; samm:optional true ]
+   ) .
+
+:DronePortListRequestEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :dronePortName ; samm:optional true ]
+     [ samm:property :address ; samm:optional true ]
+     [ samm:property :manufacturer ; samm:optional true ]
+     [ samm:property :serialNumber ; samm:optional true ]
+     [ samm:property :portTypeFilter ; samm:optional true ]
+     [ samm:property :minLatitude ; samm:optional true ]
+     [ samm:property :minLongitude ; samm:optional true ]
+     [ samm:property :maxLatitude ; samm:optional true ]
+     [ samm:property :maxLongitude ; samm:optional true ]
+     [ samm:property :supportDroneType ; samm:optional true ]
+     [ samm:property :activeStatusFilter ; samm:optional true ]
+     [ samm:property :perPage ; samm:optional true ]
+     [ samm:property :page ; samm:optional true ]
+     [ samm:property :sortOrders ; samm:optional true ]
+     [ samm:property :sortColumns ; samm:optional true ]
+     [ samm:property :isRequiredPriceInfo ; samm:optional true ]
+   ) .
+
+:DronePortListResponseEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :dronePortDataList ; samm:optional true ]
+     [ samm:property :perPage ; samm:optional true ]
+     [ samm:property :currentPage ; samm:optional true ]
+     [ samm:property :lastPage ; samm:optional true ]
+     [ samm:property :total ; samm:optional true ]
+   ) .
+
+:DronePortEnvironmentRequestEntity a samm:Entity ;
+   samm:properties (
+     :dronePortId
+   ) .
+
+:DronePortListRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :DronePortListRequestEntity .
+
+:DronePortListResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :DronePortListResponseEntity .
+
+:DronePortEnvironmentRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :DronePortEnvironmentRequestEntity .
+
+:DronePortEnvironmentResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :DronePortEnvironmentEntity .
+
+:dronePortListRequest a samm:Property ;
+   samm:characteristic :DronePortListRequestCharacteristic .
+
+:dronePortListResponse a samm:Property ;
+   samm:characteristic :DronePortListResponseCharacteristic .
+
+:dronePortEnvironmentRequest a samm:Property ;
+   samm:characteristic :DronePortEnvironmentRequestCharacteristic .
+
+:dronePortEnvironmentResponse a samm:Property ;
+   samm:characteristic :DronePortEnvironmentResponseCharacteristic .
+
+# ==================== Named SingleEntity Characteristics ====================
+
+:CreateUaslReservationsRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :CreateUaslReservationsRequestEntity .
+
+:CreateUaslReservationsResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :CreateUaslReservationsResponseEntity .
+
+:GetByOperatorRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :GetByOperatorRequestEntity .
+
+:ListUaslReservationResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :ListUaslReservationResponseEntity .
+
+:GetDetailRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :GetDetailRequestEntity .
+
+:UaslReservationDetailResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :UaslReservationDetailResponseEntity .
+
+:UaslGetRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :UaslGetRequestEntity .
+
+:UaslListGetRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :UaslListGetRequestEntity .
+
+:UaslTopCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :UaslTopEntity .
+
+:AircraftListRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :AircraftListRequestEntity .
+
+:AircraftListResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :AircraftListResponseEntity .
+
+:AircraftDetailRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :AircraftDetailRequestEntity .
+
+:AircraftDetailResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :AircraftDetailEntity .
+
+# ==================== Confirm Reservation Entities ====================
+
+:ConfirmUaslReservationRequestEntity a samm:Entity ;
+   samm:properties (
+     [ samm:property :vehiclesInput ; samm:optional true ]
+     [ samm:property :portsInput ; samm:optional true ]
+   ) .
+
+:ConfirmUaslReservationResponseEntity a samm:Entity ;
+   samm:properties (
+     :requestId
+     [ samm:property :operatorId ; samm:optional true ]
+     [ samm:property :status ; samm:optional true ]
+     [ samm:property :totalAmount ; samm:optional true ]
+     [ samm:property :estimatedAt ; samm:optional true ]
+     [ samm:property :reservedAt ; samm:optional true ]
+     [ samm:property :updatedAt ; samm:optional true ]
+     [ samm:property :uaslSectionsResponse ; samm:optional true ]
+     [ samm:property :vehicleElements ; samm:optional true ]
+     [ samm:property :portElements ; samm:optional true ]
+   ) .
+
+:ConfirmUaslReservationRequestCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :ConfirmUaslReservationRequestEntity .
+
+:ConfirmUaslReservationResponseCharacteristic a samm-c:SingleEntity ;
+   samm:dataType :ConfirmUaslReservationResponseEntity .
+
+# ==================== Operation I/O Properties ====================
+
+:createRequest a samm:Property ;
+   samm:characteristic :CreateUaslReservationsRequestCharacteristic .
+
+:createResponse a samm:Property ;
+   samm:characteristic :CreateUaslReservationsResponseCharacteristic .
+
+:getByOperatorRequest a samm:Property ;
+   samm:characteristic :GetByOperatorRequestCharacteristic .
+
+:listResponse a samm:Property ;
+   samm:characteristic :ListUaslReservationResponseCharacteristic .
+
+:getDetailRequest a samm:Property ;
+   samm:characteristic :GetDetailRequestCharacteristic .
+
+:detailResponse a samm:Property ;
+   samm:characteristic :UaslReservationDetailResponseCharacteristic .
+
+:uaslGetRequest a samm:Property ;
+   samm:characteristic :UaslGetRequestCharacteristic .
+
+:uaslGetResponse a samm:Property ;
+   samm:characteristic :UaslTopCharacteristic .
+
+:uaslListGetRequest a samm:Property ;
+   samm:characteristic :UaslListGetRequestCharacteristic .
+
+:uaslListGetResponse a samm:Property ;
+   samm:characteristic :UaslTopCharacteristic .
+
+:aircraftListRequest a samm:Property ;
+   samm:characteristic :AircraftListRequestCharacteristic .
+
+:aircraftListResponse a samm:Property ;
+   samm:characteristic :AircraftListResponseCharacteristic .
+
+:aircraftDetailRequest a samm:Property ;
+   samm:characteristic :AircraftDetailRequestCharacteristic .
+
+:aircraftDetailResponse a samm:Property ;
+   samm:characteristic :AircraftDetailResponseCharacteristic .
+
+:confirmRequest a samm:Property ;
+   samm:characteristic :ConfirmUaslReservationRequestCharacteristic .
+
+:confirmResponse a samm:Property ;
+   samm:characteristic :ConfirmUaslReservationResponseCharacteristic .
+
+# ==================== Operations ====================
+
+:CreateUaslReservation a samm:Operation ;
+   samm:input ( :createRequest ) ;
+   samm:output :createResponse .
+
+:GetUaslReservationsByOperator a samm:Operation ;
+   samm:input ( :getByOperatorRequest ) ;
+   samm:output :listResponse .
+
+:GetUaslReservationDetail a samm:Operation ;
+   samm:input ( :getDetailRequest ) ;
+   samm:output :detailResponse .
+
+:GetUasl a samm:Operation ;
+   samm:input ( :uaslGetRequest ) ;
+   samm:output :uaslGetResponse .
+
+:GetUaslList a samm:Operation ;
+   samm:input ( :uaslListGetRequest ) ;
+   samm:output :uaslListGetResponse .
+
+:GetAircraftList a samm:Operation ;
+   samm:input ( :aircraftListRequest ) ;
+   samm:output :aircraftListResponse .
+
+:GetAircraftDetail a samm:Operation ;
+   samm:input ( :aircraftDetailRequest ) ;
+   samm:output :aircraftDetailResponse .
+
+:GetDronePortList a samm:Operation ;
+   samm:input ( :dronePortListRequest ) ;
+   samm:output :dronePortListResponse .
+
+:GetDronePortEnvironment a samm:Operation ;
+   samm:input ( :dronePortEnvironmentRequest ) ;
+   samm:output :dronePortEnvironmentResponse .
+
+:ConfirmUaslReservation a samm:Operation ;
+   samm:input ( :getDetailRequest :confirmRequest ) ;
+   samm:output :confirmResponse .
+
+# ==================== Service Properties ====================
+
+:RequestUriCharacteristic a samm:Characteristic ;
+   samm:dataType xsd:anyURI .
+
+:serviceProviderName a samm:Property ;
+   samm:characteristic samm-c:Text .
+
+:uaslGetRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:uaslListGetRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:uaslReservationsPostRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:operatorUaslReservationsGetRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:uaslReservationDetailGetRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:aircraftListRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:aircraftDetailRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:dronePortListRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:dronePortEnvironmentRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+:confirmUaslReservationPutRequestUri a samm:Property ;
+   samm:characteristic :RequestUriCharacteristic .
+
+# ==================== Main Aspect ====================
+
+:UaslService a samm:Aspect ;
+   samm:properties (
+     :serviceProviderName
+     :uaslGetRequestUri
+     :uaslListGetRequestUri
+     :uaslReservationsPostRequestUri
+     :operatorUaslReservationsGetRequestUri
+     :uaslReservationDetailGetRequestUri
+     :confirmUaslReservationPutRequestUri
+     :aircraftListRequestUri
+     :aircraftDetailRequestUri
+     :dronePortListRequestUri
+     :dronePortEnvironmentRequestUri
+   ) ;
+   samm:operations (
+     :GetUasl
+     :GetUaslList
+     :CreateUaslReservation
+     :GetUaslReservationsByOperator
+     :GetUaslReservationDetail
+     :ConfirmUaslReservation
+     :GetAircraftList
+     :GetAircraftDetail
+     :GetDronePortList
+     :GetDronePortEnvironment
+   ) ;
+   samm:events ( ) .

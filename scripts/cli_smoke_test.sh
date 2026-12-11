@@ -28,7 +28,28 @@ smoke_build_and_schema() {
   rm -f "$schema_out"
 }
 
+# SAMM Aspect Model (.ttl) loads through the samm adapter and builds Cypher
+# from the sample Intent in the fixture directory (issue #200).
+smoke_build_samm() {
+  local bin="$1" out
+  out="$("$bin" build \
+    --ontology crates/ontographia-adapters/tests/fixtures/samm/UASL_AspectModel.ttl \
+    --intent crates/ontographia-adapters/tests/fixtures/samm/uasl_intent.json \
+    --json)"
+  echo "$out" | grep -q '"query"'
+  echo "$out" | grep -q 'CYPHER 25'
+  echo "$out" | grep -q 'uaslPoints'
+  # The filter value stays parameter-bound, never a literal in the query.
+  echo "$out" | grep -q '"param_0"'
+  echo "$out" | grep -q '"UASL-001"'
+  if echo "$out" | grep -q 'MATCH.*UASL-001'; then
+    echo "otg build leaked the filter value into the query" >&2
+    exit 1
+  fi
+}
+
 smoke_build_and_schema "$OTG"
+smoke_build_samm "$OTG"
 
 # Release archives copy this file to `ontographia` for the current tap formula.
 # The compiled command name stays `otg`.
@@ -37,6 +58,7 @@ trap 'rm -rf "$COPY_DIR"' EXIT
 cp "$OTG" "${COPY_DIR}/ontographia"
 chmod +x "${COPY_DIR}/ontographia"
 smoke_build_and_schema "${COPY_DIR}/ontographia"
+smoke_build_samm "${COPY_DIR}/ontographia"
 
 "$OTG" --version | grep -q '^otg '
 "${COPY_DIR}/ontographia" --version | grep -q '^otg '

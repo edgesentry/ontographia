@@ -51,6 +51,7 @@ otg schema examples/manufacturing.native.yaml --json-out schema.json
 |--------|------------|
 | Native YAML | `.native.yaml`, `.ontographia.yaml` |
 | Turtle / OWL | `.ttl`, `.turtle`, `.owl` |
+| SAMM Aspect Model | `.ttl` (detected by content, not by name; supported subset: `crates/ontographia-adapters/src/samm/mod.rs`) |
 | JSON-LD | `.jsonld` |
 | LinkML | `.linkml.yaml` |
 | SHACL | `.shacl.ttl` |
