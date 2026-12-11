@@ -1,0 +1,379 @@
+# Test fixture copied from the open-dataspaces SDK-for-semantics repository:
+# Documents/WebServiceAspectModel/DiscoveryService/PortDiscoveryService/PortDiscoveryService_AspectModel.ttl
+# Unmodified apart from this header.
+#
+# Original license notice:
+#
+# MIT License
+#
+# Copyright (c) 2026 Open Dataspaces
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+@prefix : <urn:samm:com.discovery.port:1.0.0#> .
+@prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.1.0#> .
+@prefix samm-c: <urn:samm:org.eclipse.esmf.samm:characteristic:2.1.0#> .
+@prefix samm-e: <urn:samm:org.eclipse.esmf.samm:entity:2.1.0#> .
+@prefix unit: <urn:samm:org.eclipse.esmf.samm:unit:2.1.0#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:PortDiscoveryService a samm:Aspect ;
+   samm:preferredName "Port Discovery Service"@en ;
+   samm:description "Discovery service for finding port-related resources and domain applications."@en ;
+   samm:properties ( ) ;
+   samm:operations ( :findResourceOperation :registerDomainApplicationOperation 
+                     :updateDomainApplicationOperation :registerResourceOperation 
+                     :findDomainApplicationOperation :unregisterResourceOperation 
+                     :unregisterDomainApplicationOperation :updateResourceOperation ) .
+
+# ==================== Operations ====================
+
+:findResourceOperation a samm:Operation ;
+   samm:preferredName "Find Resource"@en ;
+   samm:description "Searches for resources based on criteria."@en ;
+   samm:input ( :criteria ) ;
+   samm:output :foundResources .
+
+:registerDomainApplicationOperation a samm:Operation ;
+   samm:preferredName "Register Domain Application"@en ;
+   samm:description "Registers a new domain application."@en ;
+   samm:input ( :registerDomainAppInput ) .
+
+:updateDomainApplicationOperation a samm:Operation ;
+   samm:preferredName "Update Domain Application"@en ;
+   samm:description "Updates an existing domain application."@en ;
+   samm:input ( :updateDomainAppInput ) .
+
+:registerResourceOperation a samm:Operation ;
+   samm:preferredName "Register Resource"@en ;
+   samm:description "Registers a new resource."@en ;
+   samm:input ( :registerResourceInput ) ;
+   samm:output :resultResourceId .
+
+:findDomainApplicationOperation a samm:Operation ;
+   samm:preferredName "Find Domain Application"@en ;
+   samm:description "Finds a domain application by ID."@en ;
+   samm:input ( :searchDomainAppId ) ;
+   samm:output :foundDomainApp .
+
+:unregisterResourceOperation a samm:Operation ;
+   samm:preferredName "Unregister Resource"@en ;
+   samm:description "Unregisters a resource."@en ;
+   samm:input ( :unregisterResourceId ) .
+
+:unregisterDomainApplicationOperation a samm:Operation ;
+   samm:preferredName "Unregister Domain Application"@en ;
+   samm:description "Unregisters a domain application."@en ;
+   samm:input ( :unregisterDomainAppId ) .
+
+:updateResourceOperation a samm:Operation ;
+   samm:preferredName "Update Resource"@en ;
+   samm:description "Updates an existing resource."@en ;
+   samm:input ( :updateResourceInput ) .
+
+# ==================== Shared Properties ====================
+
+:domainAppId a samm:Property ;
+   samm:preferredName "Domain Application ID"@en ;
+   samm:description "Domain application identifier."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "domain-app-001" .
+
+:domainAppRdf a samm:Property ;
+   samm:preferredName "Domain Application RDF"@en ;
+   samm:description "Domain application RDF data in JSON-LD format."@en ;
+   samm:characteristic :JsonLDCharacteristic ;
+   samm:exampleValue "{\"@context\":\"...\"}" .
+
+:domainAppDescription a samm:Property ;
+   samm:preferredName "Domain Application Description"@en ;
+   samm:description "Domain application description."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "Application for managing port operations" .
+
+:domainAppName a samm:Property ;
+   samm:preferredName "Domain Application Name"@en ;
+   samm:description "Domain application name."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "Port Management System" .
+
+:resourceId a samm:Property ;
+   samm:preferredName "Resource ID"@en ;
+   samm:description "Resource identifier."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "resource-001" .
+
+:resourceName a samm:Property ;
+   samm:preferredName "Resource Name"@en ;
+   samm:description "Resource name."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "Port A" .
+
+:resourceRdf a samm:Property ;
+   samm:preferredName "Resource RDF"@en ;
+   samm:description "Resource RDF data in JSON-LD format."@en ;
+   samm:characteristic :JsonLDCharacteristic ;
+   samm:exampleValue "{\"@context\":\"...\"}" .
+
+:resourceDescription a samm:Property ;
+   samm:preferredName "Resource Description"@en ;
+   samm:description "Resource description."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "Primary port resource" .
+
+:lat a samm:Property ;
+   samm:preferredName "Latitude"@en ;
+   samm:description "WGS84 latitude in decimal degrees."@en ;
+   samm:characteristic :LatitudeCharacteristic ;
+   samm:exampleValue "35.6895"^^xsd:double .
+
+:lng a samm:Property ;
+   samm:preferredName "Longitude"@en ;
+   samm:description "WGS84 longitude in decimal degrees."@en ;
+   samm:characteristic :LongitudeCharacteristic ;
+   samm:exampleValue "139.6917"^^xsd:double .
+
+:location a samm:Property ;
+   samm:preferredName "Location"@en ;
+   samm:description "Geographical location."@en ;
+   samm:characteristic :GeoPointCharacteristic .
+
+:radius a samm:Property ;
+   samm:preferredName "Radius"@en ;
+   samm:description "Search radius in meters."@en ;
+   samm:optional true ;
+   samm:characteristic :RadiusCharacteristic ;
+   samm:exampleValue "5000"^^xsd:integer .
+
+:locationIndexIdentifier a samm:Property ;
+   samm:preferredName "Location Index Identifier"@en ;
+   samm:description "Location index identifier for resource indexing."@en ;
+   samm:characteristic :LocationIndexIdentifierCharacteristic .
+
+:latitudeIndexIdentifier a samm:Property ;
+   samm:preferredName "Latitude Index Identifier"@en ;
+   samm:description "Latitude index identifier."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "lat-35-69" .
+
+:longitudeIndexIdentifier a samm:Property ;
+   samm:preferredName "Longitude Index Identifier"@en ;
+   samm:description "Longitude index identifier."@en ;
+   samm:characteristic samm-c:Text ;
+   samm:exampleValue "lng-139-69" .
+
+# ==================== Operation Input/Output Properties ====================
+
+:criteria a samm:Property ;
+   samm:preferredName "Search Criteria"@en ;
+   samm:description "Search criteria for finding resources."@en ;
+   samm:characteristic :CriteriaCharacteristic .
+
+:registerDomainAppInput a samm:Property ;
+   samm:preferredName "Register Domain Application Input"@en ;
+   samm:description "Domain application registration information."@en ;
+   samm:characteristic :RegisterDomainAppCharacteristic .
+
+:updateDomainAppInput a samm:Property ;
+   samm:preferredName "Update Domain Application Input"@en ;
+   samm:description "Domain application update information."@en ;
+   samm:characteristic :UpdateDomainAppCharacteristic .
+
+:registerResourceInput a samm:Property ;
+   samm:preferredName "Register Resource Input"@en ;
+   samm:description "Resource registration information."@en ;
+   samm:characteristic :RegisterResourceCharacteristic .
+
+:updateResourceInput a samm:Property ;
+   samm:preferredName "Update Resource Input"@en ;
+   samm:description "Resource update information."@en ;
+   samm:characteristic :UpdateResourceCharacteristic .
+
+:foundResources a samm:Property ;
+   samm:preferredName "Found Resources"@en ;
+   samm:description "List of found resources."@en ;
+   samm:characteristic :FoundResourcesCharacteristic .
+
+:foundDomainApp a samm:Property ;
+   samm:preferredName "Found Domain Application"@en ;
+   samm:description "Found domain application."@en ;
+   samm:characteristic :FoundDomainAppCharacteristic .
+
+:resultResourceId a samm:Property ;
+   samm:preferredName "Result Resource ID"@en ;
+   samm:description "ID of the registered resource."@en ;
+   samm:characteristic samm-c:Text .
+
+:searchDomainAppId a samm:Property ;
+   samm:preferredName "Search Domain Application ID"@en ;
+   samm:description "Domain application ID to search for."@en ;
+   samm:characteristic samm-c:Text .
+
+:unregisterResourceId a samm:Property ;
+   samm:preferredName "Unregister Resource ID"@en ;
+   samm:description "Resource ID to unregister."@en ;
+   samm:characteristic samm-c:Text .
+
+:unregisterDomainAppId a samm:Property ;
+   samm:preferredName "Unregister Domain Application ID"@en ;
+   samm:description "Domain application ID to unregister."@en ;
+   samm:characteristic samm-c:Text .
+
+:resource a samm:Property ;
+   samm:preferredName "Resource"@en ;
+   samm:description "Resource information."@en ;
+   samm:characteristic :ResourceCharacteristic .
+
+:domainApp a samm:Property ;
+   samm:preferredName "Domain Application"@en ;
+   samm:description "Domain application information."@en ;
+   samm:characteristic :DomainAppCharacteristic .
+
+# ==================== Characteristics ====================
+
+:CriteriaCharacteristic a samm:Characteristic ;
+   samm:preferredName "Criteria Characteristic"@en ;
+   samm:description "Characteristics for search criteria."@en ;
+   samm:dataType :Criteria .
+
+:RegisterDomainAppCharacteristic a samm:Characteristic ;
+   samm:preferredName "Register Domain App Characteristic"@en ;
+   samm:description "Characteristics for domain application registration."@en ;
+   samm:dataType :RegisterDomainApp .
+
+:UpdateDomainAppCharacteristic a samm:Characteristic ;
+   samm:preferredName "Update Domain App Characteristic"@en ;
+   samm:description "Characteristics for domain application update."@en ;
+   samm:dataType :UpdateDomainApp .
+
+:RegisterResourceCharacteristic a samm:Characteristic ;
+   samm:preferredName "Register Resource Characteristic"@en ;
+   samm:description "Characteristics for resource registration."@en ;
+   samm:dataType :RegisterResource .
+
+:UpdateResourceCharacteristic a samm:Characteristic ;
+   samm:preferredName "Update Resource Characteristic"@en ;
+   samm:description "Characteristics for resource update."@en ;
+   samm:dataType :UpdateResource .
+
+:FoundResourcesCharacteristic a samm-c:List ;
+   samm:preferredName "Found Resources Characteristic"@en ;
+   samm:description "List of found resources."@en ;
+   samm:dataType :FoundResource .
+
+:FoundDomainAppCharacteristic a samm:Characteristic ;
+   samm:preferredName "Found Domain App Characteristic"@en ;
+   samm:description "Characteristics for found domain application."@en ;
+   samm:dataType :DomainApp .
+
+:ResourceCharacteristic a samm:Characteristic ;
+   samm:preferredName "Resource Characteristic"@en ;
+   samm:description "Characteristics for resource information."@en ;
+   samm:dataType :Resource .
+
+:DomainAppCharacteristic a samm:Characteristic ;
+   samm:preferredName "Domain App Characteristic"@en ;
+   samm:description "Characteristics for domain application information."@en ;
+   samm:dataType :DomainApp .
+
+:GeoPointCharacteristic a samm:Characteristic ;
+   samm:preferredName "Geo Point Characteristic"@en ;
+   samm:description "Geographical point expressed by latitude and longitude."@en ;
+   samm:dataType :GeoPoint .
+
+:LatitudeCharacteristic a samm:Characteristic ;
+   samm:preferredName "Latitude Characteristic"@en ;
+   samm:description "WGS84 latitude in decimal degrees"@en ;
+   samm:dataType xsd:double .
+
+:LongitudeCharacteristic a samm:Characteristic ;
+   samm:preferredName "Longitude Characteristic"@en ;
+   samm:description "WGS84 longitude in decimal degrees."@en ;
+   samm:dataType xsd:double .
+
+:RadiusCharacteristic a samm:Characteristic ;
+   samm:preferredName "Radius Characteristic"@en ;
+   samm:description "Search radius in meters."@en ;
+   samm:dataType xsd:integer .
+
+:LocationIndexIdentifierCharacteristic a samm:Characteristic ;
+   samm:preferredName "Location Index Identifier Characteristic"@en ;
+   samm:description "Location index identifier for resource indexing."@en ;
+   samm:dataType :LocationIndexIdentifier .
+
+:JsonLDCharacteristic a samm:Characteristic ;
+   samm:preferredName "JSON-LD Characteristic"@en ;
+   samm:description "JSON-LD formatted data."@en ;
+   samm:dataType xsd:string .
+
+# ==================== Entities ====================
+
+:Criteria a samm:Entity ;
+   samm:preferredName "Criteria"@en ;
+   samm:description "Search criteria for finding resources."@en ;
+   samm:properties ( :location :radius ) .
+
+:GeoPoint a samm:Entity ;
+   samm:preferredName "Geo Point"@en ;
+   samm:description "Geographical point expressed by latitude and longitude."@en ;
+   samm:properties ( :lat :lng ) .
+
+:RegisterDomainApp a samm:Entity ;
+   samm:preferredName "Register Domain App"@en ;
+   samm:description "Domain application registration information."@en ;
+   samm:properties ( :domainAppId :domainAppRdf :domainAppDescription :domainAppName ) .
+
+:UpdateDomainApp a samm:Entity ;
+   samm:preferredName "Update Domain App"@en ;
+   samm:description "Domain application update information."@en ;
+   samm:properties ( :domainAppId :domainAppRdf :domainAppDescription :domainAppName ) .
+
+:RegisterResource a samm:Entity ;
+   samm:preferredName "Register Resource"@en ;
+   samm:description "Resource registration information."@en ;
+   samm:properties ( :resourceName :resourceRdf :resourceDescription 
+                     :locationIndexIdentifier :domainAppId ) .
+
+:LocationIndexIdentifier a samm:Entity ;
+   samm:preferredName "Location Index Identifier"@en ;
+   samm:description "Location index identifier for resource indexing."@en ;
+   samm:properties ( :latitudeIndexIdentifier :longitudeIndexIdentifier ) .
+
+:UpdateResource a samm:Entity ;
+   samm:preferredName "Update Resource"@en ;
+   samm:description "Resource update information."@en ;
+   samm:properties ( :resourceId :resourceName :resourceDescription :resourceRdf 
+                     :locationIndexIdentifier ) .
+
+:Resource a samm:Entity ;
+   samm:preferredName "Resource"@en ;
+   samm:description "Resource information."@en ;
+   samm:properties ( :resourceName :resourceId :resourceDescription :resourceRdf ) .
+
+:DomainApp a samm:Entity ;
+   samm:preferredName "Domain App"@en ;
+   samm:description "Domain application information."@en ;
+   samm:properties ( :domainAppId :domainAppRdf :domainAppDescription :domainAppName ) .
+
+:FoundResource a samm:Entity ;
+   samm:preferredName "Found Resource"@en ;
+   samm:description "Found resource with domain application."@en ;
+   samm:properties ( :resource :domainApp ) .

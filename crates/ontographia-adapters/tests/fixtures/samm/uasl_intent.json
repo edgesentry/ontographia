@@ -1,0 +1,17 @@
+{
+  "start": { "class": "UaslEntity", "alias": "uasl" },
+  "traverse": [
+    {
+      "relationship": "uaslPoints",
+      "direction": "out",
+      "to": { "class": "UaslPointEntity", "alias": "point" }
+    }
+  ],
+  "filter": [
+    { "alias": "uasl", "property": "uaslId", "op": "eq", "value": "UASL-001" }
+  ],
+  "return": [
+    { "alias": "point", "property": "uaslPointId", "as_name": "point_id" }
+  ],
+  "limit": 20
+}

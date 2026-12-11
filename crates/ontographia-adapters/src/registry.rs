@@ -22,6 +22,12 @@ impl AdapterRegistry {
             crate::obo::OboAdapter::parse(source)?
         } else if crate::jsonld::JsonLdAdapter::detect(source, path_hint) {
             crate::jsonld::JsonLdAdapter::parse(source)?
+        } else if crate::samm::SammAdapter::detect(source, path_hint) {
+            // SAMM Aspect Models are Turtle too, but belong to the SAMM
+            // mapping: this content-based probe runs before the Turtle/OWL
+            // one (which would otherwise claim any `.ttl` file), so a SAMM
+            // model never loads as 0 classes / 0 relationships (issue #200).
+            crate::samm::SammAdapter::parse(source)?
         } else if crate::turtle_owl::TurtleOwlAdapter::detect(source, path_hint) {
             crate::turtle_owl::TurtleOwlAdapter::parse(source)?
         } else if crate::shacl::ShaclAdapter::detect(source, path_hint) {

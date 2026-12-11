@@ -246,7 +246,9 @@ fn shorten_iri(iri: &str, prefixes: &IndexMap<String, String>) -> String {
     iri.to_string()
 }
 
-fn is_datatype_iri(iri: &str) -> bool {
+/// Shared with the other Turtle-based adapters (SAMM): an XSD or RDF
+/// built-in datatype IRI.
+pub(crate) fn is_datatype_iri(iri: &str) -> bool {
     iri.starts_with(XSD_NS) || iri.starts_with(RDF_NS)
 }
 
@@ -257,7 +259,9 @@ fn range_datatype(range: &Option<RangeKind>) -> Datatype {
     }
 }
 
-fn xsd_datatype(local: &str) -> Datatype {
+/// Shared with the other Turtle-based adapters (SAMM): an XSD datatype local
+/// name mapped to the COM datatype.
+pub(crate) fn xsd_datatype(local: &str) -> Datatype {
     match local {
         "integer" | "int" | "long" | "short" | "byte" | "nonNegativeInteger"
         | "nonPositiveInteger" | "positiveInteger" | "negativeInteger" | "unsignedLong"
