@@ -22,7 +22,7 @@
 //! | `samm:properties` collection of an Aspect/Entity | class members; an item is a `samm:Property` IRI or a blank node `[ samm:property … ; samm:optional true ]` |
 //! | `samm:Property` with a scalar characteristic | property of the owning class |
 //! | characteristic resolving to a declared class (`samm-c:SingleEntity`, a collection characteristic, or any characteristic whose `samm:dataType` is a declared `samm:Aspect`/`samm:Entity`) | relationship from the owning class to that class |
-//! | `samm-c:Enumeration` / `samm-c:State` `samm-c:values` | property plus an allowed-values [`ConstraintKind::In`] constraint (COM has no dedicated enum field, so none is invented) |
+//! | `samm-c:Enumeration` / `samm-c:State` `samm-c:values` | property plus an allowed-values [`ontographia_core::com::ConstraintKind::In`] constraint (COM has no dedicated enum field, so none is invented) |
 //! | `samm:optional true` | `required: false`, honored on the property-list item and, as a fallback, on the `samm:Property` declaration |
 //!
 //! Scalar characteristics map to COM datatypes exactly like the Turtle/OWL
