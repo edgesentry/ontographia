@@ -45,24 +45,6 @@ fn uasl_aspect_model_loads_as_samm() {
     assert_eq!(uasl_points.from_class.as_deref(), Some("UaslEntity"));
     assert_eq!(uasl_points.to_class.as_deref(), Some("UaslPointEntity"));
 
-    // A property shared by several entities is disambiguated per source
-    // class and the bare shared name does not exist.
-    let price_infos = ont
-        .resolve_relationship("priceInfos_AircraftDetailEntity")
-        .unwrap();
-    assert_eq!(
-        price_infos.from_class.as_deref(),
-        Some("AircraftDetailEntity")
-    );
-    assert_eq!(price_infos.to_class.as_deref(), Some("PriceInfoEntity"));
-    assert!(
-        ont.relationships
-            .iter()
-            .any(|r| r.name == "priceInfos_DronePortDetailEntity"),
-        "every source class keeps its own edge"
-    );
-    assert!(ont.resolve_relationship("priceInfos").is_none());
-
     // Datatypes and samm:optional survive the mapping.
     let uasl_id = ont
         .properties
@@ -180,6 +162,29 @@ fn samm_detection_is_content_based() {
     assert_eq!(ont.source.format.as_deref(), Some("samm"));
 }
 
+/// A property shared by several entities is disambiguated per source class
+/// and the bare shared name does not exist (its own test, separate from the
+/// unknown-vocabulary rejections).
+#[test]
+fn shared_property_relationship_names_are_disambiguated() {
+    let ont = load_ontology_from_path(fixture("UASL_AspectModel.ttl")).unwrap();
+    let price_infos = ont
+        .resolve_relationship("priceInfos_AircraftDetailEntity")
+        .unwrap();
+    assert_eq!(
+        price_infos.from_class.as_deref(),
+        Some("AircraftDetailEntity")
+    );
+    assert_eq!(price_infos.to_class.as_deref(), Some("PriceInfoEntity"));
+    assert!(
+        ont.relationships
+            .iter()
+            .any(|r| r.name == "priceInfos_DronePortDetailEntity"),
+        "every source class keeps its own edge"
+    );
+    assert!(ont.resolve_relationship("priceInfos").is_none());
+}
+
 /// Round trip through the same library path as `otg build` and the MCP
 /// server (`load_ontology_from_path` + `Engine::build`): a valid Intent JSON
 /// over fixture vocabulary compiles to parameter-bound Cypher with no
@@ -242,6 +247,16 @@ fn shared_suffixed_relationship_round_trips() {
 #[test]
 fn intent_with_unknown_class_is_rejected() {
     let engine = uasl_engine();
+    // Control: the same engine compiles a valid Intent over the loaded
+    // fixture, so this test fails when SAMM loading is broken instead of
+    // passing vacuously on an empty ontology.
+    let valid = serde_json::json!({
+        "start": { "class": "UaslEntity", "alias": "uasl" },
+        "return": [{ "alias": "uasl" }]
+    });
+    engine
+        .build_from_json(&valid, Dialect::Cypher25)
+        .expect("a valid Intent over the fixture must compile");
     let intent = serde_json::json!({
         "start": { "class": "NotInModel", "alias": "x" },
         "return": [{ "alias": "x" }]
@@ -276,10 +291,13 @@ fn intent_with_unknown_property_is_rejected() {
 #[test]
 fn intent_with_unknown_relationship_is_rejected() {
     let engine = uasl_engine();
+    // `noSuchRelationship` is genuinely undeclared vocabulary; the source
+    // and target classes are valid fixture classes, so the rejection can
+    // only come from the relationship term itself.
     let intent = serde_json::json!({
         "start": { "class": "UaslEntity", "alias": "uasl" },
         "traverse": [
-            { "relationship": "priceInfos", "direction": "out",
+            { "relationship": "noSuchRelationship", "direction": "out",
               "to": { "class": "PriceInfoEntity", "alias": "price" } }
         ],
         "return": [{ "alias": "price" }]
@@ -288,7 +306,10 @@ fn intent_with_unknown_relationship_is_rejected() {
         .build_from_json(&intent, Dialect::Cypher25)
         .unwrap_err()
         .to_string();
-    assert!(msg.contains("unknown relationship: priceInfos"), "{msg}");
+    assert!(
+        msg.contains("unknown relationship: noSuchRelationship"),
+        "{msg}"
+    );
 }
 
 // --- Regression: the other Turtle formats keep their own adapters.
