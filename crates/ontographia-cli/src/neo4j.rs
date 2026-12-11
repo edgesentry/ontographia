@@ -26,6 +26,10 @@ pub fn execute_read(
     assert_read_only_cypher(cypher).map_err(|err| err.to_string())?;
     // rustls 0.23 panics on TLS handshakes unless a process-wide provider is installed.
     // bolt:// does not use it; neo4j+s:// and bolt+s:// do.
+    // rustls 0.23.48 deprecates the ring provider because it lacks post-quantum key
+    // exchange. We keep ring for now to avoid pulling in aws-lc-rs; revisit when the
+    // bolt driver supports it.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let mut builder = ConfigBuilder::default()
