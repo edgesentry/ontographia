@@ -21,6 +21,9 @@ pub struct Intent {
     pub skip: Option<u32>,
     #[serde(default)]
     pub optional: bool,
+    /// When true, emit `RETURN DISTINCT` to deduplicate projected rows.
+    #[serde(default)]
+    pub distinct: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

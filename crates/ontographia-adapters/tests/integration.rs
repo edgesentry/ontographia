@@ -54,6 +54,7 @@ fn sample_intent() -> Intent {
         limit: Some(20),
         skip: None,
         optional: false,
+        distinct: false,
     }
 }
 

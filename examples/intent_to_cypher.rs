@@ -60,6 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         limit: Some(20),
         skip: None,
         optional: false,
+        distinct: false,
     };
 
     let emitted = engine.build(intent, Dialect::Cypher25)?;

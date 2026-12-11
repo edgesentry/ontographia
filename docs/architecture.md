@@ -130,6 +130,7 @@ Intent extraction (LLM prompts, retries, repair) lives in the **application laye
 | `return` | Projections (property, whole node, or aggregate) |
 | `order_by`, `limit`, `skip` | Result shaping |
 | `optional` | When true, `OPTIONAL MATCH` instead of `MATCH` |
+| `distinct` | Optional boolean (default `false`); when true, emits `RETURN DISTINCT` to deduplicate projected rows |
 
 Types: [`crates/ontographia-core/src/intent.rs`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/intent.rs)
 

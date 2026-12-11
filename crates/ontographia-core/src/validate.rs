@@ -146,6 +146,7 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
         filters,
         not_exists,
         returns,
+        distinct: intent.distinct,
         order_by,
         limit: intent.limit,
         skip: intent.skip,
@@ -725,6 +726,7 @@ mod tests {
             limit: Some(10),
             skip: None,
             optional: false,
+            distinct: false,
         }
     }
 
@@ -910,6 +912,7 @@ mod tests {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         }
     }
 
@@ -981,6 +984,7 @@ mod tests {
             limit: Some(200),
             skip: None,
             optional: false,
+            distinct: false,
         }
     }
 
@@ -1309,6 +1313,7 @@ mod tests {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         };
         let validated = validate_intent(&ont, intent).expect("inbound at to_class");
         let ast = build_ast(&ont, &validated).unwrap();
@@ -1337,6 +1342,7 @@ mod tests {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         };
         validate_intent(&ont, from_dataset).expect("both from to_class end");
 
@@ -1355,6 +1361,7 @@ mod tests {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         };
         validate_intent(&ont, from_model).expect("both from from_class end");
     }
@@ -1372,6 +1379,7 @@ mod tests {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         };
         let err = validate_intent(&ont, intent).unwrap_err();
         assert!(
@@ -1403,6 +1411,7 @@ mod tests {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         };
         let validated = validate_intent(&ont, intent).expect("in then out");
         let ast = build_ast(&ont, &validated).unwrap();
