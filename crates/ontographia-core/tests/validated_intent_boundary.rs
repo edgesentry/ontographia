@@ -85,5 +85,12 @@ fn manual_pipeline_matches_engine_build() {
         assert_eq!(manual.query, built.query);
         assert_eq!(manual.params, built.params);
         assert!(!manual.query.contains("DETACH"), "{}", manual.query);
+        assert!(manual.query.contains("RETURN p.name"), "{}", manual.query);
+
+        let from_json = engine
+            .build_from_json(&serde_json::to_value(intent("p")).expect("intent"), dialect)
+            .expect("engine build_from_json");
+        assert_eq!(from_json.query, built.query);
+        assert_eq!(from_json.params, built.params);
     }
 }

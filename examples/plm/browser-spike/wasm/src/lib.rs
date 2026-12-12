@@ -69,10 +69,9 @@ fn into_result_buffer(json: &str) -> *mut u8 {
     let mut buffer = Vec::with_capacity(4 + payload.len());
     buffer.extend_from_slice(&(payload.len() as u32).to_le_bytes());
     buffer.extend_from_slice(payload);
-    let mut boxed = buffer.into_boxed_slice();
-    let pointer = boxed.as_mut_ptr();
-    std::mem::forget(boxed);
-    pointer
+    // `Box::into_raw` hands over ownership without retagging the allocation, so
+    // the returned pointer stays valid until `otg_free_result` rebuilds the Vec.
+    Box::into_raw(buffer.into_boxed_slice()) as *mut u8
 }
 
 /// Raw ABI version. Bump when the buffer layout changes.
@@ -86,10 +85,8 @@ pub extern "C" fn otg_abi_version() -> u32 {
 /// The returned pointer must be released with [`otg_free_input`].
 #[no_mangle]
 pub extern "C" fn otg_alloc(len: usize) -> *mut u8 {
-    let mut buffer = vec![0u8; len];
-    let pointer = buffer.as_mut_ptr();
-    std::mem::forget(buffer);
-    pointer
+    let mut buffer = std::mem::ManuallyDrop::new(vec![0u8; len]);
+    buffer.as_mut_ptr()
 }
 
 /// Release a buffer previously returned by [`otg_alloc`].
