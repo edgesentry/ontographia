@@ -1,9 +1,11 @@
 // Properties: native YAML ontology load is structurally closed, and loading
 // never panics (issue #178).
 //
-// The seed, RNG algorithm, case budget and shrink budget are pinned in code, so
-// PROPTEST_* environment variables cannot change a run, and failure persistence
-// is off so a run never writes regression files.
+// The seed, RNG algorithm, case budget, shrink budget and rejection limits are
+// pinned in code, so PROPTEST_* environment variables cannot change a run, and
+// every strategy states its size range. Failure persistence is off so a run
+// never writes regression files. The shrink time cap only bounds CI time after
+// a failure; it does not change which inputs are generated.
 
 use ontographia_adapters::load_ontology;
 use ontographia_adapters::native_yaml::NativeYamlAdapter;
@@ -12,7 +14,7 @@ use ontographia_core::com::{CanonicalOntology, RelDirection};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
-use proptest::test_runner::{Config, RngAlgorithm, RngSeed};
+use proptest::test_runner::{Config, RngAlgorithm, RngSeed, TestCaseError, TestRunner};
 use std::collections::HashSet;
 
 const SEED: u64 = 178;
@@ -26,7 +28,23 @@ fn config() -> Config {
         failure_persistence: None,
         max_shrink_iters: 1024,
         max_shrink_time: 10_000,
+        max_local_rejects: 65_536,
+        max_global_rejects: 1024,
+        max_flat_map_regens: 1_000_000,
+        max_default_size_range: 100,
+        verbose: 0,
         ..Config::default()
+    }
+}
+
+/// Run `test` on values drawn from `strategy` with the pinned `config()`.
+///
+/// This uses `TestRunner` directly instead of the `proptest!` macro: the macro
+/// applies `PROPTEST_*` environment variables on top of the config it is
+/// given, which would let `PROPTEST_CASES` or `PROPTEST_RNG_SEED` change a run.
+fn check<S: Strategy>(strategy: S, test: impl Fn(S::Value) -> Result<(), TestCaseError>) {
+    if let Err(failure) = TestRunner::new(config()).run(&strategy, test) {
+        panic!("{failure}");
     }
 }
 
@@ -370,49 +388,60 @@ fn prop_damaged_yaml_never_panics(picks: &[u16], noise: &str) -> Result<(), Test
     Ok(())
 }
 
-proptest! {
-    #![proptest_config(config())]
+#[test]
+fn well_formed_ontology_loads() {
+    check(arb_picks(), |picks| prop_well_formed_ontology_loads(&picks));
+}
 
-    #[test]
-    fn well_formed_ontology_loads(picks in arb_picks()) {
-        prop_well_formed_ontology_loads(&picks)?;
-    }
+#[test]
+fn single_structural_fault_is_rejected() {
+    check((arb_picks(), select(FAULTS.to_vec())), |(picks, fault)| {
+        prop_single_fault_is_rejected(&picks, fault)
+    });
+}
 
-    #[test]
-    fn single_structural_fault_is_rejected(picks in arb_picks(), fault in select(FAULTS.to_vec())) {
-        prop_single_fault_is_rejected(&picks, fault)?;
-    }
+#[test]
+fn unrecognised_direction_is_rejected() {
+    let direction = prop_oneof![
+        "[A-Za-z0-9_ -]{0,8}",
+        select(vec![
+            "OUT", "In", "BOTH", "outward", "", " out", "out ", "left", "null", "~"
+        ])
+        .prop_map(String::from),
+    ]
+    .prop_filter("a valid direction", |s| {
+        !matches!(s.as_str(), "out" | "in" | "both")
+    });
+    check((arb_picks(), direction), |(picks, bad)| {
+        prop_invalid_direction_is_rejected(&picks, &bad)
+    });
+}
 
-    #[test]
-    fn unrecognised_direction_is_rejected(
-        picks in arb_picks(),
-        bad in prop_oneof![
-            "[A-Za-z0-9_ -]{0,8}",
-            select(vec!["OUT", "In", "BOTH", "outward", "", " out", "out ", "left", "null", "~"])
-                .prop_map(String::from),
-        ].prop_filter("a valid direction", |s| !matches!(s.as_str(), "out" | "in" | "both")),
-    ) {
-        prop_invalid_direction_is_rejected(&picks, &bad)?;
-    }
-
-    #[test]
-    fn arbitrary_bytes_never_panic(bytes in vec(any::<u8>(), 0..256)) {
+#[test]
+fn arbitrary_bytes_never_panic() {
+    check(vec(any::<u8>(), 0..256), |bytes| {
         let _ = NativeYamlAdapter::parse(&bytes);
         if let Ok(ont) = load_ontology(&bytes, Some("any.native.yaml")) {
             assert_closed(&ont)?;
         }
-    }
+        Ok(())
+    });
+}
 
-    #[test]
-    fn yaml_shaped_text_never_panics(text in "[a-z_:\\-\\[\\]{}'\"#&*!|>%@0-9 \n]{0,160}") {
+#[test]
+fn yaml_shaped_text_never_panics() {
+    check("[a-z_:\\-\\[\\]{}'\"#&*!|>%@0-9 \n]{0,160}", |text| {
         let _ = NativeYamlAdapter::parse(text.as_bytes());
         if let Ok(ont) = load_ontology(text.as_bytes(), Some("any.native.yaml")) {
             assert_closed(&ont)?;
         }
-    }
+        Ok(())
+    });
+}
 
-    #[test]
-    fn damaged_valid_yaml_never_panics(picks in arb_picks(), noise in ".{0,24}") {
-        prop_damaged_yaml_never_panics(&picks, &noise)?;
-    }
+#[test]
+fn damaged_valid_yaml_never_panics() {
+    check((arb_picks(), ".{0,24}"), |(picks, noise)| {
+        prop_damaged_yaml_never_panics(&picks, &noise)
+    });
 }

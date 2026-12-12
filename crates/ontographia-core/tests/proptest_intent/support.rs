@@ -1,15 +1,18 @@
 // Shared proptest configuration and generators.
 //
-// The seed, RNG algorithm, case budget and shrink budget are set explicitly, so
-// the PROPTEST_* environment variables cannot change them and every run draws
-// the same inputs for the locked proptest version. Failure persistence is off,
+// The seed, RNG algorithm, case budget, shrink budget and rejection limits are
+// set explicitly, so the PROPTEST_* environment variables cannot change them,
+// and every strategy states its size range, so `PROPTEST_MAX_DEFAULT_SIZE_RANGE`
+// cannot change the inputs either. Every run draws the same inputs for the
+// locked proptest version. The shrink time cap only bounds CI time after a
+// failure; it does not change which inputs are generated. Failure persistence is off,
 // so a run never writes regression files into the working tree; a shrunk
 // counterexample is printed in the failure message instead.
 
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
-use proptest::test_runner::{Config, RngAlgorithm, RngSeed};
+use proptest::test_runner::{Config, RngAlgorithm, RngSeed, TestCaseError, TestRunner};
 use serde_json::{json, Value};
 
 pub const SEED: u64 = 178;
@@ -25,7 +28,23 @@ pub fn config() -> Config {
         failure_persistence: None,
         max_shrink_iters: MAX_SHRINK_ITERS,
         max_shrink_time: MAX_SHRINK_TIME_MS,
+        max_local_rejects: 65_536,
+        max_global_rejects: 1024,
+        max_flat_map_regens: 1_000_000,
+        max_default_size_range: 100,
+        verbose: 0,
         ..Config::default()
+    }
+}
+
+/// Run `test` on values drawn from `strategy` with the pinned `config()`.
+///
+/// This uses `TestRunner` directly instead of the `proptest!` macro: the macro
+/// applies `PROPTEST_*` environment variables on top of the config it is
+/// given, which would let `PROPTEST_CASES` or `PROPTEST_RNG_SEED` change a run.
+pub fn check<S: Strategy>(strategy: S, test: impl Fn(S::Value) -> Result<(), TestCaseError>) {
+    if let Err(failure) = TestRunner::new(config()).run(&strategy, test) {
+        panic!("{failure}");
     }
 }
 
@@ -57,15 +76,21 @@ pub const HOSTILE_IDENTS: [&str; 9] = [
     "a.b",
 ];
 
+/// A short arbitrary string. The length range is explicit because the default
+/// size range of `any::<String>()` is read from `PROPTEST_MAX_DEFAULT_SIZE_RANGE`.
+fn arb_string() -> impl Strategy<Value = String> {
+    vec(any::<char>(), 0..16).prop_map(|chars| chars.into_iter().collect())
+}
+
 fn arb_value() -> impl Strategy<Value = Value> {
     prop_oneof![
         3 => select(HOSTILE_VALUES.to_vec()).prop_map(|s| Value::String(s.to_string())),
-        2 => any::<String>().prop_map(Value::String),
+        2 => arb_string().prop_map(Value::String),
         2 => any::<i64>().prop_map(|n| json!(n)),
         1 => any::<bool>().prop_map(Value::Bool),
         1 => Just(Value::Null),
         1 => vec(any::<i64>().prop_map(|n| json!(n)), 0..4).prop_map(Value::Array),
-        1 => vec(any::<String>().prop_map(Value::String), 0..3).prop_map(Value::Array),
+        1 => vec(arb_string().prop_map(Value::String), 0..3).prop_map(Value::Array),
     ]
 }
 
@@ -117,7 +142,7 @@ pub fn arb_json() -> impl Strategy<Value = Value> {
             "descending",
         ])
         .prop_map(String::from),
-        1 => any::<String>(),
+        1 => arb_string(),
     ];
     arb_value().prop_recursive(4, 32, 4, move |inner| {
         prop_oneof![

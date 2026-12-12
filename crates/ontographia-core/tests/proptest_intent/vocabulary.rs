@@ -9,7 +9,7 @@ use ontographia_core::validate::validate_intent;
 use proptest::prelude::*;
 
 use crate::model::{build_intent, class_name, rel_name, Model};
-use crate::support::{arb_plan, config, Picker, Plan};
+use crate::support::{arb_plan, check, Picker, Plan};
 
 const UNDECLARED: &str = "Undeclared_vocab";
 
@@ -179,16 +179,14 @@ fn prop_undeclared_name_is_rejected(plan: &Plan) -> Result<(), TestCaseError> {
     }
 }
 
-proptest! {
-    #![proptest_config(config())]
+#[test]
+fn validated_intent_uses_only_declared_vocabulary() {
+    check(arb_plan(), |plan| {
+        prop_validated_uses_declared_vocabulary(&plan)
+    });
+}
 
-    #[test]
-    fn validated_intent_uses_only_declared_vocabulary(plan in arb_plan()) {
-        prop_validated_uses_declared_vocabulary(&plan)?;
-    }
-
-    #[test]
-    fn undeclared_vocabulary_is_rejected(plan in arb_plan()) {
-        prop_undeclared_name_is_rejected(&plan)?;
-    }
+#[test]
+fn undeclared_vocabulary_is_rejected() {
+    check(arb_plan(), |plan| prop_undeclared_name_is_rejected(&plan));
 }

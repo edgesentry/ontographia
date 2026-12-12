@@ -12,7 +12,7 @@ use proptest::prelude::*;
 
 use crate::compile::DIALECTS;
 use crate::model::{node, rel_name, step, Model, DIRECTIONS};
-use crate::support::{arb_plan, config, Picker, Plan};
+use crate::support::{arb_plan, check, Picker, Plan};
 
 const HOPS_PER_CASE: usize = 12;
 
@@ -131,16 +131,12 @@ fn prop_declared_endpoints_are_legal(plan: &Plan) -> Result<(), TestCaseError> {
     Ok(())
 }
 
-proptest! {
-    #![proptest_config(config())]
+#[test]
+fn traversal_orientation_follows_direction() {
+    check(arb_plan(), |plan| prop_orientation_follows_direction(&plan));
+}
 
-    #[test]
-    fn traversal_orientation_follows_direction(plan in arb_plan()) {
-        prop_orientation_follows_direction(&plan)?;
-    }
-
-    #[test]
-    fn declared_endpoints_are_legal_in_their_orientation(plan in arb_plan()) {
-        prop_declared_endpoints_are_legal(&plan)?;
-    }
+#[test]
+fn declared_endpoints_are_legal_in_their_orientation() {
+    check(arb_plan(), |plan| prop_declared_endpoints_are_legal(&plan));
 }

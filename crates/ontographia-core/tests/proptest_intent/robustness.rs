@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::compile::DIALECTS;
 use crate::identifiers::validated_identifiers;
 use crate::model::{build_intent, Model};
-use crate::support::{arb_json, arb_plan, config, Picker, Plan, HOSTILE_IDENTS};
+use crate::support::{arb_json, arb_plan, check, Picker, Plan, HOSTILE_IDENTS};
 
 fn collect_pointers(value: &Value, path: &mut String, out: &mut Vec<String>) {
     out.push(path.clone());
@@ -117,16 +117,16 @@ fn prop_arbitrary_json_never_panics(plan: &Plan, doc: &Value) -> Result<(), Test
     Ok(())
 }
 
-proptest! {
-    #![proptest_config(config())]
+#[test]
+fn mutated_valid_intent_never_panics() {
+    check((arb_plan(), 1usize..=3), |(plan, rounds)| {
+        prop_mutated_intent_never_panics(&plan, rounds)
+    });
+}
 
-    #[test]
-    fn mutated_valid_intent_never_panics(plan in arb_plan(), rounds in 1usize..=3) {
-        prop_mutated_intent_never_panics(&plan, rounds)?;
-    }
-
-    #[test]
-    fn arbitrary_json_never_panics(plan in arb_plan(), doc in arb_json()) {
-        prop_arbitrary_json_never_panics(&plan, &doc)?;
-    }
+#[test]
+fn arbitrary_json_never_panics() {
+    check((arb_plan(), arb_json()), |(plan, doc)| {
+        prop_arbitrary_json_never_panics(&plan, &doc)
+    });
 }

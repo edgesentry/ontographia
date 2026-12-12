@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use serde_json::Value;
 
 use crate::model::{build_intent, filter_values, Model};
-use crate::support::{arb_plan, config, Picker, Plan};
+use crate::support::{arb_plan, check, Picker, Plan};
 use crate::vocabulary::json;
 
 pub const DIALECTS: [Dialect; 3] = [Dialect::Cypher25, Dialect::Cypher5, Dialect::Gql];
@@ -110,16 +110,12 @@ fn prop_filter_values_are_parameters(plan: &Plan) -> Result<(), TestCaseError> {
     Ok(())
 }
 
-proptest! {
-    #![proptest_config(config())]
+#[test]
+fn compilation_is_deterministic() {
+    check(arb_plan(), |plan| prop_compilation_is_deterministic(&plan));
+}
 
-    #[test]
-    fn compilation_is_deterministic(plan in arb_plan()) {
-        prop_compilation_is_deterministic(&plan)?;
-    }
-
-    #[test]
-    fn filter_values_are_parameters(plan in arb_plan()) {
-        prop_filter_values_are_parameters(&plan)?;
-    }
+#[test]
+fn filter_values_are_parameters() {
+    check(arb_plan(), |plan| prop_filter_values_are_parameters(&plan));
 }

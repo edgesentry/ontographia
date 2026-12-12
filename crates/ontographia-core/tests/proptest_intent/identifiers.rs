@@ -14,7 +14,7 @@ use proptest::sample::select;
 
 use crate::compile::DIALECTS;
 use crate::model::{build_intent, Model};
-use crate::support::{arb_plan, config, Picker, Plan, HOSTILE_IDENTS};
+use crate::support::{arb_plan, check, Picker, Plan, HOSTILE_IDENTS};
 use crate::vocabulary::json;
 
 const FORBIDDEN: [char; 20] = [
@@ -240,27 +240,33 @@ fn prop_unsafe_ontology_names_are_quoted(name_pick: usize) -> Result<(), TestCas
     Ok(())
 }
 
-proptest! {
-    #![proptest_config(config())]
-
-    #[test]
-    fn identifier_grammar_separates_safe_from_unsafe(good in safe_ident(), bad in unsafe_ident()) {
+#[test]
+fn identifier_grammar_separates_safe_from_unsafe() {
+    check((safe_ident(), unsafe_ident()), |(good, bad)| {
         prop_assert!(is_safe_cypher_ident(&good), "{good:?}");
         prop_assert!(!is_safe_cypher_ident(&bad), "{bad:?}");
-    }
+        Ok(())
+    });
+}
 
-    #[test]
-    fn unsafe_identifier_in_any_slot_is_rejected(plan in arb_plan(), bad in unsafe_ident()) {
-        prop_unsafe_identifier_is_rejected(&plan, &bad)?;
-    }
+#[test]
+fn unsafe_identifier_in_any_slot_is_rejected() {
+    check((arb_plan(), unsafe_ident()), |(plan, bad)| {
+        prop_unsafe_identifier_is_rejected(&plan, &bad)
+    });
+}
 
-    #[test]
-    fn validated_intent_identifiers_are_safe(plan in arb_plan()) {
-        prop_validated_identifiers_are_safe(&plan)?;
-    }
+#[test]
+fn validated_intent_identifiers_are_safe() {
+    check(arb_plan(), |plan| {
+        prop_validated_identifiers_are_safe(&plan)
+    });
+}
 
-    #[test]
-    fn unsafe_ontology_names_are_backtick_quoted(pick in 0usize..HOSTILE_IDENTS.len()) {
-        prop_unsafe_ontology_names_are_quoted(pick)?;
-    }
+#[test]
+fn unsafe_ontology_names_are_backtick_quoted() {
+    check(
+        0usize..HOSTILE_IDENTS.len(),
+        prop_unsafe_ontology_names_are_quoted,
+    );
 }

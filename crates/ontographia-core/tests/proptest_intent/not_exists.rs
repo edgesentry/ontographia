@@ -13,7 +13,7 @@ use serde_json::json;
 
 use crate::compile::DIALECTS;
 use crate::model::{build_intent, class_name, Model};
-use crate::support::{arb_plan, config, Picker, Plan};
+use crate::support::{arb_plan, check, Picker, Plan};
 use crate::vocabulary::json;
 
 struct Case {
@@ -153,31 +153,33 @@ fn prop_optional_cannot_combine_with_not_exists(plan: &Plan) -> Result<(), TestC
     )
 }
 
-proptest! {
-    #![proptest_config(config())]
+#[test]
+fn accepted_sub_patterns_compile_to_not_exists() {
+    check(arb_plan(), |plan| prop_accepted_sub_patterns_compile(&plan));
+}
 
-    #[test]
-    fn accepted_sub_patterns_compile_to_not_exists(plan in arb_plan()) {
-        prop_accepted_sub_patterns_compile(&plan)?;
-    }
+#[test]
+fn sub_pattern_needs_a_step_and_a_correlated_alias() {
+    check(arb_plan(), |plan| {
+        prop_sub_pattern_needs_a_step_and_a_correlated_alias(&plan)
+    });
+}
 
-    #[test]
-    fn sub_pattern_needs_a_step_and_a_correlated_alias(plan in arb_plan()) {
-        prop_sub_pattern_needs_a_step_and_a_correlated_alias(&plan)?;
-    }
+#[test]
+fn new_sub_aliases_are_unique() {
+    check(arb_plan(), |plan| prop_new_sub_aliases_are_unique(&plan));
+}
 
-    #[test]
-    fn new_sub_aliases_are_unique(plan in arb_plan()) {
-        prop_new_sub_aliases_are_unique(&plan)?;
-    }
+#[test]
+fn main_clauses_cannot_use_sub_only_aliases() {
+    check(arb_plan(), |plan| {
+        prop_main_clauses_cannot_use_sub_only_aliases(&plan)
+    });
+}
 
-    #[test]
-    fn main_clauses_cannot_use_sub_only_aliases(plan in arb_plan()) {
-        prop_main_clauses_cannot_use_sub_only_aliases(&plan)?;
-    }
-
-    #[test]
-    fn optional_cannot_combine_with_not_exists(plan in arb_plan()) {
-        prop_optional_cannot_combine_with_not_exists(&plan)?;
-    }
+#[test]
+fn optional_cannot_combine_with_not_exists() {
+    check(arb_plan(), |plan| {
+        prop_optional_cannot_combine_with_not_exists(&plan)
+    });
 }
