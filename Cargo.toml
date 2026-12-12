@@ -33,5 +33,7 @@ serde_json = "1"
 # unmaintained unsafe-libyaml (RUSTSEC-2024-0449, no patched release).
 serde_yaml = { package = "yaml_serde", version = "0.10" }
 thiserror = "2"
+# Property tests: deterministic config lives in the test code.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 indexmap = { version = "2", features = ["serde"] }
 schemars = { version = "1.2", features = ["derive"] }
