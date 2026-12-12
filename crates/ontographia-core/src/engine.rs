@@ -27,7 +27,7 @@ impl Engine {
     pub fn build(&self, intent: Intent, dialect: Dialect) -> Result<EmittedQuery> {
         let validated = validate_intent(&self.ontology, intent)?;
         let ast = build_ast(&self.ontology, &validated)?;
-        emit_query(dialect, &ast, &validated.params)
+        emit_query(dialect, &ast, validated.params())
     }
 
     pub fn build_from_json(

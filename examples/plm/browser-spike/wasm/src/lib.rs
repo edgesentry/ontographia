@@ -13,6 +13,8 @@
 //! Every string crossing the boundary is UTF-8. Result buffers are laid out as
 //! `[u32 little-endian payload length][payload bytes]`.
 
+#![deny(clippy::undocumented_unsafe_blocks)]
+
 use ontographia_adapters::load_ontology;
 use ontographia_core::emit::Dialect;
 use ontographia_core::engine::Engine;
@@ -67,10 +69,9 @@ fn into_result_buffer(json: &str) -> *mut u8 {
     let mut buffer = Vec::with_capacity(4 + payload.len());
     buffer.extend_from_slice(&(payload.len() as u32).to_le_bytes());
     buffer.extend_from_slice(payload);
-    let mut boxed = buffer.into_boxed_slice();
-    let pointer = boxed.as_mut_ptr();
-    std::mem::forget(boxed);
-    pointer
+    // `Box::into_raw` hands over ownership without retagging the allocation, so
+    // the returned pointer stays valid until `otg_free_result` rebuilds the Vec.
+    Box::into_raw(buffer.into_boxed_slice()) as *mut u8
 }
 
 /// Raw ABI version. Bump when the buffer layout changes.
@@ -84,10 +85,8 @@ pub extern "C" fn otg_abi_version() -> u32 {
 /// The returned pointer must be released with [`otg_free_input`].
 #[no_mangle]
 pub extern "C" fn otg_alloc(len: usize) -> *mut u8 {
-    let mut buffer = vec![0u8; len];
-    let pointer = buffer.as_mut_ptr();
-    std::mem::forget(buffer);
-    pointer
+    let mut buffer = std::mem::ManuallyDrop::new(vec![0u8; len]);
+    buffer.as_mut_ptr()
 }
 
 /// Release a buffer previously returned by [`otg_alloc`].
@@ -99,6 +98,8 @@ pub unsafe extern "C" fn otg_free_input(pointer: *mut u8, len: usize) {
     if pointer.is_null() {
         return;
     }
+    // SAFETY: the caller guarantees `pointer` came from `otg_alloc(len)`, whose
+    // Vec had length and capacity `len`, and that it has not been freed yet.
     unsafe {
         drop(Vec::from_raw_parts(pointer, len, len));
     }
@@ -113,6 +114,9 @@ pub unsafe extern "C" fn otg_free_result(pointer: *mut u8) {
     if pointer.is_null() {
         return;
     }
+    // SAFETY: the caller guarantees `pointer` came from `otg_build`, i.e. from
+    // `into_result_buffer`, so it starts with a 4-byte length header and the
+    // allocation is exactly `4 + length` bytes (boxed slice, capacity == length).
     unsafe {
         let mut length_bytes = [0u8; 4];
         std::ptr::copy_nonoverlapping(pointer, length_bytes.as_mut_ptr(), 4);
@@ -149,11 +153,17 @@ pub unsafe extern "C" fn otg_build(
         if pointer.is_null() || len == 0 {
             None
         } else {
+            // SAFETY: non-null; the caller guarantees `len` readable bytes that
+            // stay alive and unmodified for the duration of `otg_build`.
             Some(unsafe { std::slice::from_raw_parts(pointer, len) })
         }
     };
 
+    // SAFETY: `ontology` is non-null (checked above); the caller guarantees
+    // `ontology_len` readable bytes for the duration of this call.
     let ontology_bytes = unsafe { std::slice::from_raw_parts(ontology, ontology_len) };
+    // SAFETY: `intent` is non-null (checked above); the caller guarantees
+    // `intent_len` readable bytes for the duration of this call.
     let intent_bytes = unsafe { std::slice::from_raw_parts(intent, intent_len) };
     let hint_text = read(hint, hint_len).and_then(|bytes| std::str::from_utf8(bytes).ok());
     let dialect_text = read(dialect, dialect_len).and_then(|bytes| std::str::from_utf8(bytes).ok());
@@ -235,6 +245,8 @@ mod tests {
         let json = "{\"query\":\"RETURN 1\"}";
         let pointer = into_result_buffer(json);
         assert!(!pointer.is_null());
+        // SAFETY: `pointer` was just returned by `into_result_buffer` and is freed
+        // exactly once at the end of this block.
         unsafe {
             let mut length_bytes = [0u8; 4];
             std::ptr::copy_nonoverlapping(pointer, length_bytes.as_mut_ptr(), 4);
@@ -242,6 +254,69 @@ mod tests {
             let payload = std::slice::from_raw_parts(pointer.add(4), len);
             assert_eq!(std::str::from_utf8(payload).unwrap(), json);
             otg_free_result(pointer);
+        }
+    }
+
+    #[test]
+    fn abi_round_trip_through_alloc_build_and_free() {
+        fn copy_in(bytes: &[u8]) -> *mut u8 {
+            let pointer = otg_alloc(bytes.len());
+            // SAFETY: `pointer` is a fresh, exclusively owned allocation of exactly
+            // `bytes.len()` bytes, and `bytes` cannot overlap it.
+            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), pointer, bytes.len()) };
+            pointer
+        }
+        let hint: &[u8] = b"plm.native.yaml";
+        let dialect: &[u8] = b"cypher5";
+        let inputs = [ONTOLOGY, INTENT, hint, dialect];
+        let pointers: Vec<*mut u8> = inputs.iter().map(|bytes| copy_in(bytes)).collect();
+        let expected: serde_json::Value = serde_json::from_str(&build_json(
+            ONTOLOGY,
+            INTENT,
+            Some("plm.native.yaml"),
+            Some("cypher5"),
+        ))
+        .unwrap();
+
+        // SAFETY: each input pointer references its full `otg_alloc` buffer,
+        // `out` is read within its `4 + len` bytes, and every buffer is freed
+        // exactly once with the matching release function.
+        unsafe {
+            let out = otg_build(
+                pointers[0],
+                ONTOLOGY.len(),
+                pointers[1],
+                INTENT.len(),
+                pointers[2],
+                hint.len(),
+                pointers[3],
+                dialect.len(),
+            );
+            assert!(!out.is_null());
+            let mut length_bytes = [0u8; 4];
+            std::ptr::copy_nonoverlapping(out, length_bytes.as_mut_ptr(), 4);
+            let len = u32::from_le_bytes(length_bytes) as usize;
+            let payload = std::slice::from_raw_parts(out.add(4), len);
+            let actual: serde_json::Value = serde_json::from_slice(payload).unwrap();
+            assert_eq!(actual, expected);
+            assert!(actual["query"].as_str().unwrap().starts_with("CYPHER 5"));
+            otg_free_result(out);
+            for (pointer, bytes) in pointers.iter().zip(inputs) {
+                otg_free_input(*pointer, bytes.len());
+            }
+        }
+    }
+
+    #[test]
+    fn abi_null_required_pointer_returns_null() {
+        let null = std::ptr::null();
+        // SAFETY: null required pointers are rejected before any read.
+        let out = unsafe { otg_build(null, 0, null, 0, null, 0, null, 0) };
+        assert!(out.is_null());
+        // SAFETY: both release functions accept null as a no-op.
+        unsafe {
+            otg_free_result(std::ptr::null_mut());
+            otg_free_input(std::ptr::null_mut(), 0);
         }
     }
 

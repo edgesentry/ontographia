@@ -17,6 +17,8 @@ Walkthrough: [docs/end-to-end-neo4j.md](../docs/end-to-end-neo4j.md)
 |--------|---------|
 | [`python_smoke_test.py`](python_smoke_test.py) | Python binding smoke test |
 | [`test-version-sync.sh`](test-version-sync.sh) | Bump, sync, and verify the five version files on a temp copy; asserts idempotency and stale-lockfile failures (CI) |
+| [`miri.sh`](miri.sh) | `cargo +nightly miri test` over core, adapters, schema, FFI (isolation disabled) and the WASM ABI; fails on any Miri finding (local, not in the PR gate) |
+| [`mutants.sh`](mutants.sh) | `cargo mutants` over `ontographia-core`; extra args pass through (local, not in the PR gate) |
 | [`docs_check.sh`](docs_check.sh) | MkDocs lint, strict build, and HTML assertions (CI) |
 | [`neo4j_integration_test.py`](neo4j_integration_test.py) | Mock LLM Intent → Cypher → Neo4j (CI) |
 | [`remeasure/run_all.sh`](remeasure/run_all.sh) | Verify every evaluation arm (offline by default; `--live` adds H1 live + Track B Exec Match); see [`remeasure/README.md`](remeasure/README.md) |
