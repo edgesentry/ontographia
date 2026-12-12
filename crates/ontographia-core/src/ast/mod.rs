@@ -9,6 +9,8 @@ pub struct QueryAst {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub not_exists: Vec<SubPatternNode>,
     pub returns: Vec<ReturnNode>,
+    #[serde(default)]
+    pub distinct: bool,
     pub order_by: Option<OrderByNode>,
     pub limit: Option<u32>,
     pub skip: Option<u32>,

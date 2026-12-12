@@ -50,6 +50,7 @@ mod tests {
                 expr: ReturnExpr::Node { alias: "p".into() },
                 alias: None,
             }],
+            distinct: false,
             order_by: None,
             limit: None,
             skip: None,

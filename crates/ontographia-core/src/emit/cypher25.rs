@@ -53,7 +53,12 @@ impl QueryEmitter for Cypher25Emitter {
             parts.push(format!("FILTER {}", predicates.join(" AND ")));
         }
 
-        parts.push(format!("RETURN {}", render_returns(&ast.returns)));
+        let return_kw = if ast.distinct {
+            "RETURN DISTINCT"
+        } else {
+            "RETURN"
+        };
+        parts.push(format!("{} {}", return_kw, render_returns(&ast.returns)));
 
         if let Some(order) = &ast.order_by {
             let prop = order
@@ -269,6 +274,7 @@ mod tests {
                 },
                 alias: Some("name".into()),
             }],
+            distinct: false,
             order_by: None,
             limit: Some(10),
             skip: None,
@@ -322,6 +328,7 @@ mod tests {
                 expr: ReturnExpr::Node { alias: "b".into() },
                 alias: None,
             }],
+            distinct: false,
             order_by: None,
             limit: None,
             skip: None,
@@ -377,6 +384,7 @@ mod tests {
                     },
                     alias: Some("source".into()),
                 }],
+                distinct: false,
                 order_by: Some(crate::ast::OrderByNode {
                     alias: "link".into(),
                     property: Some("asserting_source".into()),
@@ -429,6 +437,7 @@ mod tests {
                 },
                 alias: Some("total".into()),
             }],
+            distinct: false,
             order_by: None,
             limit: None,
             skip: None,
@@ -465,6 +474,7 @@ mod tests {
                 },
                 alias: Some(hostile_as.into()),
             }],
+            distinct: false,
             order_by: Some(crate::ast::OrderByNode {
                 alias: hostile_as.into(),
                 property: None,

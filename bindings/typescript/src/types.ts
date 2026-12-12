@@ -86,6 +86,7 @@ export interface Intent {
   limit?: number;
   skip?: number;
   optional?: boolean;
+  distinct?: boolean;
 }
 
 /** Intent object or the same document already encoded as JSON text. */
