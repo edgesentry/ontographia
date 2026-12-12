@@ -1,3 +1,5 @@
+#![deny(clippy::undocumented_unsafe_blocks)]
+
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 
@@ -23,16 +25,22 @@ pub unsafe extern "C" fn ontographia_build_cypher_from_json(
         if ontology_bytes.is_null() || intent_json.is_null() {
             return Err("null pointer".into());
         }
+        // SAFETY: `ontology_bytes` is non-null (checked above) and the caller
+        // guarantees it points to `ontology_len` readable bytes that outlive this call.
         let ontology_slice = unsafe { std::slice::from_raw_parts(ontology_bytes, ontology_len) };
         let path_hint = if ontology_path_hint.is_null() {
             None
         } else {
             Some(
+                // SAFETY: non-null (checked above); the caller guarantees a valid
+                // NUL-terminated C string that outlives this call.
                 unsafe { CStr::from_ptr(ontology_path_hint) }
                     .to_str()
                     .map_err(|e| e.to_string())?,
             )
         };
+        // SAFETY: `intent_json` is non-null (checked above); the caller guarantees a
+        // valid NUL-terminated C string that outlives this call.
         let intent_str = unsafe { CStr::from_ptr(intent_json) }
             .to_str()
             .map_err(|e| e.to_string())?;
@@ -42,6 +50,8 @@ pub unsafe extern "C" fn ontographia_build_cypher_from_json(
         let dialect_str = if dialect.is_null() {
             "cypher25"
         } else {
+            // SAFETY: non-null (checked above); the caller guarantees a valid
+            // NUL-terminated C string that outlives this call.
             unsafe { CStr::from_ptr(dialect) }
                 .to_str()
                 .map_err(|e| e.to_string())?
@@ -76,6 +86,8 @@ pub unsafe extern "C" fn ontographia_build_cypher_from_json(
 #[no_mangle]
 pub unsafe extern "C" fn ontographia_free_string(s: *mut c_char) {
     if !s.is_null() {
+        // SAFETY: the caller guarantees `s` came from `CString::into_raw` in
+        // `ontographia_build_cypher_from_json` and has not been freed yet.
         unsafe {
             let _ = CString::from_raw(s);
         }
@@ -92,6 +104,8 @@ mod tests {
         let hint = CString::new(path).unwrap();
         let intent = CString::new(intent).unwrap();
         let dialect = dialect.map(|d| CString::new(d).unwrap());
+        // SAFETY: every pointer comes from a live Vec or CString owned by this
+        // function, and `out` is freed exactly once after it is copied.
         unsafe {
             let out = ontographia_build_cypher_from_json(
                 ontology.as_ptr(),

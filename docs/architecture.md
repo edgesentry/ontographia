@@ -36,7 +36,7 @@ At runtime the public entry point is `Engine::build()`:
 pub fn build(&self, intent: Intent, dialect: Dialect) -> Result<EmittedQuery> {
     let validated = validate_intent(&self.ontology, intent)?;
     let ast = build_ast(&self.ontology, &validated)?;
-    emit_query(dialect, &ast, &validated.params)
+    emit_query(dialect, &ast, validated.params())
 }
 ```
 
@@ -187,7 +187,7 @@ Rules:
 5. **Return** — at least one `return` item required; a relationship alias must project one of its properties, never the relationship itself.
 6. **`not_exists`** — each entry is validated as a correlated sub-pattern: at least one main alias reused with the same class, new aliases unique across the Intent, at least one traverse step, relationship origin/target checks, and filters restricted to that entry's aliases. See [Correlated `not_exists`](#correlated-not_exists).
 
-On success, filter literal values are copied into `ValidatedIntent.params` as `param_0`, `param_1`, … (main filters first, then `not_exists` filters in Intent order) — never embedded in query strings.
+On success, filter literal values are copied into the bound parameters of `ValidatedIntent` (read with `params()`) as `param_0`, `param_1`, … (main filters first, then `not_exists` filters in Intent order) — never embedded in query strings.
 
 Implementation: [`crates/ontographia-core/src/validate.rs`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/validate.rs)
 

@@ -96,6 +96,13 @@ cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufac
 bash scripts/cli_smoke_test.sh
 ```
 
+Deeper checks, run locally and kept out of the pull-request gate:
+
+```bash
+bash scripts/miri.sh     # undefined-behaviour check (needs: rustup +nightly component add miri)
+bash scripts/mutants.sh  # mutation testing of ontographia-core (needs: cargo install cargo-mutants --locked)
+```
+
 ## Schema tooling
 
 `ontographia-schema` derives expected Neo4j labels and relationship types from COM, emits `CREATE CONSTRAINT` DDL, and diffs against an offline catalog snapshot. See [Ontology & graph alignment](ontology-graph-alignment.md).
