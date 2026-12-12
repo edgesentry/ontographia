@@ -2,7 +2,7 @@
 
 **Any ontology in, Cypher 25 out — deterministically.**
 
-Ontographia turns **ontology definitions** + **Intent JSON** into **parameter-bound Cypher** for Neo4j. The LLM (or a human) produces Intent; the Rust core validates it against the ontology and emits the query. It does not ask models to write Cypher.
+Ontographia turns **ontology definitions** + **Intent JSON** into **parameter-bound Cypher** for Neo4j. The LLM (or a human) produces Intent; the Rust core validates it against the ontology and emits the query. It does not ask models to write Cypher ([guarantees and limits](docs/architecture.md#guarantees-and-limits)).
 
 ```
 Ontology → COM → validate(Intent) → AST → Cypher 25 + $params

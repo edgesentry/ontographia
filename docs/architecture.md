@@ -52,6 +52,35 @@ Source: [`crates/ontographia-core/src/engine.rs`](https://github.com/edgesentry/
 | **Determinism** | Same ontology + Intent + dialect → same `{ query, params }`. |
 | **Single implementation** | Extend `ontographia-core` / `ontographia-adapters`; do not duplicate logic in bindings. |
 
+## Guarantees and limits
+
+Ontographia's safety claim holds within a defined boundary. For how ontology conformance relates to a live Neo4j database (L1–L5), see [Ontology & graph alignment](ontology-graph-alignment.md).
+
+### Guaranteed when an Intent is accepted
+
+When [`validate_intent()`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/validate.rs) returns a `ValidatedIntent` (its fields are private, so callers outside the validator cannot construct or mutate one directly):
+
+- **COM membership (L1)** — every node `class`, traversal `relationship`, and projected or filtered `property` exists in the loaded `CanonicalOntology` (COM), with class inheritance resolved where applicable.
+- **Traversal domain/range (L5, Intent validation only)** — each `traverse` step's `from_class` / `to_class` aligns with the resolved node classes (subclass-aware).
+- **Safe identifiers and bound parameters** — Intent-supplied identifiers (`alias`, `as_name`, `order_by.alias`) are checked with `is_safe_cypher_ident` (`^[A-Za-z_][A-Za-z0-9_]*$`), and [`render_ident`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/emit/cypher25.rs) backtick-quotes any identifier outside that grammar. Filter literal values are stored in `ValidatedIntent::params()` as `param_0`, `param_1`, … and emitted as `$param_N` placeholders rather than embedded in query text.
+- **Deterministic output** — the same `CanonicalOntology`, `Intent`, and `Dialect` always produce the same `EmittedQuery { query, params }`.
+
+### Trusted base
+
+These guarantees assume the following components are correct:
+
+- **Ontology source and adapter** — the input ontology file and the [`OntologyAdapter`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-adapters/src/registry.rs) that parsed it into COM.
+- **Rust core** — [`validate.rs`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/validate.rs) (`ValidatedIntent` and `build_ast`), [`engine.rs`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/engine.rs), and the [emitters](https://github.com/edgesentry/ontographia/tree/main/crates/ontographia-core/src/emit/).
+- **FFI and WASM ABI callers** — callers of [`ontographia-ffi`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-ffi/src/lib.rs) and the [browser WASM module](https://github.com/edgesentry/ontographia/blob/main/examples/plm/browser-spike/wasm/src/lib.rs) must uphold the documented pointer, UTF-8, and `otg_free_*` contracts (`unsafe` blocks carry `SAFETY` comments and are checked locally with `scripts/miri.sh`, outside the PR CI gate).
+- **Execution environment (`execute`)** — for `otg execute` and the [MCP server](mcp.md), the Neo4j catalog, constraints, and data alignment (L2–L4 in [ontology-graph-alignment.md](ontology-graph-alignment.md)), plus the read-only execution guards (single-hop policy, write-clause deny list, and Neo4j read-only transaction mode).
+
+### Not guaranteed
+
+- **Semantic match to the user's question** — Ontographia does not verify that the Intent asks what the user meant (e.g., wrong class, wrong filter value, or missing condition). Intent accuracy is the LLM or caller's responsibility, tracked by Hit rate and Exec Match in [Evaluation](evaluation.md).
+- **Non-empty or correct Neo4j rows (L2–L4)** — a valid query can return zero rows or stale results if Neo4j lacks matching labels, relationship types, unique constraints, or data; see [ontology-graph-alignment.md](ontology-graph-alignment.md).
+- **Ontology correctness or entailment** — Ontographia does not check whether the ontology models the domain accurately, and adapters extract asserted schema only (no RDF/OWL reasoning).
+- **Database-level L5 enforcement or `gql` readiness** — Neo4j does not natively enforce COM `from_class` / `to_class` rules on writes, and the `gql` dialect emitter is a prototype.
+
 ## Crate layout
 
 | Crate | Responsibility |

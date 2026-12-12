@@ -8,7 +8,7 @@ Ontographia normalizes domain knowledge from RDF/OWL, LinkML, native YAML, and o
 Ontology → Adapter → COM → validate(Intent) → QueryAst → Emitter → CYPHER 25 + params
 ```
 
-Intent JSON is produced outside the core (LLM or hand-authored), constrained by `intent_json_schema()`. Pipeline details: [Architecture](architecture.md).
+Intent JSON is produced outside the core (LLM or hand-authored), constrained by `intent_json_schema()`. Pipeline details: [Architecture](architecture.md) · [Guarantees and limits](architecture.md#guarantees-and-limits).
 
 ## Why Ontographia
 
