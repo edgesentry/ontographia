@@ -107,6 +107,7 @@ fn inbound_traverse_with_subclass_on_to_class_emits_cypher25() {
         limit: Some(20),
         skip: None,
         optional: false,
+        distinct: false,
     };
 
     let emitted = engine
@@ -146,6 +147,7 @@ fn inbound_traverse_rejects_wrong_endpoints() {
         limit: None,
         skip: None,
         optional: false,
+        distinct: false,
     };
     let err = engine
         .build(wrong_start, Dialect::Cypher25)
@@ -173,6 +175,7 @@ fn inbound_traverse_rejects_wrong_endpoints() {
         limit: None,
         skip: None,
         optional: false,
+        distinct: false,
     };
     let err = engine
         .build(wrong_target, Dialect::Cypher25)
@@ -211,6 +214,7 @@ fn both_traverse_rejects_wrong_endpoints() {
             limit: None,
             skip: None,
             optional: false,
+            distinct: false,
         };
         let err = engine
             .build(intent, Dialect::Cypher25)
