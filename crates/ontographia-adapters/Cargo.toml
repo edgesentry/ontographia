@@ -21,6 +21,7 @@ rio_turtle = "0.8"
 rio_api = "0.8"
 
 [dev-dependencies]
+proptest = { workspace = true }
 
 [[test]]
 name = "integration"

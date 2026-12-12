@@ -20,3 +20,5 @@ serde_yaml = { workspace = true }
 
 [dev-dependencies]
 serde_yaml = { workspace = true }
+proptest = { workspace = true }
+
