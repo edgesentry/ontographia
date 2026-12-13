@@ -5,7 +5,7 @@ use ontographia_core::com::{
 };
 use ontographia_core::error::{OntographiaError, Result};
 use serde::de::value::MapAccessDeserializer;
-use serde::de::{Error, IgnoredAny, MapAccess, Visitor};
+use serde::de::{Error, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::Deserialize;
 
 use crate::registry::OntologyAdapter;
@@ -33,9 +33,18 @@ struct LinkMlClass {
     #[serde(default)]
     slots: Vec<String>,
     #[serde(default)]
-    slot_usage: IndexMap<String, LinkMlSlot>,
+    slot_usage: Option<IndexMap<String, Option<LinkMlSlotUsage>>>,
     #[serde(default)]
     description: Option<String>,
+}
+
+/// Only `annotations.relationship_properties` is read from `slot_usage` so
+/// existing LinkML schemas without relationship properties retain their exact
+/// base-branch `range`, `slot_uri`, and `required` semantics.
+#[derive(Debug, Default, Deserialize)]
+struct LinkMlSlotUsage {
+    #[serde(default)]
+    annotations: LinkMlAnnotations,
 }
 
 /// LinkML `classes` mapping that rejects duplicate keys. A YAML mapping with
@@ -102,13 +111,184 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
     where
         D: serde::Deserializer<'de>,
     {
+        struct UniqueRelPropsMap(IndexMap<String, LinkMlRelProperty>);
+
+        impl<'de> Deserialize<'de> for UniqueRelPropsMap {
+            fn deserialize<D2>(deserializer: D2) -> std::result::Result<Self, D2::Error>
+            where
+                D2: serde::Deserializer<'de>,
+            {
+                struct MapVisitor;
+
+                impl<'de> Visitor<'de> for MapVisitor {
+                    type Value = UniqueRelPropsMap;
+
+                    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        f.write_str("a mapping of relationship property names to definitions")
+                    }
+
+                    fn visit_map<A>(self, mut map: A) -> std::result::Result<Self::Value, A::Error>
+                    where
+                        A: MapAccess<'de>,
+                    {
+                        let mut props = IndexMap::new();
+                        while let Some((k, p)) = map.next_entry::<String, LinkMlRelProperty>()? {
+                            if props.insert(k.clone(), p).is_some() {
+                                return Err(Error::custom(format!(
+                                    "duplicate relationship property '{k}'"
+                                )));
+                            }
+                        }
+                        Ok(UniqueRelPropsMap(props))
+                    }
+                }
+
+                deserializer.deserialize_map(MapVisitor)
+            }
+        }
+
+        struct AnnotationListItem(Option<RelPropertiesAnnotation>);
+
+        impl<'de> Deserialize<'de> for AnnotationListItem {
+            fn deserialize<D2>(deserializer: D2) -> std::result::Result<Self, D2::Error>
+            where
+                D2: serde::Deserializer<'de>,
+            {
+                struct ItemVisitor;
+
+                impl<'de> Visitor<'de> for ItemVisitor {
+                    type Value = AnnotationListItem;
+
+                    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        f.write_str("a LinkML annotation entry")
+                    }
+
+                    fn visit_bool<E>(self, _: bool) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_i64<E>(self, _: i64) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_u64<E>(self, _: u64) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_f64<E>(self, _: f64) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_str<E>(self, _: &str) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_unit<E>(self) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_none<E>(self) -> std::result::Result<Self::Value, E> {
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_seq<A>(self, mut seq: A) -> std::result::Result<Self::Value, A::Error>
+                    where
+                        A: SeqAccess<'de>,
+                    {
+                        while seq.next_element::<IgnoredAny>()?.is_some() {}
+                        Ok(AnnotationListItem(None))
+                    }
+
+                    fn visit_map<A>(self, mut map: A) -> std::result::Result<Self::Value, A::Error>
+                    where
+                        A: MapAccess<'de>,
+                    {
+                        let mut tag: Option<Option<String>> = None;
+                        let mut parsed_value: Option<UniqueRelPropsMap> = None;
+                        let mut buffered_value: Option<serde_yaml::Value> = None;
+                        let mut duplicate_value = false;
+
+                        while let Some(key) = map.next_key::<String>()? {
+                            if key == "tag" {
+                                let raw_tag = map.next_value::<serde_yaml::Value>()?;
+                                tag = Some(raw_tag.as_str().map(str::to_string));
+                            } else if key == "value" {
+                                match tag.as_ref().and_then(|t| t.as_deref()) {
+                                    Some("relationship_properties") => {
+                                        if parsed_value.is_some() || buffered_value.is_some() {
+                                            duplicate_value = true;
+                                            let _ = map.next_value::<IgnoredAny>()?;
+                                        } else {
+                                            parsed_value =
+                                                Some(map.next_value::<UniqueRelPropsMap>()?);
+                                        }
+                                    }
+                                    Some(_) => {
+                                        let _ = map.next_value::<IgnoredAny>()?;
+                                    }
+                                    None => {
+                                        if buffered_value.is_some() {
+                                            duplicate_value = true;
+                                            let _ = map.next_value::<IgnoredAny>()?;
+                                        } else {
+                                            buffered_value =
+                                                Some(map.next_value::<serde_yaml::Value>()?);
+                                        }
+                                    }
+                                }
+                            } else {
+                                let _ = map.next_value::<IgnoredAny>()?;
+                            }
+                        }
+
+                        if tag.as_ref().and_then(|t| t.as_deref())
+                            == Some("relationship_properties")
+                        {
+                            if duplicate_value {
+                                return Err(Error::custom(
+                                    "duplicate 'value' in relationship_properties annotation",
+                                ));
+                            }
+                            if let Some(props) = parsed_value {
+                                return Ok(AnnotationListItem(Some(RelPropertiesAnnotation(
+                                    props.0,
+                                ))));
+                            }
+                            if let Some(raw_val) = buffered_value {
+                                let props = UniqueRelPropsMap::deserialize(raw_val)
+                                    .map_err(Error::custom)?;
+                                return Ok(AnnotationListItem(Some(RelPropertiesAnnotation(
+                                    props.0,
+                                ))));
+                            }
+                            return Err(Error::custom(
+                                "relationship_properties annotation object is missing 'value'",
+                            ));
+                        }
+
+                        Ok(AnnotationListItem(None))
+                    }
+                }
+
+                deserializer.deserialize_any(ItemVisitor)
+            }
+        }
+
         struct AnnotationsVisitor;
 
         impl<'de> Visitor<'de> for AnnotationsVisitor {
             type Value = LinkMlAnnotations;
 
             fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("a mapping of LinkML annotations")
+                formatter.write_str("a mapping or sequence of LinkML annotations")
+            }
+
+            fn visit_unit<E>(self) -> std::result::Result<Self::Value, E> {
+                Ok(LinkMlAnnotations::default())
+            }
+
+            fn visit_none<E>(self) -> std::result::Result<Self::Value, E> {
+                Ok(LinkMlAnnotations::default())
             }
 
             fn visit_map<A>(self, mut map: A) -> std::result::Result<Self::Value, A::Error>
@@ -133,9 +313,29 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
                     relationship_properties,
                 })
             }
+
+            fn visit_seq<A>(self, mut seq: A) -> std::result::Result<Self::Value, A::Error>
+            where
+                A: SeqAccess<'de>,
+            {
+                let mut relationship_properties = None;
+                while let Some(item) = seq.next_element::<AnnotationListItem>()? {
+                    if let Some(rel_props) = item.0 {
+                        if relationship_properties.is_some() {
+                            return Err(Error::custom(
+                                "duplicate 'relationship_properties' annotation",
+                            ));
+                        }
+                        relationship_properties = Some(rel_props);
+                    }
+                }
+                Ok(LinkMlAnnotations {
+                    relationship_properties,
+                })
+            }
         }
 
-        deserializer.deserialize_map(AnnotationsVisitor)
+        deserializer.deserialize_any(AnnotationsVisitor)
     }
 }
 
@@ -551,18 +751,41 @@ impl OntologyAdapter for LinkMlAdapter {
                         )));
                     }
                     None => {
-                        let used_with_class_range = schema.classes.0.values().any(|c| {
-                            c.slots.iter().any(|s| s == slot_name)
-                                && c.slot_usage
-                                    .get(slot_name)
-                                    .and_then(|u| u.range.as_ref())
-                                    .is_some_and(|r| schema.classes.0.contains_key(r))
-                        });
-                        if !used_with_class_range {
-                            return Err(OntographiaError::Validation(format!(
-                                "slot '{slot_name}' declares relationship_properties, \
-                                 but has no class range"
-                            )));
+                        return Err(OntographiaError::Validation(format!(
+                            "slot '{slot_name}' declares relationship_properties, \
+                             but has no class range"
+                        )));
+                    }
+                }
+            }
+        }
+
+        // Fail closed if any `slot_usage` entry declares `relationship_properties`
+        // on a slot without a declared-class range or with invalid property fields.
+        for class in schema.classes.0.values() {
+            if let Some(slot_usage) = &class.slot_usage {
+                for (slot_name, usage) in slot_usage {
+                    if let Some(rel_props) = usage
+                        .as_ref()
+                        .and_then(|u| u.annotations.relationship_properties.as_ref())
+                    {
+                        match schema.slots.get(slot_name).and_then(|s| s.range.as_ref()) {
+                            Some(range) if schema.classes.0.contains_key(range) => {
+                                let _ =
+                                    convert_rel_properties(slot_name, &rel_props.0, default_range)?;
+                            }
+                            Some(range) => {
+                                return Err(OntographiaError::Validation(format!(
+                                    "slot '{slot_name}' declares relationship_properties, \
+                                     but its range '{range}' is not a declared class"
+                                )));
+                            }
+                            None => {
+                                return Err(OntographiaError::Validation(format!(
+                                    "slot '{slot_name}' declares relationship_properties, \
+                                     but has no class range"
+                                )));
+                            }
                         }
                     }
                 }
@@ -578,71 +801,39 @@ impl OntologyAdapter for LinkMlAdapter {
             });
 
             for slot_name in &class.slots {
-                let slot = schema.slots.get(slot_name);
-                let usage = class.slot_usage.get(slot_name);
-                if slot.is_none() && usage.is_none() {
-                    continue;
-                }
-                let range = usage
-                    .and_then(|u| u.range.as_ref())
-                    .or_else(|| slot.and_then(|s| s.range.as_ref()));
-                let slot_uri = usage
-                    .and_then(|u| u.slot_uri.as_ref())
-                    .or_else(|| slot.and_then(|s| s.slot_uri.as_ref()));
-                let required = usage
-                    .and_then(|u| u.required)
-                    .or_else(|| slot.and_then(|s| s.required));
-                let slot_rel_props =
-                    slot.and_then(|s| s.annotations.relationship_properties.as_ref());
-                let usage_rel_props =
-                    usage.and_then(|u| u.annotations.relationship_properties.as_ref());
-
-                if let Some(range) = range {
-                    if schema.classes.0.contains_key(range) {
-                        let mut rel_props = match slot_rel_props {
-                            Some(ann) => convert_rel_properties(slot_name, &ann.0, default_range)?,
-                            None => Vec::new(),
-                        };
-                        if let Some(ann) = usage_rel_props {
-                            for prop in convert_rel_properties(slot_name, &ann.0, default_range)? {
-                                if let Some(existing) =
-                                    rel_props.iter_mut().find(|p| p.name == prop.name)
-                                {
-                                    *existing = prop;
-                                } else {
-                                    rel_props.push(prop);
-                                }
-                            }
+                if let Some(slot) = schema.slots.get(slot_name) {
+                    if let Some(range) = &slot.range {
+                        if schema.classes.0.contains_key(range) {
+                            let slot_rel_props = slot.annotations.relationship_properties.as_ref();
+                            let usage_rel_props = class
+                                .slot_usage
+                                .as_ref()
+                                .and_then(|m| m.get(slot_name))
+                                .and_then(|u| u.as_ref())
+                                .and_then(|u| u.annotations.relationship_properties.as_ref());
+                            let merged =
+                                merge_rel_properties(slot_name, slot_rel_props, usage_rel_props)?;
+                            let rel_props =
+                                convert_rel_properties(slot_name, &merged, default_range)?;
+                            relationships.push(RelDef {
+                                name: slot_name.clone(),
+                                iri: slot.slot_uri.clone(),
+                                from_class: Some(name.clone()),
+                                to_class: Some(range.clone()),
+                                direction: RelDirection::Out,
+                                properties: rel_props,
+                            });
+                        } else {
+                            properties.push(PropertyDef {
+                                name: slot_name.clone(),
+                                iri: slot.slot_uri.clone(),
+                                owner_class: name.clone(),
+                                datatype: linkml_range_to_datatype(range),
+                                required: slot.required.unwrap_or(false),
+                                unique: false,
+                            });
                         }
-                        relationships.push(RelDef {
-                            name: slot_name.clone(),
-                            iri: slot_uri.cloned(),
-                            from_class: Some(name.clone()),
-                            to_class: Some(range.clone()),
-                            direction: RelDirection::Out,
-                            properties: rel_props,
-                        });
-                    } else {
-                        if slot_rel_props.is_some() || usage_rel_props.is_some() {
-                            return Err(OntographiaError::Validation(format!(
-                                "slot '{slot_name}' declares relationship_properties, \
-                                 but its range '{range}' is not a declared class"
-                            )));
-                        }
-                        properties.push(PropertyDef {
-                            name: slot_name.clone(),
-                            iri: slot_uri.cloned(),
-                            owner_class: name.clone(),
-                            datatype: linkml_range_to_datatype(range),
-                            required: required.unwrap_or(false),
-                            unique: false,
-                        });
                     }
-                } else if slot_rel_props.is_some() || usage_rel_props.is_some() {
-                    return Err(OntographiaError::Validation(format!(
-                        "slot '{slot_name}' declares relationship_properties, \
-                         but has no class range"
-                    )));
                 }
             }
         }
@@ -666,6 +857,69 @@ impl OntologyAdapter for LinkMlAdapter {
     }
 }
 
+fn validate_raw_rel_property(
+    slot_name: &str,
+    prop_name: &str,
+    raw: &LinkMlRelProperty,
+) -> Result<()> {
+    if prop_name.trim().is_empty() {
+        return Err(OntographiaError::Validation(format!(
+            "relationship property name on slot '{slot_name}' must not be empty"
+        )));
+    }
+    if raw.range.is_some() && raw.datatype.is_some() {
+        return Err(OntographiaError::Validation(format!(
+            "relationship property '{prop_name}' on slot '{slot_name}' \
+             cannot specify both 'range' and 'datatype'"
+        )));
+    }
+    if raw.slot_uri.is_some() && raw.iri.is_some() {
+        return Err(OntographiaError::Validation(format!(
+            "relationship property '{prop_name}' on slot '{slot_name}' \
+             cannot specify both 'slot_uri' and 'iri'"
+        )));
+    }
+    Ok(())
+}
+
+fn merge_rel_properties(
+    slot_name: &str,
+    base: Option<&RelPropertiesAnnotation>,
+    usage: Option<&RelPropertiesAnnotation>,
+) -> Result<IndexMap<String, LinkMlRelProperty>> {
+    let mut merged: IndexMap<String, LinkMlRelProperty> = IndexMap::new();
+    if let Some(base_ann) = base {
+        for (prop_name, raw) in &base_ann.0 {
+            validate_raw_rel_property(slot_name, prop_name, raw)?;
+            merged.insert(prop_name.clone(), raw.clone());
+        }
+    }
+    if let Some(usage_ann) = usage {
+        for (prop_name, ov) in &usage_ann.0 {
+            validate_raw_rel_property(slot_name, prop_name, ov)?;
+            if let Some(existing) = merged.get_mut(prop_name) {
+                if ov.range.is_some() || ov.datatype.is_some() {
+                    existing.range = ov.range.clone();
+                    existing.datatype = ov.datatype.clone();
+                }
+                if ov.slot_uri.is_some() || ov.iri.is_some() {
+                    existing.slot_uri = ov.slot_uri.clone();
+                    existing.iri = ov.iri.clone();
+                }
+                if ov.required.is_some() {
+                    existing.required = ov.required;
+                }
+                if ov.description.is_some() {
+                    existing.description = ov.description.clone();
+                }
+            } else {
+                merged.insert(prop_name.clone(), ov.clone());
+            }
+        }
+    }
+    Ok(merged)
+}
+
 fn convert_rel_properties(
     slot_name: &str,
     raw_props: &IndexMap<String, LinkMlRelProperty>,
@@ -673,18 +927,8 @@ fn convert_rel_properties(
 ) -> Result<Vec<RelPropertyDef>> {
     let mut out = Vec::with_capacity(raw_props.len());
     for (prop_name, raw) in raw_props {
-        if prop_name.trim().is_empty() {
-            return Err(OntographiaError::Validation(format!(
-                "relationship property name on slot '{slot_name}' must not be empty"
-            )));
-        }
+        validate_raw_rel_property(slot_name, prop_name, raw)?;
         let datatype = match (&raw.range, &raw.datatype) {
-            (Some(_), Some(_)) => {
-                return Err(OntographiaError::Validation(format!(
-                    "relationship property '{prop_name}' on slot '{slot_name}' \
-                     cannot specify both 'range' and 'datatype'"
-                )));
-            }
             (Some(r), None) | (None, Some(r)) => {
                 parse_rel_property_datatype(slot_name, prop_name, r)?
             }
@@ -692,16 +936,12 @@ fn convert_rel_properties(
                 Some(dr) => parse_rel_property_datatype(slot_name, prop_name, dr)?,
                 None => Datatype::String,
             },
+            (Some(_), Some(_)) => unreachable!("validated above"),
         };
         let iri = match (&raw.slot_uri, &raw.iri) {
-            (Some(_), Some(_)) => {
-                return Err(OntographiaError::Validation(format!(
-                    "relationship property '{prop_name}' on slot '{slot_name}' \
-                     cannot specify both 'slot_uri' and 'iri'"
-                )));
-            }
             (Some(u), None) | (None, Some(u)) => Some(u.clone()),
             (None, None) => None,
+            (Some(_), Some(_)) => unreachable!("validated above"),
         };
         out.push(RelPropertyDef {
             name: prop_name.clone(),
@@ -730,13 +970,13 @@ fn parse_rel_property_datatype(slot_name: &str, prop_name: &str, raw: &str) -> R
 }
 
 fn linkml_range_to_datatype(range: &str) -> Datatype {
-    match range.to_ascii_lowercase().as_str() {
+    match range {
         "integer" | "int" => Datatype::Integer,
         "float" | "double" | "decimal" => Datatype::Float,
         "boolean" | "bool" => Datatype::Boolean,
         "date" => Datatype::Date,
-        "datetime" | "date_time" => Datatype::DateTime,
-        "iri" | "uri" | "uriorcurie" | "curie" | "ncname" => Datatype::Iri,
+        "datetime" => Datatype::DateTime,
+        "uri" | "curie" | "ncname" => Datatype::Iri,
         _ => Datatype::String,
     }
 }
@@ -1274,5 +1514,274 @@ slots:
 ";
         let msg = err_msg(yaml);
         assert!(msg.contains("boolean"), "{msg}");
+    }
+
+    #[test]
+    fn list_form_annotations_without_relationship_properties_remain_compatible() {
+        let yaml = "\
+id: https://example.org/ontographia/list-ann
+name: list-ann
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - id
+      - label
+      - uses
+  Robot: {}
+slots:
+  id:
+    range: string
+    annotations:
+      - tag: note
+        value: x
+      - tag: tags
+        value: [a, b]
+  label:
+    range: string
+    annotations: null
+  uses:
+    range: Robot
+    annotations: []
+";
+        let ont = load_linkml(yaml).unwrap();
+        assert_eq!(ont.properties.len(), 2);
+        let rel = ont.resolve_relationship("uses").unwrap();
+        assert!(rel.properties.is_empty());
+    }
+
+    #[test]
+    fn parses_list_form_relationship_properties_annotation() {
+        let yaml = "\
+id: https://example.org/ontographia/list-rel-props
+name: list-rel-props
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - uses
+      - cites
+  Robot: {}
+slots:
+  uses:
+    range: Robot
+    annotations:
+      - tag: note
+        value: ignore me
+      - tag: relationship_properties
+        value:
+          asserting_source:
+            datatype: iri
+            required: true
+  cites:
+    range: Robot
+    annotations:
+      - value:
+          confidence:
+            range: float
+        tag: relationship_properties
+";
+        let ont = load_linkml(yaml).unwrap();
+        let src = ont
+            .resolve_relationship_property("uses", "asserting_source")
+            .unwrap();
+        assert_eq!(src.datatype, Datatype::Iri);
+        assert!(src.required);
+        let conf = ont
+            .resolve_relationship_property("cites", "confidence")
+            .unwrap();
+        assert_eq!(conf.datatype, Datatype::Float);
+        assert!(!conf.required);
+    }
+
+    #[test]
+    fn rejects_invalid_list_form_relationship_properties() {
+        let dup_yaml = "\
+id: https://example.org/ontographia/dup-list-ann
+name: dup-list-ann
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - uses
+  Robot: {}
+slots:
+  uses:
+    range: Robot
+    annotations:
+      - tag: relationship_properties
+        value:
+          a: { datatype: string }
+      - tag: relationship_properties
+        value:
+          b: { datatype: string }
+";
+        assert!(err_msg(dup_yaml).contains("duplicate 'relationship_properties' annotation"));
+
+        let missing_val_yaml = "\
+id: https://example.org/ontographia/missing-val-list-ann
+name: missing-val-list-ann
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - uses
+  Robot: {}
+slots:
+  uses:
+    range: Robot
+    annotations:
+      - tag: relationship_properties
+";
+        assert!(err_msg(missing_val_yaml).contains("missing 'value'"));
+    }
+
+    #[test]
+    fn slot_usage_without_relationship_properties_preserves_base_com() {
+        let yaml = "\
+id: https://example.org/ontographia/slot-usage-compat
+name: slot-usage-compat
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - code
+      - untyped
+    slot_usage:
+      code:
+        range: integer
+        required: true
+        slot_uri: ex:overriddenCode
+      untyped:
+        range: Robot
+  Robot:
+    slot_usage: null
+slots:
+  code:
+    range: string
+  untyped: {}
+";
+        let ont = load_linkml(yaml).unwrap();
+        let code = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Dataset" && p.name == "code")
+            .unwrap();
+        assert_eq!(code.datatype, Datatype::String);
+        assert!(!code.required);
+        assert!(code.iri.is_none());
+        assert!(ont.relationships.is_empty());
+    }
+
+    #[test]
+    fn node_property_range_mapping_preserves_base_semantics() {
+        let yaml = "\
+id: https://example.org/ontographia/node-range-compat
+name: node-range-compat
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - iri_slot
+      - upper_dt
+      - uri_slot
+      - lower_dt
+slots:
+  iri_slot:
+    range: iri
+  upper_dt:
+    range: DateTime
+  uri_slot:
+    range: uri
+  lower_dt:
+    range: datetime
+";
+        let ont = load_linkml(yaml).unwrap();
+        let dt_of = |name: &str| {
+            ont.properties
+                .iter()
+                .find(|p| p.name == name)
+                .unwrap()
+                .datatype
+                .clone()
+        };
+        assert_eq!(dt_of("iri_slot"), Datatype::String);
+        assert_eq!(dt_of("upper_dt"), Datatype::String);
+        assert_eq!(dt_of("uri_slot"), Datatype::Iri);
+        assert_eq!(dt_of("lower_dt"), Datatype::DateTime);
+    }
+
+    #[test]
+    fn slot_usage_merges_relationship_property_fields() {
+        let yaml = "\
+id: https://example.org/ontographia/slot-usage-merge
+name: slot-usage-merge
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - uses
+    slot_usage:
+      uses:
+        annotations:
+          relationship_properties:
+            asserting_source:
+              required: true
+            confidence:
+              datatype: float
+  Robot: {}
+slots:
+  uses:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          slot_uri: ex:src
+        confidence:
+          range: string
+          iri: ex:conf
+";
+        let ont = load_linkml(yaml).unwrap();
+        let src = ont
+            .resolve_relationship_property("uses", "asserting_source")
+            .unwrap();
+        assert_eq!(src.datatype, Datatype::Iri);
+        assert!(src.required);
+        assert_eq!(src.iri.as_deref(), Some("ex:src"));
+
+        let conf = ont
+            .resolve_relationship_property("uses", "confidence")
+            .unwrap();
+        assert_eq!(conf.datatype, Datatype::Float);
+        assert!(!conf.required);
+        assert_eq!(conf.iri.as_deref(), Some("ex:conf"));
+    }
+
+    #[test]
+    fn rejects_slot_usage_relationship_properties_on_non_class_slot() {
+        let yaml = "\
+id: https://example.org/ontographia/slot-usage-non-class
+name: slot-usage-non-class
+linkml_version: 1.7.0
+classes:
+  Dataset:
+    slots:
+      - id
+    slot_usage:
+      id:
+        annotations:
+          relationship_properties:
+            asserting_source:
+              datatype: iri
+slots:
+  id:
+    range: string
+";
+        let msg = err_msg(yaml);
+        assert!(
+            msg.contains("slot 'id' declares relationship_properties, but its range 'string' is not a declared class"),
+            "{msg}"
+        );
     }
 }
