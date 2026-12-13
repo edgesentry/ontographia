@@ -1,0 +1,40 @@
+id: https://example.org/ontographia/link-evidence
+name: link-evidence
+linkml_version: 1.7.0
+description: >-
+  Dataset/robot link-evidence fixture in LinkML — mirrors
+  link_evidence.native.yaml with relationship properties on `uses` (issue #218).
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  ex: http://example.org/ontographia/link-evidence#
+
+default_range: string
+
+classes:
+  Dataset:
+    description: External dataset that may assert a link to a robot
+    slots:
+      - id
+      - label
+      - uses
+  Robot:
+    description: Robot referenced by an external dataset
+    slots:
+      - id
+      - label
+
+slots:
+  id:
+    range: string
+  label:
+    range: string
+  uses:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          range: datetime

@@ -19,7 +19,9 @@ impl GraphSchema {
 
         for prop in &ontology.properties {
             if let Some(label) = labels.get_mut(&prop.owner_class) {
-                label.properties.insert(prop.name.clone(), prop.datatype.clone());
+                label
+                    .properties
+                    .insert(prop.name.clone(), prop.datatype.clone());
                 if prop.unique {
                     label.unique_properties.push(prop.name.clone());
                 }
@@ -35,11 +37,23 @@ impl GraphSchema {
             .relationships
             .iter()
             .map(|rel| {
+                let mut properties = IndexMap::new();
+                let mut required_properties = Vec::new();
+                for prop in &rel.properties {
+                    properties.insert(prop.name.clone(), prop.datatype.clone());
+                    if prop.required {
+                        required_properties.push(prop.name.clone());
+                    }
+                }
+                required_properties.sort();
+                required_properties.dedup();
                 (
                     rel.name.clone(),
                     RelSchema {
                         from_class: rel.from_class.clone(),
                         to_class: rel.to_class.clone(),
+                        properties,
+                        required_properties,
                     },
                 )
             })

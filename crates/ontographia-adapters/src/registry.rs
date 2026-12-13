@@ -116,6 +116,10 @@ mod tests {
                 include_str!("../../../examples/manufacturing.linkml.yaml"),
             ),
             (
+                "link_evidence.linkml.yaml",
+                include_str!("../../../examples/link_evidence.linkml.yaml"),
+            ),
+            (
                 "manufacturing.owl.ttl",
                 include_str!("../../../examples/manufacturing.owl.ttl"),
             ),

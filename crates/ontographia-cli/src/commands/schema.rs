@@ -47,13 +47,20 @@ pub fn run(args: SchemaArgs) -> Result<(), Box<dyn std::error::Error>> {
         if diff_has_errors(&result) {
             return Err(format!("schema diff errors: {result:?}").into());
         }
-        eprintln!("snapshot matches ontology-derived schema: {}", path.display());
+        eprintln!(
+            "snapshot matches ontology-derived schema: {}",
+            path.display()
+        );
     }
 
     Ok(())
 }
 
-fn write_file(path: &PathBuf, contents: &str, label: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn write_file(
+    path: &PathBuf,
+    contents: &str,
+    label: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -103,5 +110,61 @@ mod tests {
             let _ = fs::remove_file(&json_out);
             let _ = fs::remove_file(&cypher_out);
         }
+    }
+
+    /// `otg schema --json-out` includes parsed relationship properties for
+    /// LinkML ontologies identically to native YAML (issue #218).
+    #[test]
+    fn schema_command_emits_linkml_relationship_properties() {
+        let linkml_json = std::env::temp_dir().join(format!(
+            "ontographia-schema-{}-link-evidence-linkml.json",
+            std::process::id()
+        ));
+        let native_json = std::env::temp_dir().join(format!(
+            "ontographia-schema-{}-link-evidence-native.json",
+            std::process::id()
+        ));
+        let cypher_out = std::env::temp_dir().join(format!(
+            "ontographia-schema-{}-link-evidence.cypher",
+            std::process::id()
+        ));
+
+        super::run(SchemaArgs {
+            ontology: example_path("link_evidence.linkml.yaml"),
+            out: Some(cypher_out.clone()),
+            json_out: Some(linkml_json.clone()),
+            snapshot: None,
+        })
+        .unwrap();
+        super::run(SchemaArgs {
+            ontology: example_path("link_evidence.native.yaml"),
+            out: Some(cypher_out.clone()),
+            json_out: Some(native_json.clone()),
+            snapshot: None,
+        })
+        .unwrap();
+
+        let linkml_val: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&linkml_json).unwrap()).unwrap();
+        let native_val: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&native_json).unwrap()).unwrap();
+
+        assert_eq!(linkml_val, native_val);
+        assert_eq!(
+            linkml_val["relationship_types"]["uses"]["properties"]["asserting_source"],
+            serde_json::json!("iri")
+        );
+        assert_eq!(
+            linkml_val["relationship_types"]["uses"]["properties"]["retrieved_at"],
+            serde_json::json!("datetime")
+        );
+        assert_eq!(
+            linkml_val["relationship_types"]["uses"]["required_properties"],
+            serde_json::json!(["asserting_source"])
+        );
+
+        let _ = fs::remove_file(&linkml_json);
+        let _ = fs::remove_file(&native_json);
+        let _ = fs::remove_file(&cypher_out);
     }
 }

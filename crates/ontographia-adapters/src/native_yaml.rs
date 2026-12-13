@@ -76,6 +76,9 @@ impl OntologyAdapter for NativeYamlAdapter {
     }
 
     fn detect(source: &[u8], path_hint: Option<&str>) -> bool {
+        if path_hint.is_some_and(|p| p.ends_with(".linkml.yaml") || p.ends_with(".linkml.yml")) {
+            return false;
+        }
         if path_hint.is_some_and(|p| {
             p.ends_with(".native.yaml")
                 || p.ends_with(".ontographia.yaml")
