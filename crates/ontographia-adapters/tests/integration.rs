@@ -306,6 +306,85 @@ fn link_evidence_unknown_relationship_property_is_rejected() {
     );
 }
 
+// --- Issue #218: LinkML relationship properties match native_yaml end to end.
+
+fn link_evidence_linkml_engine() -> Engine {
+    let ontology = load_ontology_from_path(example_path("link_evidence.linkml.yaml")).unwrap();
+    assert_eq!(ontology.source.format.as_deref(), Some("linkml"));
+    Engine::new(ontology)
+}
+
+#[test]
+fn link_evidence_linkml_matches_native_yaml_across_dialects() {
+    let native_engine = link_evidence_engine();
+    let linkml_engine = link_evidence_linkml_engine();
+    let intent = link_evidence_intent();
+
+    for dialect in [Dialect::Cypher25, Dialect::Cypher5, Dialect::Gql] {
+        let native_emitted = native_engine.build_from_json(&intent, dialect).unwrap();
+        let linkml_emitted = linkml_engine.build_from_json(&intent, dialect).unwrap();
+        assert_eq!(linkml_emitted.query, native_emitted.query, "{dialect:?}");
+        assert_eq!(linkml_emitted.params, native_emitted.params, "{dialect:?}");
+    }
+}
+
+#[test]
+fn link_evidence_linkml_filters_and_returns_relationship_properties() {
+    let engine = link_evidence_linkml_engine();
+    let intent = serde_json::json!({
+        "start": { "class": "Dataset", "alias": "d" },
+        "traverse": [
+            {
+                "relationship": "uses",
+                "direction": "out",
+                "alias": "link",
+                "to": { "class": "Robot", "alias": "robot" }
+            }
+        ],
+        "filter": [
+            {
+                "alias": "link",
+                "property": "asserting_source",
+                "op": "eq",
+                "value": "https://example.org/source/1"
+            }
+        ],
+        "return": [
+            { "alias": "d", "property": "id", "as_name": "dataset" },
+            { "alias": "link", "property": "asserting_source", "as_name": "source" },
+            { "alias": "link", "property": "retrieved_at", "as_name": "retrieved_at" }
+        ]
+    });
+
+    let emitted = engine.build_from_json(&intent, Dialect::Cypher25).unwrap();
+    assert_eq!(
+        emitted.query,
+        "CYPHER 25\n\
+         MATCH (d:Dataset)-[link:uses]->(robot:Robot)\n\
+         FILTER link.asserting_source = $param_0\n\
+         RETURN d.id AS dataset, link.asserting_source AS source, link.retrieved_at AS retrieved_at"
+    );
+    assert_eq!(
+        emitted.params.get("param_0"),
+        Some(&serde_json::json!("https://example.org/source/1"))
+    );
+    assert!(!emitted.query.contains("https://example.org/source/1"));
+}
+
+#[test]
+fn link_evidence_linkml_rejects_unknown_relationship_property() {
+    let engine = link_evidence_linkml_engine();
+    let mut intent = link_evidence_intent();
+    intent["return"][1]["property"] = serde_json::json!("asserting_sourcee");
+    let err = engine
+        .build_from_json(&intent, Dialect::Cypher25)
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "validation error: unknown property 'asserting_sourcee' on relationship 'uses'"
+    );
+}
+
 /// The pre-existing sample Intent keeps its exact compiled string (no
 /// relationship aliases, no output change).
 #[test]

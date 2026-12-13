@@ -18,6 +18,10 @@ pub struct LabelSchema {
 pub struct RelSchema {
     pub from_class: Option<String>,
     pub to_class: Option<String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub properties: IndexMap<String, Datatype>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_properties: Vec<String>,
 }
 
 /// Offline snapshot of a Neo4j catalog (labels / relationship types).
