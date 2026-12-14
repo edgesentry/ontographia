@@ -252,14 +252,14 @@ fn intent_with_unknown_class_is_rejected() {
     // passing vacuously on an empty ontology.
     let valid = serde_json::json!({
         "start": { "class": "UaslEntity", "alias": "uasl" },
-        "return": [{ "alias": "uasl" }]
+        "return": [{ "alias": "uasl", "aggregate": "count" }]
     });
     engine
         .build_from_json(&valid, Dialect::Cypher25)
         .expect("a valid Intent over the fixture must compile");
     let intent = serde_json::json!({
         "start": { "class": "NotInModel", "alias": "x" },
-        "return": [{ "alias": "x" }]
+        "return": [{ "alias": "x", "aggregate": "count" }]
     });
     let msg = engine
         .build_from_json(&intent, Dialect::Cypher25)

@@ -7,6 +7,10 @@ use crate::error::{OntographiaError, Result};
 use crate::intent::{Intent, ReturnItem, TraverseStep};
 use indexmap::IndexMap;
 
+/// Machine-readable error code emitted when a return item projects a whole node
+/// alias without naming a scalar property (except `aggregate: "count"`).
+pub const ERR_WHOLE_NODE_RETURN: &str = "whole_node_return";
+
 /// Cypher unquoted identifiers interpolated from Intent (`alias`, `as_name`, …).
 /// Reject anything outside this grammar so hostile fragments cannot break out of
 /// identifier positions in emitted Cypher.
@@ -609,6 +613,11 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
                     prop, class
                 ))
             })?;
+        } else if !matches!(r.aggregate, Some(crate::intent::AggregateFn::Count)) {
+            return Err(OntographiaError::Validation(format!(
+                "{ERR_WHOLE_NODE_RETURN}: return alias '{}' is a node alias and needs a property",
+                r.alias
+            )));
         }
     }
 
@@ -753,6 +762,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: true,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "age".into(),
@@ -761,6 +771,7 @@ mod tests {
                     datatype: Datatype::Integer,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
             ],
             constraints: vec![],
@@ -851,6 +862,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "category_slug".into(),
@@ -859,6 +871,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "match_method".into(),
@@ -867,6 +880,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
             ],
             constraints: vec![],
@@ -922,6 +936,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "label".into(),
@@ -930,6 +945,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "id".into(),
@@ -938,6 +954,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "label".into(),
@@ -946,6 +963,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
             ],
             constraints: vec![],
@@ -1383,7 +1401,7 @@ mod tests {
             r#return: vec![ReturnItem {
                 alias: "m".into(),
                 property: None,
-                aggregate: None,
+                aggregate: Some(crate::intent::AggregateFn::Count),
                 as_name: None,
             }],
             order_by: None,
@@ -1397,7 +1415,7 @@ mod tests {
         let emitted = Cypher25Emitter.emit(&ast, &validated.params).unwrap();
         assert_eq!(
             emitted.query,
-            "CYPHER 25\nMATCH (ds:Dataset)<-[:derived_from]-(m:Model)\nRETURN m"
+            "CYPHER 25\nMATCH (ds:Dataset)<-[:derived_from]-(m:Model)\nRETURN count(m)"
         );
     }
 
@@ -1412,7 +1430,7 @@ mod tests {
             r#return: vec![ReturnItem {
                 alias: "m".into(),
                 property: None,
-                aggregate: None,
+                aggregate: Some(crate::intent::AggregateFn::Count),
                 as_name: None,
             }],
             order_by: None,
@@ -1431,7 +1449,7 @@ mod tests {
             r#return: vec![ReturnItem {
                 alias: "ds".into(),
                 property: None,
-                aggregate: None,
+                aggregate: Some(crate::intent::AggregateFn::Count),
                 as_name: None,
             }],
             order_by: None,
@@ -1480,7 +1498,7 @@ mod tests {
             not_exists: vec![],
             r#return: vec![ReturnItem {
                 alias: "u2".into(),
-                property: None,
+                property: Some("match_method".into()),
                 aggregate: None,
                 as_name: None,
             }],
@@ -1497,7 +1515,7 @@ mod tests {
             emitted.query,
             "CYPHER 25\n\
              MATCH (u:Usage)-[:USES_ITEM]->(part:Part)<-[:USES_ITEM]-(u2:Usage)\n\
-             RETURN u2"
+             RETURN u2.match_method"
         );
     }
 
@@ -1821,6 +1839,59 @@ mod tests {
             err.to_string(),
             "validation error: return alias 'link' is a relationship alias and needs a property"
         );
+    }
+
+    #[test]
+    fn rejects_whole_node_return() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        const EXPECTED_ALIAS: &str = "d";
+        intent.r#return[0] = ReturnItem {
+            alias: EXPECTED_ALIAS.into(),
+            property: None,
+            aggregate: None,
+            as_name: Some("the_dataset".into()),
+        };
+        let err = validate_intent(&ont, intent).expect_err("whole-node return must be rejected");
+        let msg = err.to_string();
+        assert_eq!(
+            msg,
+            format!(
+                "validation error: {ERR_WHOLE_NODE_RETURN}: return alias '{EXPECTED_ALIAS}' is a node alias and needs a property"
+            )
+        );
+    }
+
+    #[test]
+    fn rejects_collect_whole_node_return() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        const EXPECTED_ALIAS: &str = "d";
+        intent.r#return[0] = ReturnItem {
+            alias: EXPECTED_ALIAS.into(),
+            property: None,
+            aggregate: Some(crate::intent::AggregateFn::Collect),
+            as_name: Some("datasets".into()),
+        };
+        let err =
+            validate_intent(&ont, intent).expect_err("collect on whole node must be rejected");
+        let msg = err.to_string();
+        assert!(msg.contains(ERR_WHOLE_NODE_RETURN), "{msg}");
+        assert!(msg.contains(&format!("'{EXPECTED_ALIAS}'")), "{msg}");
+    }
+
+    #[test]
+    fn accepts_count_on_node_alias_without_property() {
+        let ont = link_evidence_ontology();
+        let mut intent = link_evidence_intent();
+        intent.r#return = vec![ReturnItem {
+            alias: "d".into(),
+            property: None,
+            aggregate: Some(crate::intent::AggregateFn::Count),
+            as_name: Some("dataset_count".into()),
+        }];
+        intent.order_by = None;
+        validate_intent(&ont, intent).expect("count(node) without property must remain valid");
     }
 
     #[test]

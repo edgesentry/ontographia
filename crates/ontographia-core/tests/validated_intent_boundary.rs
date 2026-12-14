@@ -28,6 +28,7 @@ fn part_ontology() -> CanonicalOntology {
             datatype: Datatype::String,
             required: false,
             unique: false,
+            identifier: false,
         }],
         constraints: vec![],
         namespaces: IndexMap::new(),

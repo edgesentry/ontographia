@@ -251,6 +251,7 @@ mod tests {
             datatype: Datatype::String,
             required: false,
             unique: false,
+            identifier: false,
         });
         assert!(assert_closed_and_consistent(&bad_owner).is_err());
 

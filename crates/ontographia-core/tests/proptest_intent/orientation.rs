@@ -29,7 +29,7 @@ fn return_alias(alias: &str) -> Vec<ReturnItem> {
     vec![ReturnItem {
         alias: alias.into(),
         property: None,
-        aggregate: None,
+        aggregate: Some(ontographia_core::intent::AggregateFn::Count),
         as_name: None,
     }]
 }

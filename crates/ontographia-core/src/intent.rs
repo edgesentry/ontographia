@@ -113,6 +113,8 @@ pub enum FilterOp {
 #[serde(deny_unknown_fields)]
 pub struct ReturnItem {
     pub alias: String,
+    /// Scalar property name to project. Required for node and relationship
+    /// return items unless `aggregate` is `count`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub property: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

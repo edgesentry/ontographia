@@ -34,6 +34,7 @@
     },
     {
       "alias": "item",
+      "aggregate": "count",
       "as_name": "affected_item"
     }
   ],

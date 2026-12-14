@@ -54,6 +54,7 @@ fn bom_ontology() -> CanonicalOntology {
                 datatype: Datatype::String,
                 required: false,
                 unique: false,
+                identifier: false,
             },
             PropertyDef {
                 name: "name".into(),
@@ -62,6 +63,7 @@ fn bom_ontology() -> CanonicalOntology {
                 datatype: Datatype::String,
                 required: false,
                 unique: false,
+                identifier: false,
             },
         ],
         constraints: vec![],

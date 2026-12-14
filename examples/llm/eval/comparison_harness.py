@@ -141,12 +141,14 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
         for r in (ontology.get("relationships") or [])
         if r.get("name")
     )
-    props_by_class: dict[str, set[str]] = {}
+    props_by_class: dict[str, dict[str, bool]] = {}
     for prop in ontology.get("properties") or []:
         owner = prop.get("owner_class")
         name = prop.get("name")
         if owner and name:
-            props_by_class.setdefault(str(owner), set()).add(str(name))
+            class_props = props_by_class.setdefault(str(owner), {})
+            pname = str(name)
+            class_props[pname] = class_props.get(pname, False) or bool(prop.get("identifier"))
 
     lines: list[str] = ["Classes:"]
     for cname, desc in classes:
@@ -162,7 +164,11 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
 
     lines.append("Properties per class:")
     for cname in sorted(props_by_class):
-        lines.append(f"  - {cname}: {', '.join(sorted(props_by_class[cname]))}")
+        formatted = [
+            f"{pname} (identifier)" if props_by_class[cname][pname] else pname
+            for pname in sorted(props_by_class[cname])
+        ]
+        lines.append(f"  - {cname}: {', '.join(formatted)}")
 
     return "\n".join(lines)
 
