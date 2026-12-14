@@ -48,10 +48,9 @@ fn extract_shacl_constraints(source: &[u8]) -> Result<Vec<Constraint>> {
             }
         }
         if line.contains("sh:datatype") {
-            if let (Some(target), Some(prop)) = (
-                extract_shape_target(&text),
-                extract_property_path(line),
-            ) {
+            if let (Some(target), Some(prop)) =
+                (extract_shape_target(&text), extract_property_path(line))
+            {
                 constraints.push(Constraint {
                     kind: ConstraintKind::Datatype,
                     target_class: target,
@@ -61,10 +60,9 @@ fn extract_shacl_constraints(source: &[u8]) -> Result<Vec<Constraint>> {
             }
         }
         if line.contains("sh:pattern") {
-            if let (Some(target), Some(prop)) = (
-                extract_shape_target(&text),
-                extract_property_path(line),
-            ) {
+            if let (Some(target), Some(prop)) =
+                (extract_shape_target(&text), extract_property_path(line))
+            {
                 constraints.push(Constraint {
                     kind: ConstraintKind::Pattern,
                     target_class: target,
@@ -80,14 +78,18 @@ fn extract_shacl_constraints(source: &[u8]) -> Result<Vec<Constraint>> {
 
 fn extract_iri_local(line: &str, key: &str) -> Option<String> {
     line.split(key).nth(1).map(|rest| {
-        rest.trim()
+        let cleaned = rest
+            .trim()
             .trim_matches(|c| c == '.' || c == ';')
             .trim()
             .trim_start_matches('<')
-            .trim_end_matches('>')
+            .trim_end_matches('>');
+        cleaned
             .rsplit_once('#')
+            .or_else(|| cleaned.rsplit_once('/'))
+            .or_else(|| cleaned.rsplit_once(':'))
             .map(|(_, local)| local.to_string())
-            .unwrap_or_else(|| rest.trim().to_string())
+            .unwrap_or_else(|| cleaned.to_string())
     })
 }
 
@@ -129,7 +131,10 @@ mod tests {
     #[test]
     fn detects_shacl() {
         let ttl = "@prefix sh: <http://www.w3.org/ns/shacl#> .\n_:shape a sh:NodeShape ; sh:targetClass ex:Person .";
-        assert!(ShaclAdapter::detect(ttl.as_bytes(), Some("shape.shacl.ttl")));
+        assert!(ShaclAdapter::detect(
+            ttl.as_bytes(),
+            Some("shape.shacl.ttl")
+        ));
     }
 
     /// A SHACL shape file reuses the turtle/OWL mapping, so its COM must be

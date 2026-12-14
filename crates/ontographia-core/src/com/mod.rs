@@ -195,16 +195,7 @@ impl CanonicalOntology {
     }
 
     pub fn is_subclass_of(&self, child: &str, parent: &str) -> bool {
-        if child == parent {
-            return true;
-        }
-        self.expand_class(parent).iter().any(|c| c == child)
-            || self
-                .classes
-                .iter()
-                .find(|c| c.name == child)
-                .map(|c| c.super_classes.iter().any(|s| self.is_subclass_of(s, parent)))
-                .unwrap_or(false)
+        self.ancestor_classes(child).iter().any(|c| c == parent)
     }
 
     /// Load-time structural check: class names, relationship names,
@@ -354,6 +345,40 @@ mod tests {
     fn resolve_property_via_inheritance() {
         let ont = sample();
         assert!(ont.resolve_property("Employee", "age").is_some());
+    }
+
+    #[test]
+    fn is_subclass_of_terminates_on_cyclic_inheritance() {
+        let ont = CanonicalOntology {
+            classes: vec![
+                ClassDef {
+                    name: "A".into(),
+                    iri: None,
+                    super_classes: vec!["B".into()],
+                    description: None,
+                },
+                ClassDef {
+                    name: "B".into(),
+                    iri: None,
+                    super_classes: vec!["A".into()],
+                    description: None,
+                },
+                ClassDef {
+                    name: "C".into(),
+                    iri: None,
+                    super_classes: vec![],
+                    description: None,
+                },
+            ],
+            relationships: vec![],
+            properties: vec![],
+            constraints: vec![],
+            namespaces: IndexMap::new(),
+            source: SourceMetadata::default(),
+        };
+        assert!(ont.is_subclass_of("A", "B"));
+        assert!(ont.is_subclass_of("B", "A"));
+        assert!(!ont.is_subclass_of("A", "C"));
     }
 
     #[test]
