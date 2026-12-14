@@ -48,10 +48,9 @@ fn extract_shacl_constraints(source: &[u8]) -> Result<Vec<Constraint>> {
             }
         }
         if line.contains("sh:datatype") {
-            if let (Some(target), Some(prop)) = (
-                extract_shape_target(&text),
-                extract_property_path(line),
-            ) {
+            if let (Some(target), Some(prop)) =
+                (extract_shape_target(&text), extract_property_path(line))
+            {
                 constraints.push(Constraint {
                     kind: ConstraintKind::Datatype,
                     target_class: target,
@@ -61,10 +60,9 @@ fn extract_shacl_constraints(source: &[u8]) -> Result<Vec<Constraint>> {
             }
         }
         if line.contains("sh:pattern") {
-            if let (Some(target), Some(prop)) = (
-                extract_shape_target(&text),
-                extract_property_path(line),
-            ) {
+            if let (Some(target), Some(prop)) =
+                (extract_shape_target(&text), extract_property_path(line))
+            {
                 constraints.push(Constraint {
                     kind: ConstraintKind::Pattern,
                     target_class: target,
@@ -79,16 +77,48 @@ fn extract_shacl_constraints(source: &[u8]) -> Result<Vec<Constraint>> {
 }
 
 fn extract_iri_local(line: &str, key: &str) -> Option<String> {
-    line.split(key).nth(1).map(|rest| {
-        rest.trim()
-            .trim_matches(|c| c == '.' || c == ';')
-            .trim()
-            .trim_start_matches('<')
-            .trim_end_matches('>')
+    let rest = line.split(key).nth(1)?.trim_start();
+    if let Some(after_lt) = rest.strip_prefix('<') {
+        let iri = after_lt.split('>').next()?.trim();
+        if iri.is_empty() {
+            return None;
+        }
+        if let Some((_, local)) = iri.rsplit_once('#') {
+            return Some(local.to_string());
+        }
+        if let Some(scheme_end) = iri.find("://") {
+            let after_scheme = &iri[scheme_end + 3..];
+            return Some(
+                after_scheme
+                    .rsplit_once('/')
+                    .map(|(_, local)| local.to_string())
+                    .unwrap_or_else(|| iri.to_string()),
+            );
+        }
+        return Some(
+            iri.rsplit_once('/')
+                .or_else(|| iri.rsplit_once(':'))
+                .map(|(_, local)| local.to_string())
+                .unwrap_or_else(|| iri.to_string()),
+        );
+    }
+
+    let before_comment = rest.split('#').next().unwrap_or(rest);
+    let token = before_comment
+        .split_whitespace()
+        .next()?
+        .trim_matches(|c| c == '.' || c == ';');
+    if token.is_empty() {
+        return None;
+    }
+    Some(
+        token
             .rsplit_once('#')
+            .or_else(|| token.rsplit_once('/'))
+            .or_else(|| token.rsplit_once(':'))
             .map(|(_, local)| local.to_string())
-            .unwrap_or_else(|| rest.trim().to_string())
-    })
+            .unwrap_or_else(|| token.to_string()),
+    )
 }
 
 fn extract_shape_target(text: &str) -> Option<String> {
@@ -129,7 +159,10 @@ mod tests {
     #[test]
     fn detects_shacl() {
         let ttl = "@prefix sh: <http://www.w3.org/ns/shacl#> .\n_:shape a sh:NodeShape ; sh:targetClass ex:Person .";
-        assert!(ShaclAdapter::detect(ttl.as_bytes(), Some("shape.shacl.ttl")));
+        assert!(ShaclAdapter::detect(
+            ttl.as_bytes(),
+            Some("shape.shacl.ttl")
+        ));
     }
 
     /// A SHACL shape file reuses the turtle/OWL mapping, so its COM must be
@@ -161,5 +194,93 @@ _:shape a sh:NodeShape ;
         assert!(!ont.relationships.iter().any(|r| r.name == "name"));
         assert!(!ont.constraints.is_empty());
         ont.validate_structure().unwrap();
+    }
+
+    #[test]
+    fn extract_iri_local_handles_prefixed_slash_angle_and_punctuation() {
+        assert_eq!(
+            extract_iri_local("sh:targetClass ex:Person ;", "sh:targetClass").as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local("sh:targetClass ex:Person.", "sh:targetClass").as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org/vocab/Person> .",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org/vocab#Person>",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org/vocab#Person>.",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org/vocab#Person>;",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org/vocab/Person> ;",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+    }
+
+    #[test]
+    fn extract_iri_local_handles_host_port_and_trailing_comments() {
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org:8080> .",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("http://example.org:8080")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org:8080/Person> .",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass <http://example.org/vocab#Person> ; # trailing comment",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
+        assert_eq!(
+            extract_iri_local(
+                "sh:targetClass ex:Person . # trailing comment",
+                "sh:targetClass"
+            )
+            .as_deref(),
+            Some("Person")
+        );
     }
 }
