@@ -12,7 +12,7 @@ Directory index for the monorepo. Tutorials and usage guides live in this docs s
 | [`tests/python/mcp/`](https://github.com/edgesentry/ontographia/tree/main/tests/python/mcp) | CI unit tests for `ontographia[mcp]` (in-process tools, mocked Neo4j) |
 | [`tests/python/cli/`](https://github.com/edgesentry/ontographia/tree/main/tests/python/cli) | CI unit tests for the `otg` CLI |
 | [`examples/`](https://github.com/edgesentry/ontographia/tree/main/examples) | Sample ontologies, Neo4j seed, demo scripts |
-| [`schemas/`](https://github.com/edgesentry/ontographia/tree/main/schemas) | COM and native ontology JSON Schemas |
+| [`schemas/`](https://github.com/edgesentry/ontographia/tree/main/schemas) | COM JSON Schema |
 | [`scripts/`](https://github.com/edgesentry/ontographia/tree/main/scripts) | Neo4j setup, CI tests, LiteLLM helpers, release scripts |
 | [`skills/`](https://github.com/edgesentry/ontographia/tree/main/skills) | Agent Skill templates (Intent extraction) |
 

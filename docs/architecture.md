@@ -319,4 +319,4 @@ The core must stay **LLM-agnostic and driver-agnostic**: same `Engine::build` fo
 - Neo4j walkthrough: [end-to-end-neo4j.md](end-to-end-neo4j.md)
 - Ontology ↔ graph alignment: [ontology-graph-alignment.md](ontology-graph-alignment.md)
 - Agent routing: [AGENTS.md](https://github.com/edgesentry/ontographia/blob/main/AGENTS.md)
-- COM / native ontology JSON Schemas: [repository-layout.md](repository-layout.md#schemas)
+- COM JSON Schema: [repository-layout.md](repository-layout.md#schemas)

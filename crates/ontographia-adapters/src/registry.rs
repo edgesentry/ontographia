@@ -12,12 +12,12 @@ pub trait OntologyAdapter {
 
 pub struct AdapterRegistry;
 
-const REMOVED_NATIVE_YAML_ERROR: &str =
+const REMOVED_LEGACY_YAML_ERROR: &str =
     "the custom native YAML ontology format (`.native.yaml`, `.ontographia.yaml`, `.ont.yaml`, \
      `native_yaml`) has been removed; migrate your ontology to LinkML (`.linkml.yaml`) or \
      another open standard (SAMM, SHACL, Turtle/OWL, OBO, JSON-LD, SKOS)";
 
-fn is_removed_native_yaml_hint(path_hint: Option<&str>) -> bool {
+fn is_removed_legacy_yaml_hint(path_hint: Option<&str>) -> bool {
     path_hint.is_some_and(|hint| {
         let lower = hint.trim().to_ascii_lowercase();
         lower == "native_yaml"
@@ -29,7 +29,7 @@ fn is_removed_native_yaml_hint(path_hint: Option<&str>) -> bool {
     })
 }
 
-fn looks_like_removed_native_yaml_content(source: &[u8]) -> bool {
+fn looks_like_removed_legacy_yaml_content(source: &[u8]) -> bool {
     let Ok(value) = serde_yaml::from_slice::<serde_yaml::Value>(source) else {
         return false;
     };
@@ -47,9 +47,9 @@ fn looks_like_removed_native_yaml_content(source: &[u8]) -> bool {
 
 impl AdapterRegistry {
     pub fn load(source: &[u8], path_hint: Option<&str>) -> Result<CanonicalOntology> {
-        if is_removed_native_yaml_hint(path_hint) {
+        if is_removed_legacy_yaml_hint(path_hint) {
             return Err(OntographiaError::UnsupportedFormat(
-                REMOVED_NATIVE_YAML_ERROR.into(),
+                REMOVED_LEGACY_YAML_ERROR.into(),
             ));
         }
 
@@ -71,9 +71,9 @@ impl AdapterRegistry {
             crate::shacl::ShaclAdapter::parse(source)?
         } else if crate::skos::SkosAdapter::detect(source, path_hint) {
             crate::skos::SkosAdapter::parse(source)?
-        } else if looks_like_removed_native_yaml_content(source) {
+        } else if looks_like_removed_legacy_yaml_content(source) {
             return Err(OntographiaError::UnsupportedFormat(
-                REMOVED_NATIVE_YAML_ERROR.into(),
+                REMOVED_LEGACY_YAML_ERROR.into(),
             ));
         } else {
             return Err(OntographiaError::UnsupportedFormat(

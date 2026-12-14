@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import ontographia
@@ -26,6 +27,53 @@ DOMAINS = {
 
 def _load_baseline() -> dict:
     return json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def otg_binary() -> Path:
+    subprocess.run(
+        ["cargo", "build", "--release", "-p", "ontographia-cli"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    binary = ROOT / "target" / "release" / "otg"
+    assert binary.is_file(), f"expected compiled CLI binary at {binary}"
+    return binary
+
+
+def test_schemas_and_constraints_parity_across_all_domains(
+    otg_binary: Path,
+    tmp_path: Path,
+) -> None:
+    baseline = _load_baseline()
+    recorded_schemas = baseline["schemas"]
+    assert set(recorded_schemas.keys()) == set(DOMAINS.keys())
+
+    for domain, ontology_path in DOMAINS.items():
+        constraints_out = tmp_path / f"{domain}.constraints.cypher"
+        schema_out = tmp_path / f"{domain}.schema.json"
+        subprocess.run(
+            [
+                str(otg_binary),
+                "schema",
+                str(ontology_path),
+                "--out",
+                str(constraints_out),
+                "--json-out",
+                str(schema_out),
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        expected = recorded_schemas[domain]
+        actual_constraints = constraints_out.read_text(encoding="utf-8")
+        actual_schema = json.loads(schema_out.read_text(encoding="utf-8"))
+        assert actual_constraints == expected["constraints"], f"{domain} constraints drift"
+        assert actual_schema == expected["schema"], f"{domain} schema JSON drift"
 
 
 def test_example_intents_parity_across_dialects() -> None:
@@ -58,7 +106,8 @@ def test_eval_gold_and_corrupt_intents_parity() -> None:
             assert wrong is not None
             with pytest.raises(ValueError) as exc_info:
                 engine.build(wrong, dialect="cypher25")
-            assert str(exc_info.value) in entry["corrupt_rejected"]["error"]
+            expected_error = entry["corrupt_rejected"]["error"].removeprefix("error: ")
+            assert str(exc_info.value) == expected_error, f"{entry['id']} corrupt error drift"
 
 
 def test_distractor_and_schema_convert_emit_valid_linkml() -> None:
