@@ -115,7 +115,7 @@ for (const file of ["ontographia_wasm.wasm", "index.js", "index.d.ts", "README.m
 }
 
 const wasm = readFileSync(join(packageDir, "ontographia_wasm.wasm"));
-const ontology = readFileSync(join(repoRoot, "examples/plm/plm.native.yaml"));
+const ontology = readFileSync(join(repoRoot, "examples/plm/plm.linkml.yaml"));
 const chips = JSON.parse(readFileSync(join(repoRoot, "examples/plm/chips.json"), "utf8"));
 const engine = await loadOntographia(wasm);
 
@@ -126,7 +126,7 @@ for (const chip of chips) {
   const intent = JSON.parse(readFileSync(join(repoRoot, chip.intent_path), "utf8"));
   const result = engine.buildCypher(ontology, intent, {
     dialect: "cypher25",
-    ontologyPathHint: "plm.native.yaml",
+    ontologyPathHint: "plm.linkml.yaml",
   });
   if (typeof result.query !== "string" || result.query.trim().length === 0) {
     throw new Error(chip.chip_id + ": empty query");
@@ -140,11 +140,11 @@ for (const chip of chips) {
   console.log("- " + chip.chip_id + ": " + result.query.split("\\n")[0] + " (" + Object.keys(result.params).length + " params)");
 }
 
-const notExistsOntology = readFileSync(join(repoRoot, "examples/part_usage.native.yaml"));
+const notExistsOntology = readFileSync(join(repoRoot, "examples/part_usage.linkml.yaml"));
 const notExistsIntent = JSON.parse(readFileSync(join(repoRoot, "examples/part_usage_not_exists.json"), "utf8"));
 const notExists = engine.buildCypher(notExistsOntology, notExistsIntent, {
   dialect: "cypher25",
-  ontologyPathHint: "part_usage.native.yaml",
+  ontologyPathHint: "part_usage.linkml.yaml",
 });
 const expectedQuery = [
   "CYPHER 25",

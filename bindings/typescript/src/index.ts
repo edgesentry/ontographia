@@ -35,7 +35,7 @@ function normalizeDialect(dialect: string | undefined): string {
  * Compile ontology bytes (or UTF-8 text) and an Intent into Cypher.
  *
  * Pass `ontologyPathHint` when the format depends on the file name
- * (for example `manufacturing.native.yaml`). Omit it only when the bytes
+ * (for example `manufacturing.linkml.yaml`). Omit it only when the bytes
  * are enough for adapter detection.
  *
  * `dialect` defaults to `cypher25`.

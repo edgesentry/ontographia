@@ -38,11 +38,15 @@ struct LinkMlClass {
     description: Option<String>,
 }
 
-/// Only `annotations.relationship_properties` is read from `slot_usage` so
-/// existing LinkML schemas without relationship properties retain their exact
+/// Only `annotations.relationship_properties`, `identifier`, and `key` are read
+/// from `slot_usage` so existing LinkML schemas without them retain their exact
 /// base-branch `range`, `slot_uri`, and `required` semantics.
 #[derive(Debug, Default, Deserialize)]
 struct LinkMlSlotUsage {
+    #[serde(default)]
+    identifier: Option<bool>,
+    #[serde(default)]
+    key: Option<bool>,
     #[serde(default)]
     annotations: LinkMlAnnotations,
 }
@@ -93,6 +97,10 @@ struct LinkMlSlot {
     range: Option<String>,
     #[serde(default)]
     required: Option<bool>,
+    #[serde(default)]
+    identifier: Option<bool>,
+    #[serde(default)]
+    key: Option<bool>,
     #[serde(default)]
     multivalued: Option<bool>,
     #[serde(default)]
@@ -824,13 +832,22 @@ impl OntologyAdapter for LinkMlAdapter {
                                 properties: rel_props,
                             });
                         } else {
+                            let usage = class
+                                .slot_usage
+                                .as_ref()
+                                .and_then(|m| m.get(slot_name))
+                                .and_then(|u| u.as_ref());
+                            let unique = usage
+                                .and_then(|u| u.identifier.or(u.key))
+                                .or(slot.identifier.or(slot.key))
+                                .unwrap_or(false);
                             properties.push(PropertyDef {
                                 name: slot_name.clone(),
                                 iri: slot.slot_uri.clone(),
                                 owner_class: name.clone(),
                                 datatype: linkml_range_to_datatype(range),
                                 required: slot.required.unwrap_or(false),
-                                unique: false,
+                                unique,
                             });
                         }
                     }

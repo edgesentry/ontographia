@@ -55,7 +55,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
-DEFAULT_ONTOLOGY = EXAMPLES / "manufacturing.native.yaml"
+DEFAULT_ONTOLOGY = EXAMPLES / "manufacturing.linkml.yaml"
 SEED_FILE = EXAMPLES / "neo4j/seed.cypher"
 
 from ontographia.llm.extractors import create_extractor

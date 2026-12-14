@@ -11,9 +11,9 @@ from ontographia.cli import main
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES = ROOT / "examples"
-MANUFACTURING = EXAMPLES / "manufacturing.native.yaml"
+MANUFACTURING = EXAMPLES / "manufacturing.linkml.yaml"
 SAMPLE_INTENT = EXAMPLES / "sample_intent.json"
-MOVIES = EXAMPLES / "movies.native.yaml"
+MOVIES = EXAMPLES / "movies.linkml.yaml"
 MATRIX = EXAMPLES / "movies_matrix.json"
 HOMEBREW_DIR = ROOT / "packaging" / "homebrew"
 

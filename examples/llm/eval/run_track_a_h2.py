@@ -230,7 +230,7 @@ def summarize(rows: list[dict[str, Any]], *, n: int) -> dict[str, Any]:
 def run_study() -> dict[str, Any]:
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     cases = build_gold_cases()
 
     empty_inducing: dict[Condition, list[dict[str, Any]]] = {c: [] for c in CONDITIONS}

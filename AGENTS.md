@@ -31,7 +31,7 @@ Ontographia converts **ontology definitions** + **Intent JSON** into **determini
 | LiteLLM local setup | [docs/litellm-local.md](docs/litellm-local.md) |
 | Release (Actions vs Mac before the next cut) | [docs/release.md](docs/release.md#pre-release-checks) |
 | CodeQL | [docs/codeql-setup.md](docs/codeql-setup.md) |
-| COM / native ontology JSON Schema | [schemas/com.schema.json](schemas/com.schema.json), [schemas/native_ontology.schema.json](schemas/native_ontology.schema.json) |
+| COM JSON Schema | [schemas/com.schema.json](schemas/com.schema.json) |
 
 Per-directory READMEs are **indexes only** — route humans and agents to `docs/`.
 
@@ -61,12 +61,12 @@ Per-directory READMEs are **indexes only** — route humans and agents to `docs/
 ```bash
 cargo test --workspace
 ./scripts/start_neo4j.sh --seed
-cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufacturing.native.yaml
-cargo run -p ontographia-cli --bin otg -- schema examples/manufacturing.native.yaml
+cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufacturing.linkml.yaml
+cargo run -p ontographia-cli --bin otg -- schema examples/manufacturing.linkml.yaml
 uv sync --group dev && uv run maturin develop --release
 cargo build --release -p ontographia-ffi && cd bindings/go && go test -tags ontographia_checkout ./...
 cargo build --release -p ontographia-ffi && cd bindings/typescript && npm ci && npm test
-python examples/run_neo4j_demo.py --ontology examples/manufacturing.native.yaml
+python examples/run_neo4j_demo.py --ontology examples/manufacturing.linkml.yaml
 python scripts/neo4j_integration_test.py
 ```
 

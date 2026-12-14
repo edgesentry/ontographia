@@ -46,7 +46,7 @@ def test_tokenize_and_exact_match() -> None:
 def test_manufacturing_subset_keeps_line_plant_edge() -> None:
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     ontology = engine.ontology_json()
     schema = engine.intent_json_schema()
     question = "Which plant hosts production Line-1?"
@@ -73,7 +73,7 @@ def test_subset_excludes_distractors_and_shrinks_prompt() -> None:
     import ontographia
 
     yaml_bytes, stats = generate_distractor_ontology("large")
-    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.native.yaml")
+    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.linkml.yaml")
     ontology = engine.ontology_json()
     schema = engine.intent_json_schema()
     question = "Which plant hosts production Line-1?"
@@ -116,7 +116,7 @@ def test_filter_schema_preserves_original() -> None:
 def test_pipeline_fallback_to_full() -> None:
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     schema = engine.intent_json_schema()
     ontology = engine.ontology_json()
     case = next(c for c in build_gold_cases() if c.id == "line_plant_00")
@@ -180,7 +180,7 @@ def test_adaptive_success_skips_full_and_limits_retries() -> None:
     """Easy path: subset succeeds on first call → no full schema, 1 LLM call (#47)."""
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     schema = engine.intent_json_schema()
     ontology = engine.ontology_json()
     case = next(c for c in build_gold_cases() if c.id == "line_plant_00")
@@ -238,7 +238,7 @@ def test_adaptive_escalate_uses_escalated_retry_budget() -> None:
     """Hard path: subset fails with initial_retries=1, then full with escalated budget."""
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     schema = engine.intent_json_schema()
     ontology = engine.ontology_json()
     case = next(c for c in build_gold_cases() if c.id == "line_plant_00")

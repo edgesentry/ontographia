@@ -25,7 +25,7 @@ BASELINES_DIR = EVAL_DIR / "baselines"
 sys.path.insert(0, str(EXAMPLES))
 
 from llm.eval.schema_convert import (  # noqa: E402
-    convert_schema_to_native_yaml,
+    convert_schema_to_linkml,
     detect_schema_format,
     extract_cypher_vocab,
     vocab_coverage,
@@ -119,7 +119,7 @@ def evaluate_rows(
     for ref, schema in schema_by_ref.items():
         entry: dict[str, Any] = {"database_reference_alias": ref}
         try:
-            result = convert_schema_to_native_yaml(schema)
+            result = convert_schema_to_linkml(schema)
             convert_ok += 1
             entry.update(
                 {
@@ -133,13 +133,13 @@ def evaluate_rows(
             )
             if write_ontologies_dir is not None:
                 write_ontologies_dir.mkdir(parents=True, exist_ok=True)
-                path = write_ontologies_dir / f"{ref}.native.yaml"
+                path = write_ontologies_dir / f"{ref}.linkml.yaml"
                 path.write_text(result.yaml_text, encoding="utf-8")
                 entry["ontology_path"] = str(path)
             try:
                 engine = ontographia.Engine.from_bytes(
                     result.yaml_text.encode("utf-8"),
-                    f"{ref}.native.yaml",
+                    f"{ref}.linkml.yaml",
                 )
                 _ = engine.intent_json_schema()
                 engines[ref] = engine

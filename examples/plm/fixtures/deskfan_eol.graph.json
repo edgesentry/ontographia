@@ -1,7 +1,7 @@
 {
   "scenario": "deskfan-eol",
   "description": "Fictional desk-fan bracket EOL/ECO ripple fixture for Ontographia PLM demo. No real customers, CAS numbers, or secrets.",
-  "ontology": "examples/plm/plm.native.yaml",
+  "ontology": "examples/plm/plm.linkml.yaml",
   "lanes": ["ebom", "bop", "sbom"],
   "nodes": [
     {

@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { loadOntographia } from "../web/ontographia-wasm.js";
 
 const root = new URL("../../../../", import.meta.url);
-const ontologyBytes = readFileSync(fileURLToPath(new URL("examples/plm/plm.native.yaml", root)));
+const ontologyBytes = readFileSync(fileURLToPath(new URL("examples/plm/plm.linkml.yaml", root)));
 const chips = JSON.parse(readFileSync(fileURLToPath(new URL("examples/plm/chips.json", root)), "utf8"));
 
 const engine = await loadOntographia(
@@ -31,7 +31,7 @@ for (const chip of chips) {
   const started = performance.now();
   const result = engine.buildCypher(ontologyBytes, intent, {
     dialect: "cypher25",
-    ontologyPathHint: "plm.native.yaml",
+    ontologyPathHint: "plm.linkml.yaml",
   });
   const elapsed = performance.now() - started;
 

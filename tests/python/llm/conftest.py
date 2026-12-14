@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES = ROOT / "examples"
-MANUFACTURING = EXAMPLES / "manufacturing.native.yaml"
+MANUFACTURING = EXAMPLES / "manufacturing.linkml.yaml"
 
 
 @pytest.fixture(scope="module")

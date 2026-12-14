@@ -40,7 +40,7 @@ const engine = await loadOntographia(); // ./ontographia_wasm.wasm next to index
 try {
   const { query, params } = engine.buildCypher(ontologyBytes, intent, {
     dialect: "cypher25",
-    ontologyPathHint: "plm.native.yaml",
+    ontologyPathHint: "plm.linkml.yaml",
   });
 } catch (error) {
   if (error instanceof OntographiaWasmError) {

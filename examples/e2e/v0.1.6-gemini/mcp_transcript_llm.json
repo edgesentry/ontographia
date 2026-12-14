@@ -12,7 +12,7 @@
     "command": "ontographia-mcp",
     "args": [
       "--ontology",
-      "examples/manufacturing.native.yaml"
+      "examples/manufacturing.linkml.yaml"
     ]
   },
   "steps": [

@@ -1,6 +1,5 @@
 pub mod jsonld;
 pub mod linkml;
-pub mod native_yaml;
 pub mod obo;
 pub mod registry;
 pub mod samm;

@@ -26,7 +26,7 @@ python3 -m http.server 8000
 #    http://localhost:8000/examples/plm/browser-spike/web/
 ```
 
-The page loads [`../plm.native.yaml`](../plm.native.yaml) and every chip from [`../chips.json`](../chips.json), then compiles the selected `intent_path` with the WASM module. `?lang=ja` / `?lang=en` pins the locale and `?chip=affected_bop` deep-links a chip, which is also how the headless checks below select one.
+The page loads [`../plm.linkml.yaml`](../plm.linkml.yaml) and every chip from [`../chips.json`](../chips.json), then compiles the selected `intent_path` with the WASM module. `?lang=ja` / `?lang=en` pins the locale and `?chip=affected_bop` deep-links a chip, which is also how the headless checks below select one.
 
 `file://` will not work: the page and loader use `fetch`, so use any static server (Python, `npx serve`, S3, GitHub Pages, Cloudflare Pages, …). No deploy is performed by this repository.
 
@@ -54,7 +54,7 @@ The ABI is deliberately plain so it works on any static host without a JS toolch
 
 - Strings are UTF-8. Result buffers are `[u32 little-endian payload length][JSON payload]`.
 - Payload is `{"query": "...", "params": {...}}` or `{"error": "..."}`. Errors are data, not traps; panics are caught and returned as `{"error": "panic while building query"}`.
-- `hint_ptr`/`dialect_ptr` may be null. The dialect defaults to `cypher25`; the hint is used only for adapter detection (pass `plm.native.yaml`).
+- `hint_ptr`/`dialect_ptr` may be null. The dialect defaults to `cypher25`; the hint is used only for adapter detection (pass `plm.linkml.yaml`).
 - Memory can grow during `otg_alloc`, so the wrapper re-reads `memory.buffer` after every allocation.
 
 [`web/ontographia-wasm.js`](web/ontographia-wasm.js) re-exports the canonical binding from [`bindings/wasm/index.js`](../../../bindings/wasm/index.js) and defaults the source to the demo's `.wasm`. The binding is about 160 lines, no dependencies:
@@ -65,7 +65,7 @@ import { loadOntographia } from "./ontographia-wasm.js";
 const engine = await loadOntographia(); // or pass wasm bytes / a Response
 const { query, params } = engine.buildCypher(ontologyBytes, intent, {
   dialect: "cypher25",
-  ontologyPathHint: "plm.native.yaml",
+  ontologyPathHint: "plm.linkml.yaml",
 });
 ```
 
@@ -87,7 +87,7 @@ node examples/plm/browser-spike/scripts/verify-node.mjs --json > /tmp/wasm.json
 
 # native results, then diff — queries and params must be identical
 cargo run -q -p ontographia-cli --bin otg -- build --json \
-  --ontology examples/plm/plm.native.yaml \
+  --ontology examples/plm/plm.linkml.yaml \
   --intent examples/plm/intents/01_affected_products.json
 ```
 
@@ -105,11 +105,11 @@ The dumped DOM must contain the same `CYPHER 25 …` text as `otg build`. Use a 
 
 **English**
 
-> The PLM demo can compile chips fully client-side. Build `examples/plm/browser-spike/scripts/build-wasm.sh`, copy `web/ontographia-wasm.js` and `web/ontographia_wasm.wasm` into the demo's static assets, and call `buildCypher(ontologyBytes, intent, { dialect: "cypher25", ontologyPathHint: "plm.native.yaml" })`. It returns `{ query, params }` deterministically from the same core crates as `otg`, with no Node addon, no server call, and no LLM. Bundle cost is ~501 KiB raw / ~173 KiB gzip. Keep chip labels bilingual (`label_ja` / `label_en`) and switch text without changing the bound Intent.
+> The PLM demo can compile chips fully client-side. Build `examples/plm/browser-spike/scripts/build-wasm.sh`, copy `web/ontographia-wasm.js` and `web/ontographia_wasm.wasm` into the demo's static assets, and call `buildCypher(ontologyBytes, intent, { dialect: "cypher25", ontologyPathHint: "plm.linkml.yaml" })`. It returns `{ query, params }` deterministically from the same core crates as `otg`, with no Node addon, no server call, and no LLM. Bundle cost is ~501 KiB raw / ~173 KiB gzip. Keep chip labels bilingual (`label_ja` / `label_en`) and switch text without changing the bound Intent.
 
 **日本語**
 
-> PLM デモのチップはブラウザ内だけで Cypher に変換できます。`examples/plm/browser-spike/scripts/build-wasm.sh` を実行し、`web/ontographia-wasm.js` と `web/ontographia_wasm.wasm` をデモの静的アセットに配置したうえで、`buildCypher(ontologyBytes, intent, { dialect: "cypher25", ontologyPathHint: "plm.native.yaml" })` を呼び出してください。`{ query, params }` が返り、`otg` と同じコアクレートで決定的に生成されます。Node アドオンもサーバー呼び出しも LLM も不要です。バンドルサイズは raw 約 501 KiB / gzip 約 173 KiB です。チップのラベルは `label_ja` / `label_en` の二言語を保ち、バインド済み Intent を変えずに表示だけ切り替えてください。
+> PLM デモのチップはブラウザ内だけで Cypher に変換できます。`examples/plm/browser-spike/scripts/build-wasm.sh` を実行し、`web/ontographia-wasm.js` と `web/ontographia_wasm.wasm` をデモの静的アセットに配置したうえで、`buildCypher(ontologyBytes, intent, { dialect: "cypher25", ontologyPathHint: "plm.linkml.yaml" })` を呼び出してください。`{ query, params }` が返り、`otg` と同じコアクレートで決定的に生成されます。Node アドオンもサーバー呼び出しも LLM も不要です。バンドルサイズは raw 約 501 KiB / gzip 約 173 KiB です。チップのラベルは `label_ja` / `label_en` の二言語を保ち、バインド済み Intent を変えずに表示だけ切り替えてください。
 
 ## Scope and caveats
 

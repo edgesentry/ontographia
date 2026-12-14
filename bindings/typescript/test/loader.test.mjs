@@ -54,7 +54,7 @@ describe("ffi loader", { concurrency: false }, () => {
   });
 
   it("ONTOGRAPHIA_FFI_LIB overrides the prebuild and the checkout library", () => {
-    const ontology = join(repoRoot, "examples", "manufacturing.native.yaml");
+    const ontology = join(repoRoot, "examples", "manufacturing.linkml.yaml");
     const result = spawnSync(
       process.execPath,
       [

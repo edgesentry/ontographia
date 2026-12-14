@@ -27,7 +27,7 @@ See also: [architecture.md](architecture.md) (pipeline overview), [end-to-end-ne
 ## End-to-end flow
 
 ```
-Ontology file (.native.yaml, TTL, …)
+Ontology file (.linkml.yaml, TTL, …)
         │
         ▼
    COM (adapters) ─────────────────────────────────────┐
@@ -64,7 +64,7 @@ Ontology file (.native.yaml, TTL, …)
 Regenerate schema artifacts when the ontology changes:
 
 ```bash
-otg schema examples/manufacturing.native.yaml \
+otg schema examples/manufacturing.linkml.yaml \
   --out examples/neo4j/constraints.cypher \
   --json-out examples/neo4j/schema.json
 ```

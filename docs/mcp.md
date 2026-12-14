@@ -8,7 +8,7 @@ Ontographia — without the model writing Cypher.
 ```bash
 pip install "ontographia[mcp]"
 # or launch without a local venv:
-uvx --from "ontographia[mcp]" ontographia-mcp --ontology /path/to/ontology.native.yaml
+uvx --from "ontographia[mcp]" ontographia-mcp --ontology /path/to/ontology.linkml.yaml
 ```
 
 Importing `ontographia` without the extra still works. Using the server API
@@ -65,7 +65,7 @@ Add to Claude Desktop MCP settings (paths are examples):
         "ontographia[mcp]",
         "ontographia-mcp",
         "--ontology",
-        "/absolute/path/to/manufacturing.native.yaml"
+        "/absolute/path/to/manufacturing.linkml.yaml"
       ],
       "env": {
         "NEO4J_URI": "bolt://localhost:7687",
@@ -93,7 +93,7 @@ tools without live execution.
         "ontographia[mcp]",
         "ontographia-mcp",
         "--ontology",
-        "/absolute/path/to/manufacturing.native.yaml"
+        "/absolute/path/to/manufacturing.linkml.yaml"
       ],
       "env": {
         "NEO4J_URI": "bolt://localhost:7687",
@@ -110,7 +110,7 @@ From a local checkout (editable wheel via maturin):
 ```bash
 uv sync --group dev
 uv run maturin develop --release
-uv run ontographia-mcp --ontology examples/manufacturing.native.yaml
+uv run ontographia-mcp --ontology examples/manufacturing.linkml.yaml
 ```
 
 The console script `ontographia-mcp` is declared in `pyproject.toml` and ships

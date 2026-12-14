@@ -54,7 +54,7 @@ extracted="${tmp}/extracted"
 mkdir -p "${extracted}" "${tmp}/repo/examples" "${tmp}/repo/bindings"
 cp "${lib_src}" "${extracted}/"
 cp -a "${root}/bindings/go/." "${tmp}/repo/bindings/go/"
-cp "${root}/examples/manufacturing.native.yaml" "${tmp}/repo/examples/"
+cp "${root}/examples/manufacturing.linkml.yaml" "${tmp}/repo/examples/"
 
 if [[ -e "${tmp}/repo/target" ]]; then
   echo "smoke layout unexpectedly contains target/" >&2
@@ -65,7 +65,7 @@ if grep '^#cgo ' "${tmp}/repo/bindings/go/ontographia/ontographia.go" | grep -F 
   exit 1
 fi
 
-ontology="${tmp}/repo/examples/manufacturing.native.yaml"
+ontology="${tmp}/repo/examples/manufacturing.linkml.yaml"
 mod_dir="${tmp}/repo/bindings/go"
 
 if [[ "${loader_var}" == "PATH" ]]; then

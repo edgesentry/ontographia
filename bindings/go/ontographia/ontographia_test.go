@@ -31,8 +31,8 @@ func manufacturingSupplierIntent() string {
 	}`
 }
 
-func TestBuildCypherFromFiles_ManufacturingNativeYAML(t *testing.T) {
-	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.native.yaml")
+func TestBuildCypherFromFiles_ManufacturingLinkML(t *testing.T) {
+	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.linkml.yaml")
 	result, err := ontographia.BuildCypherFromFiles(ontology, manufacturingSupplierIntent(), "cypher25")
 	if err != nil {
 		t.Fatalf("BuildCypherFromFiles: %v", err)
@@ -50,7 +50,7 @@ func TestBuildCypherFromFiles_ManufacturingNativeYAML(t *testing.T) {
 }
 
 func TestBuildCypherFromFiles_Cypher5Dialect(t *testing.T) {
-	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.native.yaml")
+	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.linkml.yaml")
 	result, err := ontographia.BuildCypherFromFiles(ontology, manufacturingSupplierIntent(), "cypher5")
 	if err != nil {
 		t.Fatalf("BuildCypherFromFiles: %v", err)
@@ -65,7 +65,7 @@ func TestBuildCypherFromFiles_Cypher5Dialect(t *testing.T) {
 
 // Issue #81: unknown dialect must be an error, not a silent cypher25 fallback.
 func TestBuildCypherFromFiles_UnknownDialectIsError(t *testing.T) {
-	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.native.yaml")
+	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.linkml.yaml")
 	_, err := ontographia.BuildCypherFromFiles(ontology, manufacturingSupplierIntent(), "cyhper5")
 	if err == nil {
 		t.Fatal("expected error for unknown dialect")
@@ -77,7 +77,7 @@ func TestBuildCypherFromFiles_UnknownDialectIsError(t *testing.T) {
 
 // Issue #81: unknown Intent keys must be rejected, not silently ignored.
 func TestBuildCypherFromFiles_UnknownIntentKeyIsError(t *testing.T) {
-	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.native.yaml")
+	ontology := filepath.Join(repoRoot(t), "examples", "manufacturing.linkml.yaml")
 	intent := strings.Replace(manufacturingSupplierIntent(), `"filter":`, `"filters":`, 1)
 	_, err := ontographia.BuildCypherFromFiles(ontology, intent, "cypher25")
 	if err == nil {

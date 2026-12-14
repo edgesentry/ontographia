@@ -30,7 +30,7 @@
         "n_relationships": 1,
         "n_properties": 7,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_bluesky.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_bluesky.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -41,7 +41,7 @@
         "n_relationships": 2,
         "n_properties": 16,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_buzzoverflow.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_buzzoverflow.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -52,7 +52,7 @@
         "n_relationships": 27,
         "n_properties": 76,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_eoflix.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_eoflix.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -63,7 +63,7 @@
         "n_relationships": 5,
         "n_properties": 32,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_fincen.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_fincen.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -74,7 +74,7 @@
         "n_relationships": 5,
         "n_properties": 10,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_gameofthrones.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_gameofthrones.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -85,7 +85,7 @@
         "n_relationships": 3,
         "n_properties": 13,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_grandstack.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_grandstack.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -96,7 +96,7 @@
         "n_relationships": 6,
         "n_properties": 6,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_movies.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_movies.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -107,7 +107,7 @@
         "n_relationships": 42,
         "n_properties": 41,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_network.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_network.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -118,7 +118,7 @@
         "n_relationships": 4,
         "n_properties": 51,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_northwind.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_northwind.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -129,7 +129,7 @@
         "n_relationships": 26,
         "n_properties": 75,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_offshoreleaks.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_offshoreleaks.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -140,7 +140,7 @@
         "n_relationships": 33,
         "n_properties": 0,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_openstreetmap.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_openstreetmap.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -151,7 +151,7 @@
         "n_relationships": 8,
         "n_properties": 46,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_recommendations.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_recommendations.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -162,7 +162,7 @@
         "n_relationships": 6,
         "n_properties": 0,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_stackoverflow2.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_stackoverflow2.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -173,7 +173,7 @@
         "n_relationships": 13,
         "n_properties": 13,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_twitch.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_twitch.linkml.yaml",
         "engine_load_ok": true
       },
       {
@@ -184,7 +184,7 @@
         "n_relationships": 18,
         "n_properties": 0,
         "warnings": [],
-        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_twitter.native.yaml",
+        "ontology_path": "/Users/yoheionishi/work/ontographia/examples/llm/eval/out/track_b/neo4jlabs_demo_db_twitter.linkml.yaml",
         "engine_load_ok": true
       }
     ]

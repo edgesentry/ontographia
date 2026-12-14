@@ -338,7 +338,7 @@ def run_profile(profile: str) -> dict[str, Any]:
     import ontographia
 
     yaml_bytes, stats = generate_distractor_ontology(profile)
-    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.native.yaml")
+    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.linkml.yaml")
     schema = engine.intent_json_schema()
     ontology = engine.ontology_json()
     cases = build_gold_cases()

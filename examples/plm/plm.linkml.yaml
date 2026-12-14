@@ -1,0 +1,104 @@
+id: https://example.org/ontographia/plm
+name: plm
+linkml_version: 1.7.0
+description: >-
+  Thin PLM subset (demo-sized): Engineering BOM / manufacturing BOP / ECO /
+  substances. `Item` is a thin shared superclass so each polymorphic
+  relationship name is declared once.
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  plm: http://example.org/ontographia/plm#
+
+default_range: string
+
+classes:
+  Item:
+    description: Thin shared superclass for BOM/BOP items (parts, assemblies, revisions, substances)
+    slots:
+      - CONTAINS
+      - ALTERNATE_OF
+      - HAS_REVISION
+  Part:
+    is_a: Item
+    description: Component item in a bill of materials
+    slots:
+      - part_number
+      - name
+  Assembly:
+    is_a: Item
+    description: Item composed of parts and/or sub-assemblies
+    slots:
+      - part_number
+      - name
+      - ORDERED_BY
+  Revision:
+    is_a: Item
+    description: Released revision of a part or assembly
+    slots:
+      - revision_id
+  ECO:
+    description: Engineering change order
+    slots:
+      - eco_id
+      - status
+      - AFFECTS
+  Operation:
+    description: Manufacturing operation in a bill of process
+    slots:
+      - name
+      - CONSUMES
+      - PERFORMED_AT
+      - PRODUCES
+  WorkCenter:
+    description: Resource where operations are performed
+    slots:
+      - name
+  Substance:
+    is_a: Item
+    description: Chemical substance referenced by materials
+    slots:
+      - name
+      - cas_number
+  Customer:
+    description: Customer of the product
+    slots:
+      - name
+
+slots:
+  part_number:
+    range: string
+    required: true
+    identifier: true
+  name:
+    range: string
+  revision_id:
+    range: string
+    required: true
+    identifier: true
+  eco_id:
+    range: string
+    required: true
+    identifier: true
+  status:
+    range: string
+  cas_number:
+    range: string
+    required: true
+    identifier: true
+  CONTAINS:
+    range: Item
+  CONSUMES:
+    range: Item
+  AFFECTS:
+    range: Item
+  ALTERNATE_OF:
+    range: Item
+  PERFORMED_AT:
+    range: WorkCenter
+  PRODUCES:
+    range: Item
+  HAS_REVISION:
+    range: Revision
+  ORDERED_BY:
+    range: Customer

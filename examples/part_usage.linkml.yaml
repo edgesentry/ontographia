@@ -1,0 +1,35 @@
+id: https://example.org/ontographia/part-usage
+name: part-usage
+linkml_version: 1.7.0
+description: >-
+  Minimal part/usage fixture used by correlated NOT EXISTS integration,
+  WASM ABI, and Python smoke tests: Part (name, category_slug),
+  Usage (match_method), USES_ITEM Usage->Part.
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  ex: http://example.org/ontographia/part-usage#
+
+default_range: string
+
+classes:
+  Part:
+    description: Component that may be referenced by usage lines
+    slots:
+      - name
+      - category_slug
+  Usage:
+    description: Usage line (assembly chapter, pre-assembly, kit) referencing a part
+    slots:
+      - match_method
+      - USES_ITEM
+
+slots:
+  name:
+    range: string
+  category_slug:
+    range: string
+  match_method:
+    range: string
+  USES_ITEM:
+    range: Part

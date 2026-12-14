@@ -30,7 +30,7 @@ fn normalize_unique_requirements(cypher: &str) -> BTreeSet<String> {
 
 #[test]
 fn manufacturing_schema_from_com() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let schema = GraphSchema::from_com(&ontology);
 
     assert_eq!(schema.labels.len(), 7);
@@ -41,7 +41,7 @@ fn manufacturing_schema_from_com() {
 
 #[test]
 fn manufacturing_unique_properties() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let schema = GraphSchema::from_com(&ontology);
 
     assert_eq!(
@@ -64,7 +64,7 @@ fn manufacturing_unique_properties() {
 
 #[test]
 fn emitted_constraints_match_seed_semantics() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let schema = GraphSchema::from_com(&ontology);
     let emitted = emit_cypher25_constraints(&schema);
 
@@ -77,7 +77,7 @@ fn emitted_constraints_match_seed_semantics() {
 
 #[test]
 fn snapshot_matches_manufacturing_schema() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let schema = GraphSchema::from_com(&ontology);
 
     let snapshot_text = fs::read_to_string(example_path("neo4j/catalog.snapshot.json")).unwrap();
@@ -89,7 +89,7 @@ fn snapshot_matches_manufacturing_schema() {
 
 #[test]
 fn diff_detects_missing_label() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let schema = GraphSchema::from_com(&ontology);
 
     let snapshot = GraphSnapshot {
@@ -111,21 +111,22 @@ fn diff_detects_missing_label() {
 #[test]
 fn duplicate_relationship_name_fails_load_so_schema_cannot_last_win() {
     let yaml = "\
+id: https://example.org/ontographia/dup-rel
+name: dup-rel
+linkml_version: 1.7.0
 classes:
-  - name: Assembly
-  - name: Part
-  - name: Revision
-relationships:
-  - name: derived_from
-    from_class: Assembly
-    to_class: Part
-    direction: out
-  - name: derived_from
-    from_class: Part
-    to_class: Revision
-    direction: out
+  Assembly:
+    slots:
+      - derived_from
+  Part:
+    slots:
+      - derived_from
+  Revision: {}
+slots:
+  derived_from:
+    range: Revision
 ";
-    let err = load_ontology(yaml.as_bytes(), Some("duplicated.native.yaml")).unwrap_err();
+    let err = load_ontology(yaml.as_bytes(), Some("duplicated.linkml.yaml")).unwrap_err();
     let msg = err.to_string();
     assert!(
         msg.contains("duplicate relationship name 'derived_from'"),

@@ -44,7 +44,7 @@ pip install "ontographia[llm]"   # optional Intent layer — docs/llm.md
 pip install "ontographia[mcp]"   # optional MCP server — docs/mcp.md
 pip install "ontographia[cli]"   # optional `otg` command — docs/otg.md
 
-otg build --ontology examples/manufacturing.native.yaml \
+otg build --ontology examples/manufacturing.linkml.yaml \
   --intent examples/sample_intent.json --json
 ```
 

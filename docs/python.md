@@ -30,7 +30,7 @@ Examples below use paths under `examples/` from a [git clone](https://github.com
 ```python
 import ontographia
 
-engine = ontographia.Engine.load("examples/manufacturing.native.yaml")
+engine = ontographia.Engine.load("examples/manufacturing.linkml.yaml")
 
 # JSON Schema for LLM tool / constrained decoding
 schema = engine.intent_json_schema()
@@ -71,7 +71,7 @@ pip install ontographia neo4j
 git clone https://github.com/edgesentry/ontographia.git && cd ontographia
 ./scripts/start_neo4j.sh --seed
 export NEO4J_PASSWORD=ontographia
-python examples/run_neo4j_demo.py --ontology examples/manufacturing.native.yaml --execute
+python examples/run_neo4j_demo.py --ontology examples/manufacturing.linkml.yaml --execute
 ```
 
 Step-by-step tutorial: [Neo4j walkthrough](end-to-end-neo4j.md).
@@ -93,7 +93,7 @@ CLI demo (clone optional for examples):
 
 ```bash
 pip install "ontographia[llm]" neo4j
-python examples/run_llm_e2e.py --ontology examples/manufacturing.native.yaml
+python examples/run_llm_e2e.py --ontology examples/manufacturing.linkml.yaml
 ```
 
 LiteLLM proxy setup (OpenAI, Gemini, Cursor): [LiteLLM (local)](litellm-local.md).
@@ -104,7 +104,7 @@ Python entry point: compile Intent JSON and optionally execute it read-only. Hom
 
 ```bash
 pip install "ontographia[cli]"
-otg build --ontology examples/manufacturing.native.yaml --intent examples/sample_intent.json
+otg build --ontology examples/manufacturing.linkml.yaml --intent examples/sample_intent.json
 ```
 
 ## MCP server (`ontographia[mcp]`)
@@ -114,7 +114,7 @@ full guide: [MCP server](mcp.md).
 
 ```bash
 pip install "ontographia[mcp]"
-uvx --from "ontographia[mcp]" ontographia-mcp --ontology examples/manufacturing.native.yaml
+uvx --from "ontographia[mcp]" ontographia-mcp --ontology examples/manufacturing.linkml.yaml
 ```
 
 ## Developing from source (contributors)

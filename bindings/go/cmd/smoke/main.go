@@ -6,7 +6,7 @@
 //
 //	export ONTOGRAPHIA_FFI_LIB=/path/to/libontographia_ffi.so
 //	source scripts/ffi-env.sh
-//	go run ./cmd/smoke /path/to/manufacturing.native.yaml
+//	go run ./cmd/smoke /path/to/manufacturing.linkml.yaml
 package main
 
 import (

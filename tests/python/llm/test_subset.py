@@ -50,7 +50,7 @@ def test_subset_excludes_distractors_and_shrinks_prompt() -> None:
     import ontographia
 
     yaml_bytes, stats = generate_distractor_ontology("large")
-    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.native.yaml")
+    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.linkml.yaml")
     ontology = engine.ontology_json()
     schema = engine.intent_json_schema()
     question = "Which plant hosts production Line-1?"

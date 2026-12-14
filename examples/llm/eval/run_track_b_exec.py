@@ -33,7 +33,7 @@ BASELINES_DIR = EVAL_DIR / "baselines"
 sys.path.insert(0, str(EXAMPLES))
 
 from llm.eval.schema_convert import (  # noqa: E402
-    convert_schema_to_native_yaml,
+    convert_schema_to_linkml,
     detect_schema_format,
     extract_cypher_vocab,
     vocab_coverage,
@@ -357,10 +357,10 @@ def evaluate(
     engines: dict[str, Any] = {}
     drivers: dict[str, Any] = {}
     for ref, schema in schema_by_ref.items():
-        converted = convert_schema_to_native_yaml(schema)
+        converted = convert_schema_to_linkml(schema)
         engine = ontographia.Engine.from_bytes(
             converted.yaml_text.encode("utf-8"),
-            f"{ref}.native.yaml",
+            f"{ref}.linkml.yaml",
         )
         engines[ref] = engine
         if not skip_exec:

@@ -12,11 +12,48 @@ pub trait OntologyAdapter {
 
 pub struct AdapterRegistry;
 
+const REMOVED_NATIVE_YAML_ERROR: &str =
+    "the custom native YAML ontology format (`.native.yaml`, `.ontographia.yaml`, `.ont.yaml`, \
+     `native_yaml`) has been removed; migrate your ontology to LinkML (`.linkml.yaml`) or \
+     another open standard (SAMM, SHACL, Turtle/OWL, OBO, JSON-LD, SKOS)";
+
+fn is_removed_native_yaml_hint(path_hint: Option<&str>) -> bool {
+    path_hint.is_some_and(|hint| {
+        let lower = hint.trim().to_ascii_lowercase();
+        lower == "native_yaml"
+            || lower == "native-yaml"
+            || lower.ends_with(".native.yaml")
+            || lower.ends_with(".native.yml")
+            || lower.ends_with(".ontographia.yaml")
+            || lower.ends_with(".ont.yaml")
+    })
+}
+
+fn looks_like_removed_native_yaml_content(source: &[u8]) -> bool {
+    let Ok(value) = serde_yaml::from_slice::<serde_yaml::Value>(source) else {
+        return false;
+    };
+    let Some(map) = value.as_mapping() else {
+        return false;
+    };
+    if map.contains_key("linkml_version") || map.contains_key("slots") {
+        return false;
+    }
+    let has_classes_seq = map.get("classes").is_some_and(|v| v.is_sequence());
+    let has_rels_seq = map.get("relationships").is_some_and(|v| v.is_sequence());
+    let has_props_seq = map.get("properties").is_some_and(|v| v.is_sequence());
+    has_classes_seq || has_rels_seq || has_props_seq
+}
+
 impl AdapterRegistry {
     pub fn load(source: &[u8], path_hint: Option<&str>) -> Result<CanonicalOntology> {
-        let ontology = if crate::native_yaml::NativeYamlAdapter::detect(source, path_hint) {
-            crate::native_yaml::NativeYamlAdapter::parse(source)?
-        } else if crate::linkml::LinkMlAdapter::detect(source, path_hint) {
+        if is_removed_native_yaml_hint(path_hint) {
+            return Err(OntographiaError::UnsupportedFormat(
+                REMOVED_NATIVE_YAML_ERROR.into(),
+            ));
+        }
+
+        let ontology = if crate::linkml::LinkMlAdapter::detect(source, path_hint) {
             crate::linkml::LinkMlAdapter::parse(source)?
         } else if crate::obo::OboAdapter::detect(source, path_hint) {
             crate::obo::OboAdapter::parse(source)?
@@ -34,6 +71,10 @@ impl AdapterRegistry {
             crate::shacl::ShaclAdapter::parse(source)?
         } else if crate::skos::SkosAdapter::detect(source, path_hint) {
             crate::skos::SkosAdapter::parse(source)?
+        } else if looks_like_removed_native_yaml_content(source) {
+            return Err(OntographiaError::UnsupportedFormat(
+                REMOVED_NATIVE_YAML_ERROR.into(),
+            ));
         } else {
             return Err(OntographiaError::UnsupportedFormat(
                 "could not detect ontology format".into(),
@@ -70,20 +111,10 @@ mod tests {
     }
 
     #[test]
-    fn loads_native_yaml_by_extension() {
-        let yaml = include_str!("../../../examples/manufacturing.native.yaml");
-        let ont = load_ontology(yaml.as_bytes(), Some("manufacturing.native.yaml")).unwrap();
+    fn loads_linkml_by_extension() {
+        let yaml = include_str!("../../../examples/manufacturing.linkml.yaml");
+        let ont = load_ontology(yaml.as_bytes(), Some("manufacturing.linkml.yaml")).unwrap();
         assert!(!ont.classes.is_empty());
-    }
-
-    #[test]
-    fn load_ontology_rejects_malformed_native_yaml() {
-        // The registry runs the COM structural check for every format, so the
-        // shared load entry point (CLI / FFI / Python) cannot return this
-        // ontology.
-        let yaml = "classes:\n  - name: A\n  - name: A\n";
-        let msg = err_msg(yaml.as_bytes(), "bad.native.yaml");
-        assert!(msg.contains("duplicate class name 'A'"), "{msg}");
     }
 
     /// Every committed example must load through the registry with the
@@ -92,32 +123,24 @@ mod tests {
     fn committed_examples_load_for_every_format() {
         for (path, bytes) in [
             (
-                "manufacturing.native.yaml",
-                include_str!("../../../examples/manufacturing.native.yaml"),
-            ),
-            (
-                "part_usage.native.yaml",
-                include_str!("../../../examples/part_usage.native.yaml"),
-            ),
-            (
-                "movies.native.yaml",
-                include_str!("../../../examples/movies.native.yaml"),
-            ),
-            (
-                "link_evidence.native.yaml",
-                include_str!("../../../examples/link_evidence.native.yaml"),
-            ),
-            (
-                "plm/plm.native.yaml",
-                include_str!("../../../examples/plm/plm.native.yaml"),
-            ),
-            (
                 "manufacturing.linkml.yaml",
                 include_str!("../../../examples/manufacturing.linkml.yaml"),
             ),
             (
+                "part_usage.linkml.yaml",
+                include_str!("../../../examples/part_usage.linkml.yaml"),
+            ),
+            (
+                "movies.linkml.yaml",
+                include_str!("../../../examples/movies.linkml.yaml"),
+            ),
+            (
                 "link_evidence.linkml.yaml",
                 include_str!("../../../examples/link_evidence.linkml.yaml"),
+            ),
+            (
+                "plm/plm.linkml.yaml",
+                include_str!("../../../examples/plm/plm.linkml.yaml"),
             ),
             (
                 "manufacturing.owl.ttl",

@@ -1,4 +1,4 @@
-"""Convert Neo4j Text2Cypher schema strings to Ontographia native YAML.
+"""Convert Neo4j Text2Cypher schema strings to LinkML YAML.
 
 Supports the common \"Node properties:\" / \"The relationships:\" text format
 used for neo4jlabs demo databases in neo4j/text2cypher-2025v1.
@@ -56,11 +56,11 @@ def _map_dtype(raw: str) -> str:
 
 
 def _sanitize_ident(name: str) -> str:
-    """Keep Cypher-ish identifiers usable in native YAML."""
+    """Keep Cypher-ish identifiers usable in LinkML YAML."""
     name = name.strip().strip("`")
     if not name:
         return name
-    # Native YAML / COM treat names as opaque strings; strip whitespace only.
+    # LinkML / COM treat names as opaque strings; strip whitespace only.
     return re.sub(r"\s+", "_", name)
 
 
@@ -119,7 +119,7 @@ def convert_node_properties_schema(schema: str) -> ConvertResult:
     if not rels:
         warnings.append("no relationship patterns found; ontology has classes/properties only")
 
-    yaml_text = _emit_native_yaml(list(classes.keys()), rels, props)
+    yaml_text = _emit_linkml(list(classes.keys()), rels, props)
     return ConvertResult(
         yaml_text=yaml_text,
         format="node_properties",
@@ -193,7 +193,7 @@ def convert_json_introspect_schema(schema: str) -> ConvertResult:
     if not classes:
         raise ValueError("json introspect schema produced no classes")
 
-    yaml_text = _emit_native_yaml(list(classes.keys()), rels, props)
+    yaml_text = _emit_linkml(list(classes.keys()), rels, props)
     return ConvertResult(
         yaml_text=yaml_text,
         format="json_introspect",
@@ -204,7 +204,7 @@ def convert_json_introspect_schema(schema: str) -> ConvertResult:
     )
 
 
-def convert_schema_to_native_yaml(schema: str) -> ConvertResult:
+def convert_schema_to_linkml(schema: str) -> ConvertResult:
     fmt = detect_schema_format(schema)
     if fmt == "node_properties":
         return convert_node_properties_schema(schema)
@@ -213,50 +213,61 @@ def convert_schema_to_native_yaml(schema: str) -> ConvertResult:
     raise ValueError(f"unsupported schema format: {fmt}")
 
 
-def _emit_native_yaml(
+def _emit_linkml(
     class_names: list[str],
     rels: list[tuple[str, str, str]],
     props: list[tuple[str, str, str]],
 ) -> str:
+    sorted_classes = sorted(set(class_names))
+    class_slots: dict[str, list[str]] = {c: [] for c in sorted_classes}
+    slot_ranges: dict[str, str] = {}
+
+    seen_p: set[tuple[str, str]] = set()
+    for name, owner, dtype in props:
+        key = (owner, name)
+        if key in seen_p:
+            continue
+        seen_p.add(key)
+        if owner in class_slots and name not in class_slots[owner]:
+            class_slots[owner].append(name)
+        slot_ranges.setdefault(name, dtype)
+
+    seen_r: set[str] = set()
+    for name, frm, to in rels:
+        if name in seen_r or name in slot_ranges:
+            continue
+        seen_r.add(name)
+        if frm in class_slots and name not in class_slots[frm]:
+            class_slots[frm].append(name)
+        slot_ranges[name] = to
+
     lines = [
         "# Generated from Text2Cypher schema (heuristic). Not a perfect round-trip.",
-        "namespaces:",
+        "id: https://example.org/ontographia/text2cypher",
+        "name: text2cypher",
+        "linkml_version: 1.7.0",
+        "prefixes:",
+        "  linkml: https://w3id.org/linkml/",
         "  ex: http://example.org/ontographia/text2cypher#",
+        "default_range: string",
         "",
         "classes:",
     ]
-    for c in sorted(set(class_names)):
-        lines.append(f"  - name: {c}")
+    for c in sorted_classes:
+        lines.append(f"  {c}:")
         lines.append("    description: Imported from Text2Cypher schema")
+        if class_slots[c]:
+            lines.append("    slots:")
+            for s in class_slots[c]:
+                lines.append(f"      - {s}")
     lines.append("")
-    if rels:
-        lines.append("relationships:")
-        seen: set[tuple[str, str, str]] = set()
-        for name, frm, to in rels:
-            key = (name, frm, to)
-            if key in seen:
-                continue
-            seen.add(key)
-            lines.append(f"  - name: {name}")
-            lines.append(f"    from_class: {frm}")
-            lines.append(f"    to_class: {to}")
-            lines.append("    direction: out")
+    if slot_ranges:
+        lines.append("slots:")
+        for sname, srange in slot_ranges.items():
+            lines.append(f"  {sname}:")
+            lines.append(f"    range: {srange}")
     else:
-        lines.append("relationships: []")
-    lines.append("")
-    if props:
-        lines.append("properties:")
-        seen_p: set[tuple[str, str]] = set()
-        for name, owner, dtype in props:
-            key = (owner, name)
-            if key in seen_p:
-                continue
-            seen_p.add(key)
-            lines.append(f"  - name: {name}")
-            lines.append(f"    owner_class: {owner}")
-            lines.append(f"    datatype: {dtype}")
-    else:
-        lines.append("properties: []")
+        lines.append("slots: {}")
     lines.append("")
     return "\n".join(lines)
 

@@ -5,7 +5,7 @@ Manufacturing demo intent:
   List supplier names for parts in product SKU SPX-100 (BOM + supply chain).
 
 Usage:
-  python examples/run_neo4j_demo.py --ontology examples/manufacturing.native.yaml
+  python examples/run_neo4j_demo.py --ontology examples/manufacturing.linkml.yaml
   python examples/run_neo4j_demo.py --ontology examples/manufacturing.owl.ttl --execute --password <pw>
 """
 
@@ -41,7 +41,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Ontographia manufacturing Neo4j demo")
     parser.add_argument(
         "--ontology",
-        default="examples/manufacturing.native.yaml",
+        default="examples/manufacturing.linkml.yaml",
         help="Ontology file (any supported format)",
     )
     parser.add_argument("--dialect", default="cypher25", choices=["cypher25", "cypher5", "gql"])

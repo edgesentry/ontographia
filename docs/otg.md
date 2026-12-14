@@ -81,15 +81,15 @@ These commands work on the Rust binary and on the Python entry point. `execute` 
 
 Public Neo4j Labs movies demo at `neo4j+s://demo.neo4jlabs.com` (read-only). The login is published by Neo4j (`movies` / `movies` on database `movies`). It is not an Ontographia secret; do not commit other passwords.
 
-Ontology (a small subset, not the full sample-graph pack in roadmap [#86](https://github.com/edgesentry/ontographia/issues/86)): [`examples/movies.native.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/movies.native.yaml). Intent: people who acted in *The Matrix*.
+Ontology (a small subset, not the full sample-graph pack in roadmap [#86](https://github.com/edgesentry/ontographia/issues/86)): [`examples/movies.linkml.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/movies.linkml.yaml). Intent: people who acted in *The Matrix*.
 
 ```bash
 otg build \
-  --ontology examples/movies.native.yaml \
+  --ontology examples/movies.linkml.yaml \
   --intent examples/movies_matrix.json
 
 otg execute \
-  --ontology examples/movies.native.yaml \
+  --ontology examples/movies.linkml.yaml \
   --intent examples/movies_matrix.json \
   --neo4j-uri neo4j+s://demo.neo4jlabs.com \
   --neo4j-user movies \
@@ -104,7 +104,7 @@ export NEO4J_URI=neo4j+s://demo.neo4jlabs.com
 export NEO4J_USERNAME=movies
 export NEO4J_PASSWORD=movies
 export NEO4J_DATABASE=movies
-otg execute --ontology examples/movies.native.yaml --intent examples/movies_matrix.json
+otg execute --ontology examples/movies.linkml.yaml --intent examples/movies_matrix.json
 ```
 
 `otg execute` prints the compiled Cypher (so you can see it came from the engine), the bound parameters, and a table. Against the demo database that Intent returns five actors, ordered by name:
