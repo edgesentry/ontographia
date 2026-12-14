@@ -17,6 +17,7 @@ serde_json = { workspace = true }
 [dev-dependencies]
 ontographia-adapters = { workspace = true }
 ontographia-schema = { workspace = true }
+serde_yaml = { workspace = true }
 
 [[bin]]
 name = "relate-eval-runner"
@@ -25,6 +26,10 @@ path = "src/bin/relate_eval_runner.rs"
 [[test]]
 name = "schema"
 path = "tests/schema.rs"
+
+[[test]]
+name = "miri_workflow_check"
+path = "tests/miri_workflow_check.rs"
 
 [[example]]
 name = "emit_constraints"

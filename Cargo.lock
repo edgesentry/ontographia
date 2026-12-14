@@ -1176,6 +1176,7 @@ dependencies = [
  "relate",
  "serde",
  "serde_json",
+ "yaml_serde",
 ]
 
 [[package]]
