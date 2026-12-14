@@ -25,7 +25,17 @@ pub(crate) fn render_ident(name: &str) -> String {
     if is_safe_unquoted_ident(name) {
         name.to_string()
     } else {
-        format!("`{}`", name.replace('`', "``"))
+        let mut out = String::with_capacity(name.len() * 2 + 2);
+        out.push('`');
+        for ch in name.chars() {
+            if ch == '`' {
+                out.push_str("``");
+            } else {
+                out.push(ch);
+            }
+        }
+        out.push('`');
+        out
     }
 }
 
@@ -160,31 +170,31 @@ fn render_rel(rel: &RelPattern) -> String {
     }
 }
 
-fn render_filters(filters: &[FilterNode]) -> String {
-    filters
-        .iter()
-        .map(|f| {
-            let op = match f.op {
-                crate::intent::FilterOp::Eq => "=",
-                crate::intent::FilterOp::Neq => "<>",
-                crate::intent::FilterOp::Lt => "<",
-                crate::intent::FilterOp::Lte => "<=",
-                crate::intent::FilterOp::Gt => ">",
-                crate::intent::FilterOp::Gte => ">=",
-                crate::intent::FilterOp::In => "IN",
-                crate::intent::FilterOp::Contains => "CONTAINS",
-            };
-            let left = format!("{}.{}", render_ident(&f.alias), render_ident(&f.property));
-            if matches!(f.op, crate::intent::FilterOp::In) {
-                format!("{} {} ${}", left, op, f.param_name)
-            } else if matches!(f.op, crate::intent::FilterOp::Contains) {
-                format!("{} CONTAINS ${}", left, f.param_name)
-            } else {
-                format!("{} {} ${}", left, op, f.param_name)
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" AND ")
+pub(crate) fn render_filters(filters: &[FilterNode]) -> String {
+    let mut out = String::with_capacity(filters.len() * 32);
+    for (i, f) in filters.iter().enumerate() {
+        if i > 0 {
+            out.push_str(" AND ");
+        }
+        let op = match f.op {
+            crate::intent::FilterOp::Eq => "=",
+            crate::intent::FilterOp::Neq => "<>",
+            crate::intent::FilterOp::Lt => "<",
+            crate::intent::FilterOp::Lte => "<=",
+            crate::intent::FilterOp::Gt => ">",
+            crate::intent::FilterOp::Gte => ">=",
+            crate::intent::FilterOp::In => "IN",
+            crate::intent::FilterOp::Contains => "CONTAINS",
+        };
+        out.push_str(&render_ident(&f.alias));
+        out.push('.');
+        out.push_str(&render_ident(&f.property));
+        out.push(' ');
+        out.push_str(op);
+        out.push_str(" $");
+        out.push_str(&f.param_name);
+    }
+    out
 }
 
 fn render_returns(returns: &[ReturnNode]) -> String {
@@ -514,5 +524,233 @@ mod tests {
         assert_eq!(render_ident("p"), "p");
         assert_eq!(render_ident("a b"), "`a b`");
         assert_eq!(render_ident("x`y"), "`x``y`");
+    }
+
+    #[test]
+    fn render_ident_matches_old_replace_formula() {
+        let old_render_ident = |name: &str| {
+            if is_safe_unquoted_ident(name) {
+                name.to_string()
+            } else {
+                format!("`{}`", name.replace('`', "``"))
+            }
+        };
+
+        let inputs = [
+            "",
+            "0",
+            "9abc",
+            "`",
+            "``",
+            "a`b",
+            "`lead",
+            "trail`",
+            "日本語",
+            "café`latte",
+            "🚀",
+            "🤖`v2",
+            "safe_ident_1",
+            "_leading_underscore",
+        ];
+        for input in inputs {
+            assert_eq!(
+                render_ident(input),
+                old_render_ident(input),
+                "mismatch for input {input:?}"
+            );
+        }
+        assert_eq!(render_ident(""), "``");
+        assert_eq!(render_ident("9abc"), "`9abc`");
+        assert_eq!(render_ident("a`b"), "`a``b`");
+        assert_eq!(render_ident("日本語"), "`日本語`");
+        assert_eq!(render_ident("🚀"), "`🚀`");
+    }
+
+    #[test]
+    fn render_filters_joins_all_ops_and_quotes_unsafe_idents() {
+        let cases = [
+            (FilterOp::Eq, "="),
+            (FilterOp::Neq, "<>"),
+            (FilterOp::Lt, "<"),
+            (FilterOp::Lte, "<="),
+            (FilterOp::Gt, ">"),
+            (FilterOp::Gte, ">="),
+            (FilterOp::In, "IN"),
+            (FilterOp::Contains, "CONTAINS"),
+        ];
+        let filters: Vec<FilterNode> = cases
+            .iter()
+            .enumerate()
+            .map(|(i, (op, _))| FilterNode {
+                alias: if i == 0 {
+                    "bad`alias ".into()
+                } else {
+                    "p".into()
+                },
+                property: if i == 1 {
+                    "bad`prop}".into()
+                } else {
+                    "k".into()
+                },
+                op: *op,
+                param_name: format!("param_{i}"),
+            })
+            .collect();
+
+        let expected = filters
+            .iter()
+            .zip(cases.iter())
+            .map(|(f, (_, op))| {
+                format!(
+                    "{}.{} {} ${}",
+                    render_ident(&f.alias),
+                    render_ident(&f.property),
+                    op,
+                    f.param_name
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" AND ");
+
+        let actual = render_filters(&filters);
+        assert_eq!(actual, expected);
+        assert!(actual.contains("`bad``alias `.k = $param_0 AND p.`bad``prop}` <> $param_1"));
+    }
+}
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    /// Verify `render_ident` invariants on a string of length 0..=2:
+    /// - no panic
+    /// - `is_safe_unquoted_ident` agrees with `validate::is_safe_cypher_ident`
+    /// - safe identifiers remain unquoted and unchanged
+    /// - unsafe identifiers are always backtick-quoted, every internal backtick
+    ///   is doubled, and unescaping recovers the exact original input
+    ///
+    /// Called by `verify_render_ident_quoting_and_escaping` exhaustively over
+    /// all ASCII strings of length 0..=2 (covering empty strings, leading
+    /// digits, spaces, punctuation, and 1..=2 backticks).
+    fn check_render_ident(s: &str) {
+        let safe = crate::validate::is_safe_cypher_ident(s);
+        assert!(is_safe_unquoted_ident(s) == safe);
+
+        let rendered = render_ident(s);
+        let out = rendered.as_bytes();
+        let orig = s.as_bytes();
+
+        if safe {
+            assert!(out.len() == orig.len());
+            if !out.is_empty() {
+                let i: usize = kani::any();
+                kani::assume(i < out.len());
+                assert!(out[i] == orig[i]);
+            }
+        } else {
+            assert!(out.len() >= 2);
+            assert!(out[0] == b'`');
+            assert!(out[out.len() - 1] == b'`');
+
+            let inner = &out[1..out.len() - 1];
+            match orig.len() {
+                0 => {
+                    assert!(inner.is_empty());
+                }
+                1 => {
+                    if orig[0] == b'`' {
+                        assert!(inner.len() == 2 && inner[0] == b'`' && inner[1] == b'`');
+                    } else {
+                        assert!(inner.len() == 1 && inner[0] == orig[0]);
+                    }
+                }
+                2 => {
+                    let b0 = orig[0];
+                    let b1 = orig[1];
+                    match (b0 == b'`', b1 == b'`') {
+                        (false, false) => {
+                            assert!(inner.len() == 2 && inner[0] == b0 && inner[1] == b1);
+                        }
+                        (true, false) => {
+                            assert!(
+                                inner.len() == 3
+                                    && inner[0] == b'`'
+                                    && inner[1] == b'`'
+                                    && inner[2] == b1
+                            );
+                        }
+                        (false, true) => {
+                            assert!(
+                                inner.len() == 3
+                                    && inner[0] == b0
+                                    && inner[1] == b'`'
+                                    && inner[2] == b'`'
+                            );
+                        }
+                        (true, true) => {
+                            assert!(
+                                inner.len() == 4
+                                    && inner[0] == b'`'
+                                    && inner[1] == b'`'
+                                    && inner[2] == b'`'
+                                    && inner[3] == b'`'
+                            );
+                        }
+                    }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn verify_render_ident_quoting_and_escaping() {
+        let buf: [u8; 2] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= 2);
+        kani::assume(buf[0].is_ascii() && buf[1].is_ascii());
+        let Ok(s) = std::str::from_utf8(&buf[..len]) else {
+            unreachable!();
+        };
+        check_render_ident(s);
+    }
+
+    /// Exhaustively verify `render_filters` across all `FilterOp` variants:
+    /// no panic, and the emitted clause has the exact shape
+    /// `<alias>.<prop> <op> $<param_name>` using the supplied parameter name.
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn verify_render_filters_binds_param_only() {
+        let (op, expected_op) = match kani::any::<u8>() % 8 {
+            0 => (crate::intent::FilterOp::Eq, "="),
+            1 => (crate::intent::FilterOp::Neq, "<>"),
+            2 => (crate::intent::FilterOp::Lt, "<"),
+            3 => (crate::intent::FilterOp::Lte, "<="),
+            4 => (crate::intent::FilterOp::Gt, ">"),
+            5 => (crate::intent::FilterOp::Gte, ">="),
+            6 => (crate::intent::FilterOp::In, "IN"),
+            _ => (crate::intent::FilterOp::Contains, "CONTAINS"),
+        };
+
+        let filter = FilterNode {
+            alias: String::from("p"),
+            property: String::from("k"),
+            op,
+            param_name: String::from("param_0"),
+        };
+
+        let rendered = render_filters(&[filter]);
+        let mut expected = String::with_capacity(32);
+        expected.push_str("p.k ");
+        expected.push_str(expected_op);
+        expected.push_str(" $param_0");
+
+        let r = rendered.as_bytes();
+        let e = expected.as_bytes();
+        assert!(r.len() == e.len());
+        let idx: usize = kani::any();
+        kani::assume(idx < r.len());
+        assert!(r[idx] == e[idx]);
     }
 }
