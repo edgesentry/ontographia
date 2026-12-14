@@ -395,6 +395,43 @@ def test_dw4_shared_metrics_unsupported_empty_and_runtime_errors() -> None:
     assert agg["soft_f1_mean"] == 1.0
 
 
+def test_error_classification_ignores_message_substrings_and_invented_procedures() -> None:
+    """Syntax errors echoing keywords and invented procedures must not be hidden as unsupported."""
+    bundle = ch.load_lerobot_mujoco_bundle()
+    vocab = ch.extract_ontology_vocab(bundle.ontology)
+    gold_rows = EXPECTED_LEROBOT_GOLD_ROWS[bundle.questions[0].id]
+
+    syntax_queries = [
+        "MATCH (d:Dataset) WHERE d.id = 'unsupported' RETURN d.id d.x",
+        "MATCH (d:Dataset RETURN d.id // not supported",
+        "MATCH (d:Dataset) RETURN d.id AS unsupported FOO",
+    ]
+    for query in syntax_queries:
+        scored = ch.score_cypher_output(bundle, vocab, gold_rows, query)
+        assert scored["outcome"] == "cypher_syntax_error", f"query={query!r}, got={scored}"
+        assert scored["unsupported_by_engine"] is False
+
+    invented_proc = ch.score_cypher_output(bundle, vocab, gold_rows, "CALL totally.made.up()")
+    assert invented_proc["outcome"] == "runtime_error"
+    assert invented_proc["unsupported_by_engine"] is False
+
+    apoc_proc = ch.score_cypher_output(bundle, vocab, gold_rows, "CALL apoc.meta.schema()")
+    assert apoc_proc["outcome"] == "unsupported_by_engine"
+    assert apoc_proc["unsupported_by_engine"] is True
+
+    # Syntax errors and invented procedures stay in exec_denominator; only apoc.* is excluded.
+    agg = ch.aggregate_rows(
+        [
+            ch.score_cypher_output(bundle, vocab, gold_rows, syntax_queries[0]),
+            invented_proc,
+            apoc_proc,
+        ]
+    )
+    assert agg["n"] == 3
+    assert agg["unsupported_by_engine_count"] == 1
+    assert agg["exec_denominator"] == 2
+
+
 def test_dw5_snapshot_sha256_detects_tampering(tmp_path: Path) -> None:
     manifest = verify_priora_snapshot(ch.PRIORA_SNAPSHOT_DIR)
     assert manifest["snapshot_id"] == "so101-20261213-49125718560-1"

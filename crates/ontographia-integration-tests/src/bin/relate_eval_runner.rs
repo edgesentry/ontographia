@@ -293,34 +293,38 @@ fn load_json_graph(path: &Path) -> Result<Connection, String> {
     Ok(conn)
 }
 
+const UNIMPLEMENTED_PROCEDURE_NAMESPACES: &[&str] = &["apoc.", "gds."];
+
+fn is_unimplemented_procedure_namespace(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    UNIMPLEMENTED_PROCEDURE_NAMESPACES
+        .iter()
+        .any(|prefix| lower.starts_with(prefix))
+}
+
 fn classify_error(err: &Error) -> (&'static str, &'static str, &'static str) {
     let info = error_info(err);
     let (error_class, _tck_class) = binding_error_metadata(err);
-    let msg_lower = err.to_string().to_ascii_lowercase();
+
+    // Check syntax errors first using structured fields only (never message text).
+    if matches!(err, Error::Syntax(_)) || info.neo4j_code == "Neo.ClientError.Statement.SyntaxError"
+    {
+        return ("cypher_syntax_error", info.neo4j_code, error_class);
+    }
 
     if info.neo4j_code == "Neo.ClientError.Statement.AccessMode"
-        || msg_lower.contains("read-only")
-        || msg_lower.contains("write in read")
+        || error_class == "AccessMode"
+        || error_class == "WriteOnReadOnlyAccessDatabase"
     {
         return ("write_blocked", info.neo4j_code, error_class);
     }
 
-    let is_unsupported = matches!(err, Error::ProcedureNotFound { .. })
-        || info.neo4j_code.contains("Unsupported")
-        || error_class.starts_with("Unsupported")
-        || msg_lower.contains("not supported")
-        || msg_lower.contains("not yet supported")
-        || msg_lower.contains("not implemented")
-        || msg_lower.contains("unsupported")
-        || msg_lower.contains("preview feature");
-
+    let is_unsupported = match err {
+        Error::ProcedureNotFound { name } => is_unimplemented_procedure_namespace(name),
+        _ => info.neo4j_code.contains("Unsupported") || error_class.starts_with("Unsupported"),
+    };
     if is_unsupported {
         return ("unsupported_by_engine", info.neo4j_code, error_class);
-    }
-
-    if matches!(err, Error::Syntax(_)) || info.neo4j_code == "Neo.ClientError.Statement.SyntaxError"
-    {
-        return ("cypher_syntax_error", info.neo4j_code, error_class);
     }
 
     ("runtime_error", info.neo4j_code, error_class)
@@ -499,6 +503,39 @@ mod tests {
         let runtime_res = execute_readonly(&mut conn, "RETURN 1 / 0 AS v", &serde_json::Value::Null);
         assert_eq!(runtime_res["ok"], false);
         assert_eq!(runtime_res["error_kind"], "runtime_error");
+    }
+
+    #[test]
+    fn classify_error_uses_structured_fields_not_message_text() {
+        let db = Database::open(":memory:").expect("open db");
+        let mut conn = db.connect().expect("connect");
+
+        let cases = [
+            (
+                "MATCH (d:Dataset) WHERE d.id = 'unsupported' RETURN d.id d.x",
+                "cypher_syntax_error",
+            ),
+            (
+                "MATCH (d:Dataset RETURN d.id // not supported",
+                "cypher_syntax_error",
+            ),
+            (
+                "MATCH (d:Dataset) RETURN d.id AS unsupported FOO",
+                "cypher_syntax_error",
+            ),
+            ("CALL totally.made.up()", "runtime_error"),
+            ("CALL apoc.meta.schema()", "unsupported_by_engine"),
+        ];
+
+        for (query, expected_kind) in cases {
+            let res = execute_readonly(&mut conn, query, &serde_json::Value::Null);
+            assert_eq!(res["ok"], false, "expected error for query: {query}");
+            assert_eq!(
+                res["error_kind"], expected_kind,
+                "wrong error_kind for query `{query}` (error: {})",
+                res["error"]
+            );
+        }
     }
 
     #[test]
