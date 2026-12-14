@@ -1,6 +1,6 @@
 # Thin PLM COM + desk-fan EOL fixture (demo subset)
 
-[`plm.native.yaml`](plm.native.yaml) is a small Ontographia native ontology for the `edgesentry/ontographia-plm-demo` project (Addresses #153 and #154). The fixture, fixed Intents, and chips in this directory use **fiction only**.
+[`plm.linkml.yaml`](plm.linkml.yaml) is a small LinkML ontology for the `edgesentry/ontographia-plm-demo` project (Addresses #153 and #154). The fixture, fixed Intents, and chips in this directory use **fiction only**.
 
 > **Subset disclaimer:** this is a **subset inspired by** the sources below. It is **not** a normative Catena-X, ISA-95, or IOF profile. It exists for demos and Intent enum binding only.
 
@@ -12,7 +12,7 @@ Issue #154 is titled “PFAS/EOL fixtures”, but the scenario was locked on 202
 
 | File | Purpose |
 |------|---------|
-| [`plm.native.yaml`](plm.native.yaml) | Thin PLM COM (unchanged from #156) |
+| [`plm.linkml.yaml`](plm.linkml.yaml) | Thin PLM COM (unchanged from #156) |
 | [`fixtures/deskfan_eol.graph.json`](fixtures/deskfan_eol.graph.json) | 18-node embedded graph, lane-tagged `ebom` / `bop` / `sbom` |
 | [`intents/`](intents/) | Five fixed Intents, one per chip question |
 | [`chips.json`](chips.json) | Five UI chips (Japanese + English labels), 1:1 with the Intent files |
@@ -48,15 +48,15 @@ The filters are already bound to fixture values (`DEMO-BRKT-01`, `OP-BRKT-MOUNT`
 
 ## Intent compatibility note
 
-The literal BOP shape is `Part --IN CONSUMES--> Operation --OUT PERFORMED_AT--> WorkCenter`. The current core validator rejects that first hop with `relationship 'CONSUMES' does not originate from class 'Part'` because it checks `from_class` without considering `direction: "in"` (`crates/ontographia-core/src/validate.rs`). Core crates and `plm.native.yaml` are out of scope for #154, so `02_affected_bop.json` starts at `Operation` and filters the known operation name `OP-BRKT-MOUNT`; the fixture still contains the `OP-BRKT-MOUNT -CONSUMES-> DEMO-BRKT-01` edge, so the Part → Operation → WorkCenter path remains traceable in the data. A direction-aware validation change is a separate core follow-up; this directory does not work around it by weakening the COM.
+The literal BOP shape is `Part --IN CONSUMES--> Operation --OUT PERFORMED_AT--> WorkCenter`. The current core validator rejects that first hop with `relationship 'CONSUMES' does not originate from class 'Part'` because it checks `from_class` without considering `direction: "in"` (`crates/ontographia-core/src/validate.rs`). Core crates and `plm.linkml.yaml` are out of scope for #154, so `02_affected_bop.json` starts at `Operation` and filters the known operation name `OP-BRKT-MOUNT`; the fixture still contains the `OP-BRKT-MOUNT -CONSUMES-> DEMO-BRKT-01` edge, so the Part → Operation → WorkCenter path remains traceable in the data. A direction-aware validation change is a separate core follow-up; this directory does not work around it by weakening the COM.
 
 ## Verify
 
 ```bash
-otg schema examples/plm/plm.native.yaml
+otg schema examples/plm/plm.linkml.yaml
 
 for f in examples/plm/intents/*.json; do
-  otg build --ontology examples/plm/plm.native.yaml --intent "$f"
+  otg build --ontology examples/plm/plm.linkml.yaml --intent "$f"
 done
 
 jq '.nodes | length' examples/plm/fixtures/deskfan_eol.graph.json
@@ -69,12 +69,12 @@ jq '[.edges[].type] | unique' examples/plm/fixtures/deskfan_eol.graph.json
 
 ## How `ontographia-plm-demo` consumes this
 
-Point the demo at `examples/plm/plm.native.yaml` in this repository and load it with the `otg` CLI or the Rust `Engine` (via `ontographia_adapters::load_ontology_from_path`). Load `examples/plm/chips.json` for the five fixed questions, render `label_en` or `label_ja` according to the UI locale, read each `intent_path`, and pass that Intent to `otg build` or the `Engine`. The fixture JSON is app-side seed data; it can be loaded into Neo4j or rendered as an in-memory graph, and its `lane` properties are the UI grouping hints. Class and relationship names in the COM are the values bound into Intent enums.
+Point the demo at `examples/plm/plm.linkml.yaml` in this repository and load it with the `otg` CLI or the Rust `Engine` (via `ontographia_adapters::load_ontology_from_path`). Load `examples/plm/chips.json` for the five fixed questions, render `label_en` or `label_ja` according to the UI locale, read each `intent_path`, and pass that Intent to `otg build` or the `Engine`. The fixture JSON is app-side seed data; it can be loaded into Neo4j or rendered as an in-memory graph, and its `lane` properties are the UI grouping hints. Class and relationship names in the COM are the values bound into Intent enums.
 
 ```bash
-cargo run -p ontographia-cli --bin otg -- schema examples/plm/plm.native.yaml
+cargo run -p ontographia-cli --bin otg -- schema examples/plm/plm.linkml.yaml
 cargo run -p ontographia-cli --bin otg -- build \
-  --ontology examples/plm/plm.native.yaml \
+  --ontology examples/plm/plm.linkml.yaml \
   --intent examples/plm/intents/01_affected_products.json
 ```
 

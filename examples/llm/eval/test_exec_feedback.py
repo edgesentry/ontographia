@@ -50,7 +50,7 @@ def test_assess_empty_and_error() -> None:
 def test_refine_on_empty_then_success() -> None:
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     schema = engine.intent_json_schema()
     ontology = engine.ontology_json()
     case = next(c for c in build_gold_cases() if c.id == "line_plant_00")
@@ -129,7 +129,7 @@ def test_refine_on_empty_then_success() -> None:
 def test_refine_disabled_when_max_zero() -> None:
     import ontographia
 
-    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.native.yaml"))
+    engine = ontographia.Engine.load(str(EXAMPLES / "manufacturing.linkml.yaml"))
     schema = engine.intent_json_schema()
     ontology = engine.ontology_json()
     case = next(c for c in build_gold_cases() if c.id == "line_plant_00")

@@ -85,7 +85,6 @@ mod tests {
     #[test]
     fn schema_command_accepts_every_committed_example_format() {
         for name in [
-            "manufacturing.native.yaml",
             "manufacturing.linkml.yaml",
             "manufacturing.owl.ttl",
             "manufacturing.jsonld",
@@ -113,15 +112,11 @@ mod tests {
     }
 
     /// `otg schema --json-out` includes parsed relationship properties for
-    /// LinkML ontologies identically to native YAML (issue #218).
+    /// LinkML ontologies (issue #218).
     #[test]
     fn schema_command_emits_linkml_relationship_properties() {
         let linkml_json = std::env::temp_dir().join(format!(
             "ontographia-schema-{}-link-evidence-linkml.json",
-            std::process::id()
-        ));
-        let native_json = std::env::temp_dir().join(format!(
-            "ontographia-schema-{}-link-evidence-native.json",
             std::process::id()
         ));
         let cypher_out = std::env::temp_dir().join(format!(
@@ -136,20 +131,10 @@ mod tests {
             snapshot: None,
         })
         .unwrap();
-        super::run(SchemaArgs {
-            ontology: example_path("link_evidence.native.yaml"),
-            out: Some(cypher_out.clone()),
-            json_out: Some(native_json.clone()),
-            snapshot: None,
-        })
-        .unwrap();
 
         let linkml_val: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(&linkml_json).unwrap()).unwrap();
-        let native_val: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(&native_json).unwrap()).unwrap();
 
-        assert_eq!(linkml_val, native_val);
         assert_eq!(
             linkml_val["relationship_types"]["uses"]["properties"]["asserting_source"],
             serde_json::json!("iri")
@@ -164,7 +149,6 @@ mod tests {
         );
 
         let _ = fs::remove_file(&linkml_json);
-        let _ = fs::remove_file(&native_json);
         let _ = fs::remove_file(&cypher_out);
     }
 }

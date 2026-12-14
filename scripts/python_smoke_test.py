@@ -18,7 +18,7 @@ def main() -> int:
         )
         return 1
 
-    engine = ontographia.Engine.load("examples/manufacturing.native.yaml")
+    engine = ontographia.Engine.load("examples/manufacturing.linkml.yaml")
     with open("examples/sample_intent.json") as f:
         intent = json.load(f)
     result = engine.build(intent)
@@ -51,7 +51,7 @@ def main() -> int:
         return 1
 
     # Correlated NOT EXISTS sub-pattern: emitted and parameter-bound.
-    not_exists_engine = ontographia.Engine.load("examples/part_usage.native.yaml")
+    not_exists_engine = ontographia.Engine.load("examples/part_usage.linkml.yaml")
     with open("examples/part_usage_not_exists.json") as f:
         not_exists_intent = json.load(f)
     not_exists_result = not_exists_engine.build(not_exists_intent)
@@ -72,7 +72,7 @@ def main() -> int:
         return 1
 
     # Issue #190: relationship properties on a traversed relationship.
-    link_engine = ontographia.Engine.load("examples/link_evidence.native.yaml")
+    link_engine = ontographia.Engine.load("examples/link_evidence.linkml.yaml")
     with open("examples/link_evidence_intent.json") as f:
         link_intent = json.load(f)
     link_result = link_engine.build(link_intent)

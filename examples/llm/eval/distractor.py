@@ -1,4 +1,4 @@
-"""Generate manufacturing ontologies bloated with distractor properties/classes."""
+"""Generate manufacturing LinkML ontologies bloated with distractor properties/classes."""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[3]
-BASE_ONTOLOGY = ROOT / "examples" / "manufacturing.native.yaml"
+BASE_ONTOLOGY = ROOT / "examples" / "manufacturing.linkml.yaml"
 
 # Near-duplicates that look like real manufacturing fields (same owner_class).
 NEAR_DUPLICATES: list[tuple[str, str, str]] = [
@@ -71,20 +73,20 @@ PROFILES: dict[str, SizeProfile] = {
 }
 
 
-def _property_block(name: str, owner: str, datatype: str = "string") -> str:
-    return (
-        f"  - name: {name}\n"
-        f"    owner_class: {owner}\n"
-        f"    datatype: {datatype}\n"
-    )
-
-
-def _class_block(name: str) -> str:
-    return f"  - name: {name}\n    description: Distractor class for Track A stress test\n"
-
-
 def base_property_count(yaml_text: str) -> int:
-    return yaml_text.count("\n    owner_class:")
+    data = yaml.safe_load(yaml_text) or {}
+    classes = data.get("classes") or {}
+    slots = data.get("slots") or {}
+    count = 0
+    for cdef in classes.values():
+        if not isinstance(cdef, dict):
+            continue
+        for sname in cdef.get("slots") or []:
+            sdef = slots.get(sname) or {}
+            rng = sdef.get("range")
+            if rng and rng not in classes:
+                count += 1
+    return count
 
 
 def near_duplicate_map() -> dict[tuple[str, str], str]:
@@ -101,7 +103,7 @@ def generate_distractor_ontology(
     base_path: Path | None = None,
     seed: str = "track-a-v1",
 ) -> tuple[bytes, dict[str, int | str]]:
-    """Return native YAML bytes and stats for the requested size profile."""
+    """Return LinkML YAML bytes and stats for the requested size profile."""
     if profile not in PROFILES:
         raise ValueError(f"unknown profile {profile!r}; choose from {sorted(PROFILES)}")
 
@@ -118,7 +120,14 @@ def generate_distractor_ontology(
             "near_duplicates": 0,
         }
 
-    extra_props: list[str] = []
+    data = yaml.safe_load(base)
+    classes = data.setdefault("classes", {})
+    slots = data.setdefault("slots", {})
+
+    for cname in DISTRACTOR_CLASSES:
+        classes.setdefault(cname, {"description": "Distractor class for Track A stress test"})
+
+    extra_props: list[tuple[str, str]] = []
     seen: set[tuple[str, str]] = set()
 
     for owner, name, _gold in NEAR_DUPLICATES:
@@ -126,7 +135,7 @@ def generate_distractor_ontology(
         if key in seen:
             continue
         seen.add(key)
-        extra_props.append(_property_block(name, owner))
+        extra_props.append(key)
 
     owners = ["Product", "Part", "Supplier", "Plant", "Line", "Lot", "DefectType"]
     need = max(0, target - prop_count_base - len(extra_props))
@@ -134,21 +143,16 @@ def generate_distractor_ontology(
         owner = owners[i % len(owners)]
         digest = hashlib.sha256(f"{seed}:{profile}:{i}".encode()).hexdigest()[:6]
         name = f"CustomField_{i:04d}_{digest}"
-        extra_props.append(_property_block(name, owner))
+        extra_props.append((owner, name))
 
-    if "\nrelationships:\n" not in base:
-        raise ValueError("base ontology missing relationships: section")
-    head, tail = base.split("\nrelationships:\n", 1)
-    class_blocks = "".join(_class_block(c) for c in DISTRACTOR_CLASSES)
-    yaml_out = (
-        head.rstrip()
-        + "\n"
-        + class_blocks
-        + "\nrelationships:\n"
-        + tail.rstrip()
-        + "\n"
-        + "".join(extra_props)
-    )
+    for owner, name in extra_props:
+        owner_def = classes.setdefault(owner, {})
+        owner_slots = owner_def.setdefault("slots", [])
+        if name not in owner_slots:
+            owner_slots.append(name)
+        slots.setdefault(name, {"range": "string"})
+
+    yaml_out = yaml.safe_dump(data, sort_keys=False)
 
     return yaml_out.encode("utf-8"), {
         "profile_name": profile,
@@ -162,7 +166,7 @@ def generate_distractor_ontology(
 def write_ontology(profile: str, out_dir: Path, **kwargs: object) -> Path:
     data, _stats = generate_distractor_ontology(profile, **kwargs)  # type: ignore[arg-type]
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"manufacturing_track_a_{profile}.native.yaml"
+    path = out_dir / f"manufacturing_track_a_{profile}.linkml.yaml"
     path.write_bytes(data)
     return path
 

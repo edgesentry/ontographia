@@ -25,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
         dest="ontologies",
         metavar="PATH",
         help=(
-            "Ontology file path (native YAML, TTL, JSON-LD, LinkML, OBO, …). "
+            "Ontology file path (LinkML, TTL/OWL, SHACL, SAMM, JSON-LD, OBO, SKOS). "
             "Required unless ONTOGRAPHIA_ONTOLOGY is set. "
             "Repeatable, but only a single path is supported in this release."
         ),

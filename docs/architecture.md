@@ -97,7 +97,7 @@ These guarantees assume the following components are correct:
 
 ### Adapter registry
 
-`AdapterRegistry::load()` probes adapters in a fixed order (native YAML → LinkML → OBO → JSON-LD → SAMM → Turtle/OWL → SHACL → SKOS) using `detect()` heuristics on bytes and optional path hints. The SAMM probe is content based (the SAMM meta-model namespace), so a SAMM Aspect Model `.ttl` never falls through to the Turtle/OWL mapping.
+`AdapterRegistry::load()` probes adapters in a fixed order (LinkML → OBO → JSON-LD → SAMM → Turtle/OWL → SHACL → SKOS) using `detect()` heuristics on bytes and optional path hints. The SAMM probe is content based (the SAMM meta-model namespace), so a SAMM Aspect Model `.ttl` never falls through to the Turtle/OWL mapping.
 
 Each adapter implements:
 
@@ -123,7 +123,7 @@ COM is the shared intermediate representation for all formats. JSON Schema: [`sc
 | COM section | Purpose |
 |-------------|---------|
 | `classes` | Node labels, optional IRI, `super_classes` for inheritance |
-| `relationships` | Edge types with optional `from_class` / `to_class` domain/range and per-relationship `properties` (native YAML `relationships[].properties`) |
+| `relationships` | Edge types with optional `from_class` / `to_class` domain/range and per-relationship `properties` (LinkML `annotations.relationship_properties`) |
 | `properties` | Datatype properties per owner class |
 | `constraints` | SHACL-style hints (min/max count, pattern, …) |
 | `namespaces` | Prefix → IRI map from source ontology |
@@ -277,13 +277,13 @@ COM → GraphSchema::from_com()
 CLI example:
 
 ```bash
-otg schema examples/manufacturing.native.yaml
-otg schema examples/manufacturing.native.yaml --snapshot examples/neo4j/catalog.snapshot.json
+otg schema examples/manufacturing.linkml.yaml
+otg schema examples/manufacturing.linkml.yaml --snapshot examples/neo4j/catalog.snapshot.json
 ```
 
 **Out of scope (v1):** Neo4j live introspection, data seed generation, automatic migration execution. Seed data remains in [`examples/neo4j/seed.cypher`](https://github.com/edgesentry/ontographia/blob/main/examples/neo4j/seed.cypher); generated constraints are tested for semantic equivalence.
 
-Mark business-key properties with `unique: true` in native ontology YAML (see [`examples/manufacturing.native.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.native.yaml)).
+Mark business-key properties with `identifier: true` (or `key: true`) in LinkML YAML (see [`examples/manufacturing.linkml.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.linkml.yaml)).
 
 **Roles and guarantees (ontology ↔ Neo4j ↔ executable queries):** [ontology-graph-alignment.md](ontology-graph-alignment.md)
 
@@ -319,4 +319,4 @@ The core must stay **LLM-agnostic and driver-agnostic**: same `Engine::build` fo
 - Neo4j walkthrough: [end-to-end-neo4j.md](end-to-end-neo4j.md)
 - Ontology ↔ graph alignment: [ontology-graph-alignment.md](ontology-graph-alignment.md)
 - Agent routing: [AGENTS.md](https://github.com/edgesentry/ontographia/blob/main/AGENTS.md)
-- COM / native ontology JSON Schemas: [repository-layout.md](repository-layout.md#schemas)
+- COM JSON Schema: [repository-layout.md](repository-layout.md#schemas)

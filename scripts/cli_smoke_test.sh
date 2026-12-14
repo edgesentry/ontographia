@@ -16,14 +16,14 @@ smoke_build_and_schema() {
   local bin="$1"
   local out schema_out
   out="$("$bin" build \
-    --ontology examples/manufacturing.native.yaml \
+    --ontology examples/manufacturing.linkml.yaml \
     --intent examples/sample_intent.json \
     --json)"
   echo "$out" | grep -q '"query"'
   echo "$out" | grep -q 'CYPHER 25'
 
   schema_out="$(mktemp)"
-  "$bin" schema examples/manufacturing.native.yaml --out "$schema_out" >/dev/null
+  "$bin" schema examples/manufacturing.linkml.yaml --out "$schema_out" >/dev/null
   grep -q 'CONSTRAINT' "$schema_out"
   rm -f "$schema_out"
 }
@@ -76,7 +76,7 @@ smoke_execute() {
     env -u NEO4J_URI -u NEO4J_USERNAME -u NEO4J_USER -u NEO4J_PASSWORD \
       -u NEO4J_DATABASE -u ONTOGRAPHIA_ONTOLOGY \
       "$bin" execute \
-        --ontology examples/manufacturing.native.yaml \
+        --ontology examples/manufacturing.linkml.yaml \
         --intent examples/sample_intent.json \
         2>&1 >/dev/null
   )"
@@ -105,7 +105,7 @@ EOF
   set +e
   err="$(
     "$bin" execute \
-      --ontology examples/manufacturing.native.yaml \
+      --ontology examples/manufacturing.linkml.yaml \
       --intent "$wide" \
       --neo4j-uri bolt://127.0.0.1:1 \
       --neo4j-user neo4j \

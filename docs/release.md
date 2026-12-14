@@ -101,7 +101,7 @@ const intent = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const r = buildCypherFromFiles(process.argv[1], intent);
 if (!r.query) process.exit(1);
 console.log(r.query.split("\n")[0]);
-' "$REPO/examples/manufacturing.native.yaml" "$REPO/examples/sample_intent.json"
+' "$REPO/examples/manufacturing.linkml.yaml" "$REPO/examples/sample_intent.json"
 ```
 
 Node.js 22+. Intel macOS, musl/Alpine, and Windows arm64 have no prebuilt library.
@@ -111,7 +111,7 @@ Node.js 22+. Intel macOS, musl/Alpine, and Windows arm64 have no prebuilt librar
 ```bash
 REPO="${HOME}/agent-work/ontographia"   # this checkout
 uvx --from "ontographia[cli]" otg build \
-  --ontology "$REPO/examples/manufacturing.native.yaml" \
+  --ontology "$REPO/examples/manufacturing.linkml.yaml" \
   --intent "$REPO/examples/sample_intent.json"
 ```
 
@@ -120,7 +120,7 @@ uvx --from "ontographia[cli]" otg build \
 ```bash
 REPO="${HOME}/agent-work/ontographia"   # this checkout
 uvx --from "ontographia[cli]" otg execute \
-  --ontology "$REPO/examples/movies.native.yaml" \
+  --ontology "$REPO/examples/movies.linkml.yaml" \
   --intent "$REPO/examples/movies_matrix.json" \
   --neo4j-uri neo4j+s://demo.neo4jlabs.com \
   --neo4j-user movies \
@@ -378,8 +378,8 @@ The published tap installs `otg` from the **v0.1.8** archives (macOS arm64, Linu
 ```bash
 brew tap edgesentry/tap
 brew install ontographia
-otg build --ontology manufacturing.native.yaml --intent intent.json --json
-otg schema manufacturing.native.yaml --out constraints.cypher --json-out schema.json
+otg build --ontology manufacturing.linkml.yaml --intent intent.json --json
+otg schema manufacturing.linkml.yaml --out constraints.cypher --json-out schema.json
 ```
 
 crates.io `ontographia-cli` 0.1.8 installs the same binary name:

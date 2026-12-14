@@ -23,7 +23,7 @@ The tarball contains the `.wasm` module, the ES module binding (`index.js`), Typ
 ```js
 import { loadOntographia } from "@edgesentry/ontographia-wasm";
 
-const ontology = new Uint8Array(await (await fetch("/ontologies/plm.native.yaml")).arrayBuffer());
+const ontology = new Uint8Array(await (await fetch("/ontologies/plm.linkml.yaml")).arrayBuffer());
 const intent = {
   start: { class: "Part", alias: "bracket" },
   traverse: [
@@ -37,7 +37,7 @@ const intent = {
 const engine = await loadOntographia(); // ./ontographia_wasm.wasm next to index.js
 const { query, params } = engine.buildCypher(ontology, intent, {
   dialect: "cypher25",
-  ontologyPathHint: "plm.native.yaml",
+  ontologyPathHint: "plm.linkml.yaml",
 });
 ```
 

@@ -31,6 +31,9 @@ classes:
       - name
       - tier
       - country
+    slot_usage:
+      name:
+        identifier: true
   Plant:
     description: ISA-95 Site
     slots:
@@ -59,9 +62,11 @@ slots:
   sku:
     range: string
     required: true
+    identifier: true
   part_number:
     range: string
     required: true
+    identifier: true
   name:
     range: string
   lead_time_days:
@@ -75,12 +80,14 @@ slots:
   lot_id:
     range: string
     required: true
+    identifier: true
   quantity:
     range: integer
   status:
     range: string
   code:
     range: string
+    required: true
   description:
     range: string
   has_part:

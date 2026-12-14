@@ -11,7 +11,7 @@ export type Dialect = "cypher25" | "cypher5" | "gql" | (string & {});
 export interface BuildOptions {
   /** `cypher25` (default), `cypher5`, or `gql`. */
   dialect?: Dialect;
-  /** Adapter detection hint, for example `plm.native.yaml`. */
+  /** Adapter detection hint, for example `plm.linkml.yaml`. */
   ontologyPathHint?: string | null;
 }
 

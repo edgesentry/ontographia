@@ -294,7 +294,7 @@ def main() -> int:
         return 2
     import ontographia
 
-    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.native.yaml")
+    engine = ontographia.Engine.from_bytes(yaml_bytes, "manufacturing.linkml.yaml")
     ontology = engine.ontology_json()
 
     cases = select_cases(split, args.partition)

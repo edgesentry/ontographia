@@ -13,7 +13,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..", "..");
-const ontologyPath = join(repoRoot, "examples", "manufacturing.native.yaml");
+const ontologyPath = join(repoRoot, "examples", "manufacturing.linkml.yaml");
 
 function sampleIntent() {
   return JSON.parse(

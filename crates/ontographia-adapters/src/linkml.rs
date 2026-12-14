@@ -38,11 +38,15 @@ struct LinkMlClass {
     description: Option<String>,
 }
 
-/// Only `annotations.relationship_properties` is read from `slot_usage` so
-/// existing LinkML schemas without relationship properties retain their exact
+/// Only `annotations.relationship_properties`, `identifier`, and `key` are read
+/// from `slot_usage` so existing LinkML schemas without them retain their exact
 /// base-branch `range`, `slot_uri`, and `required` semantics.
 #[derive(Debug, Default, Deserialize)]
 struct LinkMlSlotUsage {
+    #[serde(default)]
+    identifier: Option<bool>,
+    #[serde(default)]
+    key: Option<bool>,
     #[serde(default)]
     annotations: LinkMlAnnotations,
 }
@@ -93,6 +97,10 @@ struct LinkMlSlot {
     range: Option<String>,
     #[serde(default)]
     required: Option<bool>,
+    #[serde(default)]
+    identifier: Option<bool>,
+    #[serde(default)]
+    key: Option<bool>,
     #[serde(default)]
     multivalued: Option<bool>,
     #[serde(default)]
@@ -824,13 +832,25 @@ impl OntologyAdapter for LinkMlAdapter {
                                 properties: rel_props,
                             });
                         } else {
+                            let usage = class
+                                .slot_usage
+                                .as_ref()
+                                .and_then(|m| m.get(slot_name))
+                                .and_then(|u| u.as_ref());
+                            let effective_identifier = usage
+                                .and_then(|u| u.identifier)
+                                .or(slot.identifier)
+                                .unwrap_or(false);
+                            let effective_key =
+                                usage.and_then(|u| u.key).or(slot.key).unwrap_or(false);
+                            let unique = effective_identifier || effective_key;
                             properties.push(PropertyDef {
                                 name: slot_name.clone(),
                                 iri: slot.slot_uri.clone(),
                                 owner_class: name.clone(),
                                 datatype: linkml_range_to_datatype(range),
                                 required: slot.required.unwrap_or(false),
-                                unique: false,
+                                unique,
                             });
                         }
                     }
@@ -1782,6 +1802,141 @@ slots:
         assert!(
             msg.contains("slot 'id' declares relationship_properties, but its range 'string' is not a declared class"),
             "{msg}"
+        );
+    }
+
+    #[test]
+    fn key_true_sets_property_unique() {
+        let yaml = "\
+id: https://example.org/ontographia/key-true
+name: key-true
+linkml_version: 1.7.0
+classes:
+  Part:
+    slots:
+      - part_number
+      - serial
+    slot_usage:
+      serial:
+        key: true
+  Note:
+    slots:
+      - serial
+slots:
+  part_number:
+    range: string
+    key: true
+  serial:
+    range: string
+";
+        let ont = load_linkml(yaml).unwrap();
+        let part_num = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Part" && p.name == "part_number")
+            .unwrap();
+        let part_serial = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Part" && p.name == "serial")
+            .unwrap();
+        let note_serial = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Note" && p.name == "serial")
+            .unwrap();
+
+        assert!(part_num.unique, "slot-level key: true must set unique");
+        assert!(part_serial.unique, "slot_usage key: true must set unique");
+        assert!(
+            !note_serial.unique,
+            "class without key: true must remain non-unique"
+        );
+    }
+
+    #[test]
+    fn slot_usage_identifier_false_overrides_slot_identifier_true() {
+        let yaml = "\
+id: https://example.org/ontographia/slot-usage-override-false
+name: slot-usage-override-false
+linkml_version: 1.7.0
+classes:
+  Product:
+    slots:
+      - code
+  DraftProduct:
+    slots:
+      - code
+    slot_usage:
+      code:
+        identifier: false
+slots:
+  code:
+    range: string
+    identifier: true
+";
+        let ont = load_linkml(yaml).unwrap();
+        let prod_code = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Product" && p.name == "code")
+            .unwrap();
+        let draft_code = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "DraftProduct" && p.name == "code")
+            .unwrap();
+
+        assert!(prod_code.unique, "slot-level identifier: true must apply");
+        assert!(
+            !draft_code.unique,
+            "slot_usage identifier: false must override slot-level identifier: true"
+        );
+    }
+
+    #[test]
+    fn identifier_false_with_key_true_sets_property_unique() {
+        let yaml = "\
+id: https://example.org/ontographia/identifier-false-key-true
+name: identifier-false-key-true
+linkml_version: 1.7.0
+classes:
+  Part:
+    slots:
+      - sku
+      - code
+    slot_usage:
+      code:
+        identifier: false
+        key: true
+slots:
+  sku:
+    range: string
+    identifier: false
+    key: true
+  code:
+    range: string
+    identifier: true
+";
+        let ont = load_linkml(yaml).unwrap();
+        let sku = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Part" && p.name == "sku")
+            .unwrap();
+        let code = ont
+            .properties
+            .iter()
+            .find(|p| p.owner_class == "Part" && p.name == "code")
+            .unwrap();
+
+        assert!(
+            sku.unique,
+            "slot-level identifier: false with key: true must set unique"
+        );
+        assert!(
+            code.unique,
+            "slot_usage identifier: false with key: true must set unique"
         );
     }
 }

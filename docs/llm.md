@@ -47,7 +47,7 @@ supports it, with fallback to JSON mode / parse.
 import ontographia
 from ontographia.llm import OpenAICompatibleBackend, IntentExtractorClient, extract_validated_intent
 
-engine = ontographia.Engine.load("examples/manufacturing.native.yaml")
+engine = ontographia.Engine.load("examples/manufacturing.linkml.yaml")
 backend = OpenAICompatibleBackend(api_key="sk-...", model="gpt-4o-mini")
 extractor = IntentExtractorClient(backend)
 

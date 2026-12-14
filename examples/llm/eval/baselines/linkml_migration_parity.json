@@ -1,0 +1,1189 @@
+{
+  "eval_cases": [
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_00",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-100"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_01",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-200"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_02",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-300"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_03",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-400"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_04",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-500"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_05",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-600"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_06",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-700"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_07",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-800"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_08",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-900"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'SupplierName' on class 'Supplier'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "bom_suppliers_09",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "SPX-1000"
+        },
+        "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_00",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-1"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_01",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-2"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_02",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-3"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_03",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-4"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_04",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-5"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_05",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-6"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_06",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-7"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_07",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-8"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_08",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-9"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'PlantName' on class 'Plant'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "line_plant_09",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "Line-10"
+        },
+        "query": "CYPHER 25\nMATCH (line:Line)-[:located_at]->(plant:Plant)\nFILTER line.name = $param_0\nRETURN plant.name AS plant_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_00",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "quarantine"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_01",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "released"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_02",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "hold"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_03",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "scrap"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_04",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "in_process"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_05",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "approved"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_06",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "rejected"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_07",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "rework"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_08",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "shipped"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'DefectCode' on class 'DefectType'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_defect_09",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "open"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:has_defect]->(defect:DefectType)\nFILTER lot.status = $param_0\nRETURN defect.code AS defect_code\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_00",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0001"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_01",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0002"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_02",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0003"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_03",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0004"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_04",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0005"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_05",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0006"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_06",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0007"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_07",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0008"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_08",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0009"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    },
+    {
+      "corrupt_rejected": {
+        "error": "error: validation error: unknown property 'LineName' on class 'Line'",
+        "ok": false
+      },
+      "domain": "manufacturing",
+      "id": "lot_line_09",
+      "valid": {
+        "ok": true,
+        "params": {
+          "param_0": "LOT-0010"
+        },
+        "query": "CYPHER 25\nMATCH (lot:Lot)-[:produced_on]->(line:Line)\nFILTER lot.lot_id = $param_0\nRETURN line.name AS line_name\nLIMIT 20"
+      }
+    }
+  ],
+  "intent_cases": [
+    {
+      "domain": "manufacturing",
+      "id": "manufacturing_sample",
+      "intent_file": "examples/sample_intent.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "SPX-100"
+          },
+          "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "SPX-100"
+          },
+          "query": "CYPHER 5\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nWHERE product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "SPX-100"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "manufacturing",
+      "id": "manufacturing_e2e_v016",
+      "intent_file": "examples/e2e/v0.1.6-gemini/intent.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "SPX-100"
+          },
+          "query": "CYPHER 25\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "SPX-100"
+          },
+          "query": "CYPHER 5\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nWHERE product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "SPX-100"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (product:Product)-[:has_part]->(part:Part)-[:supplied_by]->(supplier:Supplier)\nFILTER product.sku = $param_0\nRETURN supplier.name AS supplier_name\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "movies",
+      "id": "movies_matrix",
+      "intent_file": "examples/movies_matrix.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "The Matrix"
+          },
+          "query": "CYPHER 25\nMATCH (person:Person)-[:ACTED_IN]->(movie:Movie)\nFILTER movie.title = $param_0\nRETURN person.name AS actor\nORDER BY actor ASC\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "The Matrix"
+          },
+          "query": "CYPHER 5\nMATCH (person:Person)-[:ACTED_IN]->(movie:Movie)\nWHERE movie.title = $param_0\nRETURN person.name AS actor\nORDER BY actor ASC\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "The Matrix"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (person:Person)-[:ACTED_IN]->(movie:Movie)\nFILTER movie.title = $param_0\nRETURN person.name AS actor\nORDER BY actor ASC\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "part_usage",
+      "id": "part_usage_not_exists",
+      "intent_file": "examples/part_usage_not_exists.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "fasteners-and-hardware",
+            "param_1": "exact"
+          },
+          "query": "CYPHER 25\nMATCH (part:Part)\nFILTER part.category_slug = $param_0 AND NOT EXISTS { MATCH (u:Usage)-[:USES_ITEM]->(part) FILTER u.match_method = $param_1 }\nRETURN part.name AS part\nLIMIT 200"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "fasteners-and-hardware",
+            "param_1": "exact"
+          },
+          "query": "CYPHER 5\nMATCH (part:Part)\nWHERE part.category_slug = $param_0 AND NOT EXISTS { MATCH (u:Usage)-[:USES_ITEM]->(part) WHERE u.match_method = $param_1 }\nRETURN part.name AS part\nLIMIT 200"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "fasteners-and-hardware",
+            "param_1": "exact"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (part:Part)\nFILTER part.category_slug = $param_0 AND NOT EXISTS { MATCH (u:Usage)-[:USES_ITEM]->(part) FILTER u.match_method = $param_1 }\nRETURN part.name AS part\nLIMIT 200"
+        }
+      }
+    },
+    {
+      "domain": "link_evidence",
+      "id": "link_evidence_intent",
+      "intent_file": "examples/link_evidence_intent.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "so101"
+          },
+          "query": "CYPHER 25\nMATCH (d:Dataset)-[link:uses]->(robot:Robot)\nFILTER robot.id = $param_0\nRETURN d.id AS dataset, link.asserting_source AS source\nORDER BY link.asserting_source ASC"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "so101"
+          },
+          "query": "CYPHER 5\nMATCH (d:Dataset)-[link:uses]->(robot:Robot)\nWHERE robot.id = $param_0\nRETURN d.id AS dataset, link.asserting_source AS source\nORDER BY link.asserting_source ASC"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "so101"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (d:Dataset)-[link:uses]->(robot:Robot)\nFILTER robot.id = $param_0\nRETURN d.id AS dataset, link.asserting_source AS source\nORDER BY link.asserting_source ASC"
+        }
+      }
+    },
+    {
+      "domain": "plm",
+      "id": "plm_01_affected_products",
+      "intent_file": "examples/plm/intents/01_affected_products.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "CYPHER 25\nMATCH (bracket:Part)<-[:CONTAINS]-(assembly:Assembly)\nFILTER bracket.part_number = $param_0\nRETURN assembly.part_number AS part_number, assembly.name AS name\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "CYPHER 5\nMATCH (bracket:Part)<-[:CONTAINS]-(assembly:Assembly)\nWHERE bracket.part_number = $param_0\nRETURN assembly.part_number AS part_number, assembly.name AS name\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (bracket:Part)<-[:CONTAINS]-(assembly:Assembly)\nFILTER bracket.part_number = $param_0\nRETURN assembly.part_number AS part_number, assembly.name AS name\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "plm",
+      "id": "plm_02_affected_bop",
+      "intent_file": "examples/plm/intents/02_affected_bop.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "OP-BRKT-MOUNT"
+          },
+          "query": "CYPHER 25\nMATCH (operation:Operation)-[:PERFORMED_AT]->(work_center:WorkCenter)\nFILTER operation.name = $param_0\nRETURN operation.name AS operation_name, work_center.name AS work_center_name\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "OP-BRKT-MOUNT"
+          },
+          "query": "CYPHER 5\nMATCH (operation:Operation)-[:PERFORMED_AT]->(work_center:WorkCenter)\nWHERE operation.name = $param_0\nRETURN operation.name AS operation_name, work_center.name AS work_center_name\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "OP-BRKT-MOUNT"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (operation:Operation)-[:PERFORMED_AT]->(work_center:WorkCenter)\nFILTER operation.name = $param_0\nRETURN operation.name AS operation_name, work_center.name AS work_center_name\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "plm",
+      "id": "plm_03_affected_customers",
+      "intent_file": "examples/plm/intents/03_affected_customers.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "CYPHER 25\nMATCH (bracket:Part)<-[:CONTAINS]-(assembly:Assembly)-[:ORDERED_BY]->(customer:Customer)\nFILTER bracket.part_number = $param_0\nRETURN assembly.part_number AS part_number, customer.name AS customer_name\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "CYPHER 5\nMATCH (bracket:Part)<-[:CONTAINS]-(assembly:Assembly)-[:ORDERED_BY]->(customer:Customer)\nWHERE bracket.part_number = $param_0\nRETURN assembly.part_number AS part_number, customer.name AS customer_name\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (bracket:Part)<-[:CONTAINS]-(assembly:Assembly)-[:ORDERED_BY]->(customer:Customer)\nFILTER bracket.part_number = $param_0\nRETURN assembly.part_number AS part_number, customer.name AS customer_name\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "plm",
+      "id": "plm_04_alternatives",
+      "intent_file": "examples/plm/intents/04_alternatives.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "CYPHER 25\nMATCH (bracket:Part)-[:ALTERNATE_OF]->(alternate:Part)\nFILTER bracket.part_number = $param_0\nRETURN alternate.part_number AS alternate_part_number, alternate.name AS alternate_name\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "CYPHER 5\nMATCH (bracket:Part)-[:ALTERNATE_OF]->(alternate:Part)\nWHERE bracket.part_number = $param_0\nRETURN alternate.part_number AS alternate_part_number, alternate.name AS alternate_name\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-BRKT-01"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (bracket:Part)-[:ALTERNATE_OF]->(alternate:Part)\nFILTER bracket.part_number = $param_0\nRETURN alternate.part_number AS alternate_part_number, alternate.name AS alternate_name\nLIMIT 20"
+        }
+      }
+    },
+    {
+      "domain": "plm",
+      "id": "plm_05_residual_risk",
+      "intent_file": "examples/plm/intents/05_residual_risk.json",
+      "outputs": {
+        "cypher25": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-ECO-FAN-01",
+            "param_1": "open"
+          },
+          "query": "CYPHER 25\nMATCH (eco:ECO)-[:AFFECTS]->(item:Item)\nFILTER eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item AS affected_item\nLIMIT 20"
+        },
+        "cypher5": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-ECO-FAN-01",
+            "param_1": "open"
+          },
+          "query": "CYPHER 5\nMATCH (eco:ECO)-[:AFFECTS]->(item:Item)\nWHERE eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item AS affected_item\nLIMIT 20"
+        },
+        "gql": {
+          "ok": true,
+          "params": {
+            "param_0": "DEMO-ECO-FAN-01",
+            "param_1": "open"
+          },
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (eco:ECO)-[:AFFECTS]->(item:Item)\nFILTER eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item AS affected_item\nLIMIT 20"
+        }
+      }
+    }
+  ],
+  "schemas": {
+    "link_evidence": {
+      "constraints": "",
+      "schema": {
+        "labels": {
+          "Dataset": {
+            "properties": {
+              "id": "string",
+              "label": "string"
+            },
+            "unique_properties": []
+          },
+          "Robot": {
+            "properties": {
+              "id": "string",
+              "label": "string"
+            },
+            "unique_properties": []
+          }
+        },
+        "relationship_types": {
+          "uses": {
+            "from_class": "Dataset",
+            "properties": {
+              "asserting_source": "iri",
+              "retrieved_at": "datetime"
+            },
+            "required_properties": [
+              "asserting_source"
+            ],
+            "to_class": "Robot"
+          }
+        }
+      }
+    },
+    "manufacturing": {
+      "constraints": "CYPHER 25\nCREATE CONSTRAINT product_sku IF NOT EXISTS\nFOR (n:Product) REQUIRE n.sku IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT part_part_number IF NOT EXISTS\nFOR (n:Part) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT supplier_name IF NOT EXISTS\nFOR (n:Supplier) REQUIRE n.name IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT lot_lot_id IF NOT EXISTS\nFOR (n:Lot) REQUIRE n.lot_id IS UNIQUE;",
+      "schema": {
+        "labels": {
+          "DefectType": {
+            "properties": {
+              "code": "string",
+              "description": "string"
+            },
+            "unique_properties": []
+          },
+          "Line": {
+            "properties": {
+              "name": "string"
+            },
+            "unique_properties": []
+          },
+          "Lot": {
+            "properties": {
+              "lot_id": "string",
+              "quantity": "integer",
+              "status": "string"
+            },
+            "unique_properties": [
+              "lot_id"
+            ]
+          },
+          "Part": {
+            "properties": {
+              "lead_time_days": "integer",
+              "name": "string",
+              "part_number": "string"
+            },
+            "unique_properties": [
+              "part_number"
+            ]
+          },
+          "Plant": {
+            "properties": {
+              "name": "string",
+              "region": "string"
+            },
+            "unique_properties": []
+          },
+          "Product": {
+            "properties": {
+              "name": "string",
+              "sku": "string"
+            },
+            "unique_properties": [
+              "sku"
+            ]
+          },
+          "Supplier": {
+            "properties": {
+              "country": "string",
+              "name": "string",
+              "tier": "integer"
+            },
+            "unique_properties": [
+              "name"
+            ]
+          }
+        },
+        "relationship_types": {
+          "contains_part": {
+            "from_class": "Lot",
+            "to_class": "Part"
+          },
+          "has_defect": {
+            "from_class": "Lot",
+            "to_class": "DefectType"
+          },
+          "has_part": {
+            "from_class": "Product",
+            "to_class": "Part"
+          },
+          "has_sub_part": {
+            "from_class": "Part",
+            "to_class": "Part"
+          },
+          "located_at": {
+            "from_class": "Line",
+            "to_class": "Plant"
+          },
+          "produced_on": {
+            "from_class": "Lot",
+            "to_class": "Line"
+          },
+          "supplied_by": {
+            "from_class": "Part",
+            "to_class": "Supplier"
+          }
+        }
+      }
+    },
+    "movies": {
+      "constraints": "",
+      "schema": {
+        "labels": {
+          "Movie": {
+            "properties": {
+              "released": "integer",
+              "tagline": "string",
+              "title": "string"
+            },
+            "unique_properties": []
+          },
+          "Person": {
+            "properties": {
+              "born": "integer",
+              "name": "string"
+            },
+            "unique_properties": []
+          }
+        },
+        "relationship_types": {
+          "ACTED_IN": {
+            "from_class": "Person",
+            "to_class": "Movie"
+          },
+          "DIRECTED": {
+            "from_class": "Person",
+            "to_class": "Movie"
+          }
+        }
+      }
+    },
+    "part_usage": {
+      "constraints": "",
+      "schema": {
+        "labels": {
+          "Part": {
+            "properties": {
+              "category_slug": "string",
+              "name": "string"
+            },
+            "unique_properties": []
+          },
+          "Usage": {
+            "properties": {
+              "match_method": "string"
+            },
+            "unique_properties": []
+          }
+        },
+        "relationship_types": {
+          "USES_ITEM": {
+            "from_class": "Usage",
+            "to_class": "Part"
+          }
+        }
+      }
+    },
+    "plm": {
+      "constraints": "CYPHER 25\nCREATE CONSTRAINT part_part_number IF NOT EXISTS\nFOR (n:Part) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT assembly_part_number IF NOT EXISTS\nFOR (n:Assembly) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT revision_revision_id IF NOT EXISTS\nFOR (n:Revision) REQUIRE n.revision_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT e_c_o_eco_id IF NOT EXISTS\nFOR (n:ECO) REQUIRE n.eco_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT substance_cas_number IF NOT EXISTS\nFOR (n:Substance) REQUIRE n.cas_number IS UNIQUE;",
+      "schema": {
+        "labels": {
+          "Assembly": {
+            "properties": {
+              "name": "string",
+              "part_number": "string"
+            },
+            "unique_properties": [
+              "part_number"
+            ]
+          },
+          "Customer": {
+            "properties": {
+              "name": "string"
+            },
+            "unique_properties": []
+          },
+          "ECO": {
+            "properties": {
+              "eco_id": "string",
+              "status": "string"
+            },
+            "unique_properties": [
+              "eco_id"
+            ]
+          },
+          "Item": {
+            "properties": {},
+            "unique_properties": []
+          },
+          "Operation": {
+            "properties": {
+              "name": "string"
+            },
+            "unique_properties": []
+          },
+          "Part": {
+            "properties": {
+              "name": "string",
+              "part_number": "string"
+            },
+            "unique_properties": [
+              "part_number"
+            ]
+          },
+          "Revision": {
+            "properties": {
+              "revision_id": "string"
+            },
+            "unique_properties": [
+              "revision_id"
+            ]
+          },
+          "Substance": {
+            "properties": {
+              "cas_number": "string",
+              "name": "string"
+            },
+            "unique_properties": [
+              "cas_number"
+            ]
+          },
+          "WorkCenter": {
+            "properties": {
+              "name": "string"
+            },
+            "unique_properties": []
+          }
+        },
+        "relationship_types": {
+          "AFFECTS": {
+            "from_class": "ECO",
+            "to_class": "Item"
+          },
+          "ALTERNATE_OF": {
+            "from_class": "Item",
+            "to_class": "Item"
+          },
+          "CONSUMES": {
+            "from_class": "Operation",
+            "to_class": "Item"
+          },
+          "CONTAINS": {
+            "from_class": "Item",
+            "to_class": "Item"
+          },
+          "HAS_REVISION": {
+            "from_class": "Item",
+            "to_class": "Revision"
+          },
+          "ORDERED_BY": {
+            "from_class": "Assembly",
+            "to_class": "Customer"
+          },
+          "PERFORMED_AT": {
+            "from_class": "Operation",
+            "to_class": "WorkCenter"
+          },
+          "PRODUCES": {
+            "from_class": "Operation",
+            "to_class": "Item"
+          }
+        }
+      }
+    }
+  }
+}

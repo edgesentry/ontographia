@@ -43,7 +43,7 @@ from mcp.client.stdio import stdio_client
 from ontographia.llm.extractors import create_extractor
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_ONTOLOGY = ROOT / "examples" / "manufacturing.native.yaml"
+DEFAULT_ONTOLOGY = ROOT / "examples" / "manufacturing.linkml.yaml"
 
 
 def _now() -> str:

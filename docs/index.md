@@ -2,7 +2,7 @@
 
 **Any ontology in, Cypher 25 out — deterministically.**
 
-Ontographia normalizes domain knowledge from RDF/OWL, LinkML, native YAML, and other formats into a **Canonical Ontology Model (COM)**, validates **Intent JSON** against that model, and builds **parameter-bound Cypher 25** queries via a GQL-aware AST.
+Ontographia normalizes domain knowledge from RDF/OWL, LinkML, SAMM, SHACL, and other open ontology formats into a **Canonical Ontology Model (COM)**, validates **Intent JSON** against that model, and builds **parameter-bound Cypher 25** queries via a GQL-aware AST.
 
 ```
 Ontology → Adapter → COM → validate(Intent) → QueryAst → Emitter → CYPHER 25 + params
@@ -14,7 +14,7 @@ Intent JSON is produced outside the core (LLM or hand-authored), constrained by 
 
 - LLM-generated Cypher suffers from schema hallucination and syntax errors
 - Static query templates are expensive to maintain
-- Ontologies live in many formats (W3C, LinkML, custom YAML) but graph queries need a single safe pipeline
+- Ontologies live in many open formats (W3C RDF/OWL/SHACL, LinkML, SAMM, OBO, SKOS, JSON-LD) but graph queries need a single safe pipeline
 
 ## Golden rules
 
@@ -38,9 +38,9 @@ Intent JSON is produced outside the core (LLM or hand-authored), constrained by 
 Release process, including what to run on GitHub Actions and on a Mac before the next Release: [Pre-release checks](release.md#pre-release-checks).
 
 ```bash
-otg build --ontology examples/manufacturing.native.yaml \
+otg build --ontology examples/manufacturing.linkml.yaml \
   --intent examples/sample_intent.json --json
-otg schema examples/manufacturing.native.yaml --json-out schema.json
+otg schema examples/manufacturing.linkml.yaml --json-out schema.json
 ```
 
 **Quickstart:** language guides ([Rust](rust.md) / [Python](python.md) / [Go](go.md) / [Browser WASM](wasm.md)) → [Neo4j walkthrough](end-to-end-neo4j.md).
@@ -49,11 +49,10 @@ otg schema examples/manufacturing.native.yaml --json-out schema.json
 
 | Format | Extensions |
 |--------|------------|
-| Native YAML | `.native.yaml`, `.ontographia.yaml` |
+| LinkML | `.linkml.yaml`, `.linkml.yml` |
 | Turtle / OWL | `.ttl`, `.turtle`, `.owl` |
 | SAMM Aspect Model | `.ttl` (detected by content, not by name; supported subset: `crates/ontographia-adapters/src/samm/mod.rs`) |
 | JSON-LD | `.jsonld` |
-| LinkML | `.linkml.yaml` |
 | SHACL | `.shacl.ttl` |
 | SKOS | `.skos.ttl` |
 | OBO | `.obo` |

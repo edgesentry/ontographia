@@ -42,7 +42,7 @@ npm test
 npm run demo
 ```
 
-`npm test` compiles TypeScript, typechecks an `Intent` fixture, and runs the Node test runner against `examples/manufacturing.native.yaml` and `examples/sample_intent.json`.
+`npm test` compiles TypeScript, typechecks an `Intent` fixture, and runs the Node test runner against `examples/manufacturing.linkml.yaml` and `examples/sample_intent.json`.
 
 The loader looks for the shared library in this order:
 
@@ -60,7 +60,7 @@ A custom build therefore replaces the prebuild. The prebuild replaces `target/` 
 import { Engine, buildCypherFromFiles } from "@edgesentry/ontographia";
 
 const result = buildCypherFromFiles(
-  "examples/manufacturing.native.yaml",
+  "examples/manufacturing.linkml.yaml",
   {
     start: { class: "Product", alias: "product" },
     return: [{ alias: "product" }],

@@ -37,7 +37,7 @@ use ontographia_core::engine::Engine;
 use ontographia_core::intent::Intent;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let ontology = load_ontology_from_path("examples/manufacturing.native.yaml")?;
+    let ontology = load_ontology_from_path("examples/manufacturing.linkml.yaml")?;
     let engine = Engine::new(ontology);
 
     // Optional: JSON Schema for LLM / tool constrained decoding
@@ -59,13 +59,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```bash
 # Build Cypher from ontology + Intent JSON file
 otg build \
-  --ontology examples/manufacturing.native.yaml \
+  --ontology examples/manufacturing.linkml.yaml \
   --intent examples/sample_intent.json \
   --json
 
 # Emit Neo4j schema artifacts (constraints, schema.json)
-otg schema examples/manufacturing.native.yaml --json-out schema.json
-otg schema examples/manufacturing.native.yaml \
+otg schema examples/manufacturing.linkml.yaml --json-out schema.json
+otg schema examples/manufacturing.linkml.yaml \
   --snapshot examples/neo4j/catalog.snapshot.json
 ```
 
@@ -73,7 +73,7 @@ The samples use `otg`, the binary name on the published tap and on crates.io (`o
 
 ```bash
 cargo run -p ontographia-cli --bin otg -- build \
-  --ontology examples/manufacturing.native.yaml \
+  --ontology examples/manufacturing.linkml.yaml \
   --intent examples/sample_intent.json \
   --json
 ```
@@ -92,7 +92,7 @@ From a git checkout:
 ```bash
 cargo test --workspace
 cargo build -p ontographia-cli --release
-cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufacturing.native.yaml
+cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufacturing.linkml.yaml
 bash scripts/cli_smoke_test.sh
 ```
 

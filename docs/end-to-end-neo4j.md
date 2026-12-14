@@ -62,10 +62,9 @@ graph LR
 
 | Format | File |
 |--------|------|
-| Native YAML (LinkML-style internal) | [`manufacturing.native.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.native.yaml) |
+| LinkML | [`manufacturing.linkml.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.linkml.yaml) |
 | Turtle / OWL (IOF-inspired) | [`manufacturing.owl.ttl`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.owl.ttl) |
 | JSON-LD | [`manufacturing.jsonld`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.jsonld) |
-| LinkML | [`manufacturing.linkml.yaml`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.linkml.yaml) |
 | OBO (taxonomy-style classes) | [`manufacturing.obo`](https://github.com/edgesentry/ontographia/blob/main/examples/manufacturing.obo) |
 
 ## Prerequisites
@@ -168,7 +167,7 @@ Install the CLI if needed: `brew install ontographia` or `cargo install ontograp
 
 ```bash
 otg build \
-  --ontology examples/manufacturing.native.yaml \
+  --ontology examples/manufacturing.linkml.yaml \
   --intent examples/sample_intent.json \
   --json
 ```
@@ -214,7 +213,7 @@ LIMIT 20
     From a git checkout with Rust installed:
 
     ```bash
-    cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufacturing.native.yaml
+    cargo run -p ontographia-adapters --example intent_to_cypher -- examples/manufacturing.linkml.yaml
     ```
 
     Any supported ontology format works:
@@ -307,10 +306,9 @@ Add a `has_sub_part` step between `has_part` and `supplied_by` to traverse `Prod
 The same supplier intent should produce equivalent Cypher 25 for every ontology syntax. With the released CLI:
 
 ```bash
-for f in examples/manufacturing.native.yaml \
+for f in examples/manufacturing.linkml.yaml \
          examples/manufacturing.owl.ttl \
-         examples/manufacturing.jsonld \
-         examples/manufacturing.linkml.yaml; do
+         examples/manufacturing.jsonld; do
   otg build --ontology "$f" --intent examples/sample_intent.json --json
 done
 ```
@@ -324,10 +322,9 @@ done
     ```
 
     ```bash
-    for f in examples/manufacturing.native.yaml \
+    for f in examples/manufacturing.linkml.yaml \
              examples/manufacturing.owl.ttl \
-             examples/manufacturing.jsonld \
-             examples/manufacturing.linkml.yaml; do
+             examples/manufacturing.jsonld; do
       cargo run -p ontographia-adapters --example intent_to_cypher -- "$f"
     done
     ```

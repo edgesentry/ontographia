@@ -133,7 +133,7 @@ import (
 )
 
 func main() {
-	ontology := filepath.Join("examples", "manufacturing.native.yaml")
+	ontology := filepath.Join("examples", "manufacturing.linkml.yaml")
 	intent := `{
 		"start": {"class": "Product", "alias": "product"},
 		"traverse": [

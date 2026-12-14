@@ -10,8 +10,8 @@ import { OntographiaWasmError, loadOntographia } from "./ontographia-wasm.js";
 
 /** Repo root, resolved from this module so any static-server root works. */
 const REPO_ROOT = new URL("../../../../", import.meta.url);
-const ONTOLOGY_PATH = "examples/plm/plm.native.yaml";
-const ONTOLOGY_HINT = "plm.native.yaml";
+const ONTOLOGY_PATH = "examples/plm/plm.linkml.yaml";
+const ONTOLOGY_HINT = "plm.linkml.yaml";
 const CHIPS_PATH = "examples/plm/chips.json";
 
 const STRINGS = {

@@ -176,11 +176,11 @@ pub unsafe extern "C" fn otg_build(
 mod tests {
     use super::*;
 
-    const ONTOLOGY: &[u8] = include_bytes!("../../../plm.native.yaml");
+    const ONTOLOGY: &[u8] = include_bytes!("../../../plm.linkml.yaml");
     const INTENT: &[u8] = include_bytes!("../../../intents/01_affected_products.json");
 
     fn build(intent: &[u8], dialect: Option<&str>) -> serde_json::Value {
-        let json = build_json(ONTOLOGY, intent, Some("plm.native.yaml"), dialect);
+        let json = build_json(ONTOLOGY, intent, Some("plm.linkml.yaml"), dialect);
         serde_json::from_str(&json).unwrap()
     }
 
@@ -195,13 +195,13 @@ mod tests {
 
     #[test]
     fn not_exists_intent_builds_correlated_cypher25() {
-        const PART_USAGE_ONTOLOGY: &[u8] = include_bytes!("../../../../part_usage.native.yaml");
+        const PART_USAGE_ONTOLOGY: &[u8] = include_bytes!("../../../../part_usage.linkml.yaml");
         const NOT_EXISTS_INTENT: &[u8] = include_bytes!("../../../../part_usage_not_exists.json");
 
         let json = build_json(
             PART_USAGE_ONTOLOGY,
             NOT_EXISTS_INTENT,
-            Some("part_usage.native.yaml"),
+            Some("part_usage.linkml.yaml"),
             Some("cypher25"),
         );
         let out: serde_json::Value = serde_json::from_str(&json).unwrap();
@@ -266,14 +266,14 @@ mod tests {
             unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), pointer, bytes.len()) };
             pointer
         }
-        let hint: &[u8] = b"plm.native.yaml";
+        let hint: &[u8] = b"plm.linkml.yaml";
         let dialect: &[u8] = b"cypher5";
         let inputs = [ONTOLOGY, INTENT, hint, dialect];
         let pointers: Vec<*mut u8> = inputs.iter().map(|bytes| copy_in(bytes)).collect();
         let expected: serde_json::Value = serde_json::from_str(&build_json(
             ONTOLOGY,
             INTENT,
-            Some("plm.native.yaml"),
+            Some("plm.linkml.yaml"),
             Some("cypher5"),
         ))
         .unwrap();

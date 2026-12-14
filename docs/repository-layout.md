@@ -12,7 +12,7 @@ Directory index for the monorepo. Tutorials and usage guides live in this docs s
 | [`tests/python/mcp/`](https://github.com/edgesentry/ontographia/tree/main/tests/python/mcp) | CI unit tests for `ontographia[mcp]` (in-process tools, mocked Neo4j) |
 | [`tests/python/cli/`](https://github.com/edgesentry/ontographia/tree/main/tests/python/cli) | CI unit tests for the `otg` CLI |
 | [`examples/`](https://github.com/edgesentry/ontographia/tree/main/examples) | Sample ontologies, Neo4j seed, demo scripts |
-| [`schemas/`](https://github.com/edgesentry/ontographia/tree/main/schemas) | COM and native ontology JSON Schemas |
+| [`schemas/`](https://github.com/edgesentry/ontographia/tree/main/schemas) | COM JSON Schema |
 | [`scripts/`](https://github.com/edgesentry/ontographia/tree/main/scripts) | Neo4j setup, CI tests, LiteLLM helpers, release scripts |
 | [`skills/`](https://github.com/edgesentry/ontographia/tree/main/skills) | Agent Skill templates (Intent extraction) |
 
@@ -30,7 +30,7 @@ Directory index for the monorepo. Tutorials and usage guides live in this docs s
 
 | Path | Purpose |
 |------|---------|
-| `manufacturing.*` | Same domain in native YAML, TTL, JSON-LD, LinkML, OBO |
+| `manufacturing.*` | Same domain in LinkML, TTL, JSON-LD, OBO |
 | `neo4j/seed.cypher` | Cypher 25 seed graph |
 | `neo4j/schema.json`, `constraints.cypher` | Expected graph catalog and UNIQUE constraints |
 | `run_neo4j_demo.py` | Intent → Cypher → optional Neo4j execute |
@@ -44,6 +44,5 @@ Details: [Neo4j walkthrough](end-to-end-neo4j.md), [Ontology & graph alignment](
 | File | Describes |
 |------|-----------|
 | `com.schema.json` | Canonical Ontology Model (COM) |
-| `native_ontology.schema.json` | Native YAML ontology (`.native.yaml`) |
 
 Intent JSON Schema is generated at runtime via `Engine.intent_json_schema()` (not a static file).

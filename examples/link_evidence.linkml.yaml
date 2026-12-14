@@ -2,8 +2,8 @@ id: https://example.org/ontographia/link-evidence
 name: link-evidence
 linkml_version: 1.7.0
 description: >-
-  Dataset/robot link-evidence fixture in LinkML — mirrors
-  link_evidence.native.yaml with relationship properties on `uses` (issue #218).
+  Dataset/robot link-evidence fixture in LinkML with relationship properties
+  on `uses` (issue #218).
 
 prefixes:
   linkml: https://w3id.org/linkml/

@@ -99,7 +99,7 @@ mod tests {
     use super::*;
 
     fn build(intent: &str, dialect: Option<&str>) -> serde_json::Value {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/manufacturing.native.yaml");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/manufacturing.linkml.yaml");
         let ontology = std::fs::read(path).unwrap();
         let hint = CString::new(path).unwrap();
         let intent = CString::new(intent).unwrap();

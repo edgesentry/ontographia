@@ -1,0 +1,44 @@
+id: https://demo.neo4jlabs.com/movies
+name: movies
+linkml_version: 1.7.0
+description: >-
+  Subset of the Neo4j Labs movies graph for the `otg` quickstart.
+  Labels and relationship names match the public demo database
+  (neo4j+s://demo.neo4jlabs.com, database `movies`).
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  movies: https://demo.neo4jlabs.com/movies#
+
+default_range: string
+
+classes:
+  Person:
+    description: Actor, director, or other person in the movies graph
+    slots:
+      - name
+      - born
+      - ACTED_IN
+      - DIRECTED
+  Movie:
+    description: Film with a title and release year
+    slots:
+      - title
+      - released
+      - tagline
+
+slots:
+  name:
+    range: string
+  born:
+    range: integer
+  title:
+    range: string
+  released:
+    range: integer
+  tagline:
+    range: string
+  ACTED_IN:
+    range: Movie
+  DIRECTED:
+    range: Movie

@@ -65,8 +65,8 @@ fn example_path(name: &str) -> PathBuf {
 }
 
 #[test]
-fn end_to_end_native_yaml_cypher25() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+fn end_to_end_linkml_cypher25() {
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine.build(sample_intent(), Dialect::Cypher25).unwrap();
     assert!(emitted.query.starts_with("CYPHER 25"));
@@ -81,7 +81,7 @@ fn end_to_end_native_yaml_cypher25() {
 /// clause order, parameter names).
 #[test]
 fn intent_without_not_exists_is_byte_identical_to_0_1_9() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine.build(sample_intent(), Dialect::Cypher25).unwrap();
     assert_eq!(
@@ -134,7 +134,7 @@ fn not_exists_intent() -> serde_json::Value {
 
 #[test]
 fn not_exists_cypher25_end_to_end() {
-    let ontology = load_ontology_from_path(example_path("part_usage.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("part_usage.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine
         .build_from_json(&not_exists_intent(), Dialect::Cypher25)
@@ -161,7 +161,7 @@ fn not_exists_cypher25_end_to_end() {
 
 #[test]
 fn not_exists_cypher5_end_to_end() {
-    let ontology = load_ontology_from_path(example_path("part_usage.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("part_usage.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine
         .build_from_json(&not_exists_intent(), Dialect::Cypher5)
@@ -180,7 +180,7 @@ fn not_exists_cypher5_end_to_end() {
 
 #[test]
 fn dialect_cypher5_uses_where() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine.build(sample_intent(), Dialect::Cypher5).unwrap();
     assert!(emitted.query.starts_with("CYPHER 5"));
@@ -189,7 +189,7 @@ fn dialect_cypher5_uses_where() {
 
 #[test]
 fn dialect_gql_prefix() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine.build(sample_intent(), Dialect::Gql).unwrap();
     assert!(emitted.query.starts_with("SESSION SET QUERY LANGUAGE GQL"));
@@ -197,7 +197,7 @@ fn dialect_gql_prefix() {
 
 #[test]
 fn neo4j_cypher25_query_shape() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine.build(sample_intent(), Dialect::Cypher25).unwrap();
 
@@ -221,7 +221,7 @@ fn link_evidence_intent() -> serde_json::Value {
 }
 
 fn link_evidence_engine() -> Engine {
-    let ontology = load_ontology_from_path(example_path("link_evidence.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("link_evidence.linkml.yaml")).unwrap();
     Engine::new(ontology)
 }
 
@@ -306,7 +306,7 @@ fn link_evidence_unknown_relationship_property_is_rejected() {
     );
 }
 
-// --- Issue #218: LinkML relationship properties match native_yaml end to end.
+// --- Issue #218: LinkML relationship properties across dialects.
 
 fn link_evidence_linkml_engine() -> Engine {
     let ontology = load_ontology_from_path(example_path("link_evidence.linkml.yaml")).unwrap();
@@ -315,16 +315,14 @@ fn link_evidence_linkml_engine() -> Engine {
 }
 
 #[test]
-fn link_evidence_linkml_matches_native_yaml_across_dialects() {
-    let native_engine = link_evidence_engine();
+fn link_evidence_linkml_emits_across_dialects() {
     let linkml_engine = link_evidence_linkml_engine();
     let intent = link_evidence_intent();
 
     for dialect in [Dialect::Cypher25, Dialect::Cypher5, Dialect::Gql] {
-        let native_emitted = native_engine.build_from_json(&intent, dialect).unwrap();
-        let linkml_emitted = linkml_engine.build_from_json(&intent, dialect).unwrap();
-        assert_eq!(linkml_emitted.query, native_emitted.query, "{dialect:?}");
-        assert_eq!(linkml_emitted.params, native_emitted.params, "{dialect:?}");
+        let emitted = linkml_engine.build_from_json(&intent, dialect).unwrap();
+        assert!(!emitted.query.is_empty(), "{dialect:?}");
+        assert!(!emitted.params.is_empty(), "{dialect:?}");
     }
 }
 
@@ -389,7 +387,7 @@ fn link_evidence_linkml_rejects_unknown_relationship_property() {
 /// relationship aliases, no output change).
 #[test]
 fn manufacturing_sample_intent_string_is_unchanged() {
-    let ontology = load_ontology_from_path(example_path("manufacturing.native.yaml")).unwrap();
+    let ontology = load_ontology_from_path(example_path("manufacturing.linkml.yaml")).unwrap();
     let engine = Engine::new(ontology);
     let emitted = engine.build(sample_intent(), Dialect::Cypher25).unwrap();
     assert_eq!(

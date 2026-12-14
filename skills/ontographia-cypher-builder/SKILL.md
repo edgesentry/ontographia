@@ -59,7 +59,7 @@ Seed graph: `examples/neo4j/seed.cypher`
 ```python
 import ontographia
 
-engine = ontographia.Engine.load("examples/manufacturing.native.yaml")
+engine = ontographia.Engine.load("examples/manufacturing.linkml.yaml")
 schema = engine.intent_json_schema()
 # Provide `schema` to the LLM structured output API
 
@@ -75,7 +75,6 @@ Optional Intent-extraction helpers (still no Cypher from the model):
 
 | File type | Loader |
 |-----------|--------|
-| `.native.yaml` | Native property-graph ontology |
 | `.ttl` / `.owl` | RDF/OWL Turtle (IOF-inspired manufacturing) |
 | `.jsonld` | JSON-LD |
 | `.linkml.yaml` | LinkML schema (internal implementation style) |

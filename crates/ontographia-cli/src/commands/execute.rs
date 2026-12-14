@@ -332,7 +332,7 @@ mod tests {
 
     fn args_for(intent: &str) -> ExecuteArgs {
         ExecuteArgs {
-            ontology: Some(examples().join("manufacturing.native.yaml")),
+            ontology: Some(examples().join("manufacturing.linkml.yaml")),
             intent: Some(intent.to_string()),
             dialect: None,
             json: false,

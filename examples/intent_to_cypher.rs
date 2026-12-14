@@ -8,7 +8,7 @@ use ontographia_core::intent::{
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args()
         .nth(1)
-        .unwrap_or_else(|| "examples/manufacturing.native.yaml".to_string());
+        .unwrap_or_else(|| "examples/manufacturing.linkml.yaml".to_string());
 
     let ontology = load_ontology_from_path(&path)?;
     let engine = Engine::new(ontology);
