@@ -1,0 +1,61 @@
+name: Miri
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/ontographia-ffi/**"
+      - "examples/plm/browser-spike/wasm/**"
+      - "crates/ontographia-core/**"
+      - "crates/ontographia-adapters/**"
+      - "crates/ontographia-schema/**"
+      - "scripts/miri.sh"
+      - ".github/workflows/miri.yml"
+  pull_request:
+    paths:
+      - "crates/ontographia-ffi/**"
+      - "examples/plm/browser-spike/wasm/**"
+      - "crates/ontographia-core/**"
+      - "crates/ontographia-adapters/**"
+      - "crates/ontographia-schema/**"
+      - "scripts/miri.sh"
+      - ".github/workflows/miri.yml"
+  schedule:
+    # Weekly Monday 05:00 UTC.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miri-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  miri:
+    name: Miri (core, adapters, schema, FFI, WASM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MIRI_TOOLCHAIN: "nightly-2026-12-11"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Install pinned nightly with Miri
+        run: |
+          rustup toolchain install "${MIRI_TOOLCHAIN}" --profile minimal --no-self-update --component miri,rust-src
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cache/miri
+            target/miri
+          key: ${{ runner.os }}-miri-${{ env.MIRI_TOOLCHAIN }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-miri-${{ env.MIRI_TOOLCHAIN }}-
+      - name: Setup Miri sysroot
+        run: cargo +"${MIRI_TOOLCHAIN}" miri setup
+      - name: Run Miri
+        run: bash scripts/miri.sh

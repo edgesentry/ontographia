@@ -932,6 +932,7 @@ version = "0.1.13"
 dependencies = [
  "ontographia-adapters",
  "ontographia-schema",
+ "yaml_serde",
 ]
 
 [[package]]
