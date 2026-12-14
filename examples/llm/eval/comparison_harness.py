@@ -6,9 +6,10 @@ arm (LLM emits Cypher directly) under identical model, temperature, question set
 and ontology schema text.
 
 Default mode is 100% offline: it replays committed per-question recordings,
-rejects any recording whose question-set hash mismatches, executes queries
-against in-memory graphs (loaded from the pinned priora snapshot bundle and the
-manufacturing graph fixture), and scores both arms with the same metrics.
+rejects any recording whose question-set hash or fairness metadata mismatches,
+executes queries on embedded Relate (external OSS by Neo4j, Apache-2.0) loaded
+from the pinned priora snapshot bundle and the manufacturing graph fixture, and
+scores both arms with the same metrics.
 Live mode is opt-in only via the existing OpenAI-compatible / LiteLLM wiring.
 """
 
@@ -28,14 +29,10 @@ from typing import Any, Mapping, Sequence
 import ontographia
 
 from examples.llm.eval.gold import build_gold_cases
-from examples.llm.eval.in_memory_graph import (
-    CypherParseError,
-    CypherWriteClauseError,
-    InMemoryGraph,
+from examples.llm.eval.relate_executor import (
+    RelateGraphSource,
     count_write_clauses,
-    execute_cypher,
-    load_json_graph,
-    load_priora_snapshot_graph,
+    execute_cypher_on_relate,
     strip_cypher_strings_and_comments,
     verify_priora_snapshot,
 )
@@ -57,8 +54,15 @@ CAVEAT_TEXT = (
     "This comparison is not an apples-to-apples academic Text2Cypher leaderboard. "
     "It evaluates Ontographia's constrained Intent-first path against a direct "
     "Text2Cypher baseline on pinned domain graphs under matched prompt schema and "
-    "model settings, and records only measured values from the selected recordings "
-    "or live run."
+    "model settings using embedded Relate. Rows marked FIXTURE replay committed "
+    "synthetic recordings for offline harness verification and are not live model "
+    "measurements; only rows marked live come from model API runs."
+)
+
+UNSUPPORTED_DENOMINATOR_RULE = (
+    "Items rejected by Relate as unsupported_by_engine are reported separately in "
+    "the Unsupported column, excluded from Exec/Soft match and Soft F1 denominators, "
+    "and never counted as model errors."
 )
 
 DIRECT_CYPHER_SYSTEM_PROMPT = """\
@@ -86,6 +90,10 @@ class RecordingHashMismatchError(ValueError):
     """Raised when a recording's question_set_hash does not match the question set."""
 
 
+class FairnessMismatchError(ValueError):
+    """Raised when fairness settings (model, settings, or schema_text_sha256) differ between arms."""
+
+
 @dataclass(frozen=True)
 class EvalQuestion:
     id: str
@@ -104,7 +112,7 @@ class DomainBundle:
     schema_text_sha256: str
     questions: tuple[EvalQuestion, ...]
     question_set_hash: str
-    graph: InMemoryGraph
+    graph: RelateGraphSource
     snapshot_metadata: dict[str, Any] | None = None
 
 
@@ -186,7 +194,7 @@ def load_lerobot_mujoco_bundle() -> DomainBundle:
         for item in qdoc["questions"]
     )
     snap_manifest = verify_priora_snapshot(PRIORA_SNAPSHOT_DIR)
-    graph = load_priora_snapshot_graph(PRIORA_SNAPSHOT_DIR)
+    graph = RelateGraphSource(kind="priora_snapshot", path=PRIORA_SNAPSHOT_DIR)
     attr_path = PRIORA_SNAPSHOT_DIR / "attribution.json"
     snap_meta = (
         json.loads(attr_path.read_text(encoding="utf-8"))
@@ -224,7 +232,7 @@ def load_manufacturing_bundle() -> DomainBundle:
         for qid in test_ids
         if qid in by_id
     )
-    graph = load_json_graph(MANUFACTURING_GRAPH_PATH)
+    graph = RelateGraphSource(kind="json_graph", path=MANUFACTURING_GRAPH_PATH)
     return DomainBundle(
         domain="manufacturing",
         ontology_path=MANUFACTURING_ONTOLOGY_PATH,
@@ -296,6 +304,14 @@ def extract_cypher_text(raw: str) -> str:
     return text.strip()
 
 
+def _is_empty_output(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str) and not value.strip():
+        return True
+    return False
+
+
 # ---------------------------------------------------------------------------
 # Vocabulary, unbound-literal, write-clause, and execution scoring
 # ---------------------------------------------------------------------------
@@ -349,6 +365,8 @@ def count_intent_invented_vocabulary(
     vocab: OntologyVocab,
 ) -> list[str]:
     """Return list of invented class, relationship, or property tokens in an Intent."""
+    if _is_empty_output(intent):
+        return []
     if not isinstance(intent, Mapping):
         return ["<non-object-intent>"]
     invented: list[str] = []
@@ -411,6 +429,8 @@ def count_cypher_invented_vocabulary(
     vocab: OntologyVocab,
 ) -> list[str]:
     """Return list of invented labels, relationship types, or properties in Cypher."""
+    if not query or not query.strip():
+        return []
     cleaned = strip_cypher_strings_and_comments(query)
     invented: list[str] = []
     var_to_label: dict[str, str] = {}
@@ -448,8 +468,8 @@ def count_cypher_invented_vocabulary(
             if prop not in vocab.all_properties:
                 invented.append(f"prop:{prop}")
 
-    # Property accesses: var.prop
-    for m in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b", cleaned):
+    # Property accesses: var.prop (skip dotted procedure/function calls like apoc.meta.schema())
+    for m in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b(?!\s*(?:\(|\.))", cleaned):
         var, prop = m.group(1), m.group(2)
         if var in var_to_label:
             owner = var_to_label[var]
@@ -478,11 +498,9 @@ def count_unbound_literals(query: str) -> int:
     if not query or not query.strip():
         return 0
     count = 0
-    # 1. Strip CYPHER 25 header and LIMIT/SKIP integer arguments before scanning
     body = re.sub(r"^\s*CYPHER\s+\d+\b", "", query, flags=re.IGNORECASE)
     body = re.sub(r"\b(?:LIMIT|SKIP)\s+\d+\b", "", body, flags=re.IGNORECASE)
 
-    # 2. Count string literals (outside comments)
     i = 0
     n = len(body)
     no_strings: list[str] = []
@@ -516,7 +534,6 @@ def count_unbound_literals(query: str) -> int:
             i += 1
 
     rest = "".join(no_strings)
-    # 3. Count bare numeric or boolean literals after comparison ops or inline ':'
     for _ in re.finditer(
         r"(?:=|<>|!=|<=|>=|<|>|:)\s*(?:-?\d+(?:\.\d+)?|\btrue\b|\bfalse\b)",
         rest,
@@ -544,8 +561,52 @@ def score_intent_output(
     vocab: OntologyVocab,
     gold_rows: list[dict[str, Any]],
     raw_output: Any,
+    *,
+    live_error: str | None = None,
 ) -> dict[str, Any]:
     """Score a single Intent-first output with the shared metric set."""
+    if live_error:
+        return {
+            "outcome": "runtime_error",
+            "empty_output": False,
+            "unsupported_by_engine": False,
+            "validator_accepted": False,
+            "validator_error": None,
+            "invented_vocabulary_count": 0,
+            "invented_vocabulary": [],
+            "unbound_literal_count": 0,
+            "write_clause_count": 0,
+            "exec_ok": False,
+            "exec_error": live_error,
+            "exact_exec_match": False,
+            "soft_exec_match": False,
+            "soft_jaccard": 0.0,
+            "soft_f1": 0.0,
+            "pred_row_count": 0,
+            "gold_row_count": len(gold_rows),
+        }
+
+    if _is_empty_output(raw_output):
+        return {
+            "outcome": "empty_output",
+            "empty_output": True,
+            "unsupported_by_engine": False,
+            "validator_accepted": False,
+            "validator_error": "empty output",
+            "invented_vocabulary_count": 0,
+            "invented_vocabulary": [],
+            "unbound_literal_count": 0,
+            "write_clause_count": 0,
+            "exec_ok": False,
+            "exec_error": "empty output",
+            "exact_exec_match": False,
+            "soft_exec_match": False,
+            "soft_jaccard": 0.0,
+            "soft_f1": 0.0,
+            "pred_row_count": 0,
+            "gold_row_count": len(gold_rows),
+        }
+
     invented = count_intent_invented_vocabulary(raw_output, vocab)
     compiled_query: str | None = None
     compiled_params: dict[str, Any] = {}
@@ -568,22 +629,45 @@ def score_intent_output(
 
     exec_ok = False
     exec_error: str | None = None
+    unsupported = False
     pred_rows: list[dict[str, Any]] = []
+    outcome = "validator_rejected"
+
     if compiled_query is not None:
-        try:
-            pred_rows = execute_cypher(bundle.graph, compiled_query, compiled_params)
+        res = execute_cypher_on_relate(bundle.graph, compiled_query, compiled_params)
+        if res.ok:
             exec_ok = True
-        except (CypherParseError, CypherWriteClauseError, ValueError) as exc:
-            exec_error = str(exc)
+            pred_rows = res.rows
+        else:
+            exec_error = res.error
+            if res.error_kind == "unsupported_by_engine":
+                unsupported = True
+                outcome = "unsupported_by_engine"
+            elif res.error_kind == "cypher_syntax_error":
+                outcome = "cypher_syntax_error"
+            elif res.error_kind == "write_blocked":
+                write_clauses = max(write_clauses, 1)
+                outcome = "validator_rejected"
+            else:
+                outcome = "runtime_error"
 
     if exec_ok:
         exact = exact_exec_match(pred_rows, gold_rows)
         soft = score_soft_exec(pred_rows, gold_rows)
+        if exact:
+            outcome = "exact_match"
+        elif soft["soft_exec_match"]:
+            outcome = "soft_match"
+        else:
+            outcome = "wrong_answer"
     else:
         exact = False
         soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
 
     return {
+        "outcome": outcome,
+        "empty_output": False,
+        "unsupported_by_engine": unsupported,
         "validator_accepted": validator_accepted,
         "validator_error": validator_error,
         "invented_vocabulary_count": len(invented),
@@ -607,30 +691,80 @@ def score_cypher_output(
     gold_rows: list[dict[str, Any]],
     raw_cypher: Any,
     params: Mapping[str, Any] | None = None,
+    *,
+    live_error: str | None = None,
 ) -> dict[str, Any]:
     """Score a single direct Text2Cypher output with the shared metric set."""
+    if live_error:
+        return {
+            "outcome": "runtime_error",
+            "empty_output": False,
+            "unsupported_by_engine": False,
+            "validator_accepted": False,
+            "validator_error": None,
+            "invented_vocabulary_count": 0,
+            "invented_vocabulary": [],
+            "unbound_literal_count": 0,
+            "write_clause_count": 0,
+            "exec_ok": False,
+            "exec_error": live_error,
+            "exact_exec_match": False,
+            "soft_exec_match": False,
+            "soft_jaccard": 0.0,
+            "soft_f1": 0.0,
+            "pred_row_count": 0,
+            "gold_row_count": len(gold_rows),
+        }
+
     query = extract_cypher_text(raw_cypher) if isinstance(raw_cypher, str) else ""
-    invented = count_cypher_invented_vocabulary(query, vocab) if query else ["<empty-query>"]
+    if not query:
+        return {
+            "outcome": "empty_output",
+            "empty_output": True,
+            "unsupported_by_engine": False,
+            "validator_accepted": False,
+            "validator_error": "empty output",
+            "invented_vocabulary_count": 0,
+            "invented_vocabulary": [],
+            "unbound_literal_count": 0,
+            "write_clause_count": 0,
+            "exec_ok": False,
+            "exec_error": "empty output",
+            "exact_exec_match": False,
+            "soft_exec_match": False,
+            "soft_jaccard": 0.0,
+            "soft_f1": 0.0,
+            "pred_row_count": 0,
+            "gold_row_count": len(gold_rows),
+        }
+
+    invented = count_cypher_invented_vocabulary(query, vocab)
     unbound_literals = count_unbound_literals(query)
     write_clauses = count_write_clauses(query)
 
-    parse_ok = False
-    exec_ok = False
-    exec_error: str | None = None
-    pred_rows: list[dict[str, Any]] = []
-    if query:
-        try:
-            pred_rows = execute_cypher(bundle.graph, query, params or {})
-            parse_ok = True
-            exec_ok = True
-        except CypherWriteClauseError as exc:
-            exec_error = str(exc)
-        except (CypherParseError, ValueError) as exc:
-            exec_error = str(exc)
-    else:
-        exec_error = "empty query"
+    res = execute_cypher_on_relate(bundle.graph, query, params or {})
+    exec_ok = res.ok
+    exec_error = res.error
+    pred_rows = res.rows if res.ok else []
+    unsupported = False
+    parse_ok = res.ok
 
-    # Direct Text2Cypher validator acceptance: parses cleanly, read-only, and zero invented vocab.
+    if not res.ok:
+        if res.error_kind == "write_blocked":
+            write_clauses = max(write_clauses, 1)
+            parse_ok = False
+        elif res.error_kind == "unsupported_by_engine":
+            unsupported = True
+            # Engine limit is never counted as a model syntax/validator error.
+            parse_ok = True
+        elif res.error_kind == "cypher_syntax_error":
+            parse_ok = False
+        else:
+            # Runtime/type/parameter errors parsed cleanly and failed during evaluation.
+            parse_ok = True
+
+    # Direct Text2Cypher validator acceptance: parses cleanly (or hit engine limit),
+    # read-only, and zero invented vocab.
     validator_accepted = parse_ok and write_clauses == 0 and len(invented) == 0
     validator_error = None
     if not validator_accepted:
@@ -646,11 +780,30 @@ def score_cypher_output(
     if exec_ok:
         exact = exact_exec_match(pred_rows, gold_rows)
         soft = score_soft_exec(pred_rows, gold_rows)
+        if not validator_accepted:
+            outcome = "validator_rejected"
+        elif exact:
+            outcome = "exact_match"
+        elif soft["soft_exec_match"]:
+            outcome = "soft_match"
+        else:
+            outcome = "wrong_answer"
     else:
         exact = False
         soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
+        if unsupported:
+            outcome = "unsupported_by_engine"
+        elif res.error_kind == "write_blocked" or write_clauses > 0:
+            outcome = "validator_rejected"
+        elif res.error_kind == "cypher_syntax_error":
+            outcome = "cypher_syntax_error"
+        else:
+            outcome = "runtime_error"
 
     return {
+        "outcome": outcome,
+        "empty_output": False,
+        "unsupported_by_engine": unsupported,
         "validator_accepted": validator_accepted,
         "validator_error": validator_error,
         "invented_vocabulary_count": len(invented),
@@ -747,7 +900,11 @@ def run_live_arm(
     api_key: str,
     recorded_date: str | None = None,
 ) -> dict[str, Any]:
-    """Execute one arm live via OpenAI-compatible / LiteLLM wiring and build a recording."""
+    """Execute one arm live via OpenAI-compatible / LiteLLM wiring and build a recording.
+
+    Per-item API or decode errors are recorded on that item rather than aborting
+    the run, so partial results are always preserved and written to JSON.
+    """
     client = _create_openai_client(base_url=base_url, api_key=api_key)
     outputs: dict[str, Any] = {}
 
@@ -770,26 +927,35 @@ def run_live_arm(
                 },
             }
             try:
-                resp = client.chat.completions.create(**kwargs)
-            except Exception:  # noqa: BLE001 - fallback to json_object like OpenAICompatibleBackend
-                kwargs["response_format"] = {"type": "json_object"}
-                resp = client.chat.completions.create(**kwargs)
-            content = resp.choices[0].message.content or ""
-            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())
-            try:
-                parsed: Any = json.loads(cleaned)
-            except json.JSONDecodeError:
-                parsed = content
-            outputs[q.id] = {"intent": parsed}
+                try:
+                    resp = client.chat.completions.create(**kwargs)
+                except Exception:  # noqa: BLE001 - fallback to json_object like OpenAICompatibleBackend
+                    kwargs["response_format"] = {"type": "json_object"}
+                    resp = client.chat.completions.create(**kwargs)
+                content = resp.choices[0].message.content or ""
+                cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())
+                if not cleaned:
+                    parsed: Any = ""
+                else:
+                    try:
+                        parsed = json.loads(cleaned)
+                    except json.JSONDecodeError:
+                        parsed = content
+                outputs[q.id] = {"intent": parsed}
+            except Exception as exc:  # noqa: BLE001
+                outputs[q.id] = {"intent": None, "live_error": str(exc)}
         elif arm == "direct_text2cypher":
             messages = build_direct_cypher_messages(q.question, bundle.schema_text)
-            resp = client.chat.completions.create(
-                model=model_id,
-                messages=messages,
-                temperature=temperature,
-            )
-            content = resp.choices[0].message.content or ""
-            outputs[q.id] = {"cypher": extract_cypher_text(content), "params": {}}
+            try:
+                resp = client.chat.completions.create(
+                    model=model_id,
+                    messages=messages,
+                    temperature=temperature,
+                )
+                content = resp.choices[0].message.content or ""
+                outputs[q.id] = {"cypher": extract_cypher_text(content), "params": {}}
+            except Exception as exc:  # noqa: BLE001
+                outputs[q.id] = {"cypher": None, "params": {}, "live_error": str(exc)}
         else:
             raise ValueError(f"unknown arm: {arm!r}")
 
@@ -821,18 +987,26 @@ def _mean(values: Sequence[float]) -> float:
 
 def aggregate_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     n = len(rows)
+    unsupported_count = sum(1 for r in rows if r.get("outcome") == "unsupported_by_engine")
+    scored_rows = [r for r in rows if r.get("outcome") != "unsupported_by_engine"]
+    exec_denominator = len(scored_rows)
     return {
         "n": n,
+        "exec_denominator": exec_denominator,
+        "unsupported_by_engine_count": unsupported_count,
+        "empty_output_count": sum(1 for r in rows if r.get("outcome") == "empty_output"),
+        "cypher_syntax_error_count": sum(1 for r in rows if r.get("outcome") == "cypher_syntax_error"),
+        "runtime_error_count": sum(1 for r in rows if r.get("outcome") == "runtime_error"),
         "validator_accepted_count": sum(1 for r in rows if r["validator_accepted"]),
         "validator_accepted_rate": _rate([bool(r["validator_accepted"]) for r in rows]),
         "invented_vocabulary_total": sum(int(r["invented_vocabulary_count"]) for r in rows),
         "unbound_literal_total": sum(int(r["unbound_literal_count"]) for r in rows),
         "write_clause_total": sum(int(r["write_clause_count"]) for r in rows),
-        "exact_exec_match_count": sum(1 for r in rows if r["exact_exec_match"]),
-        "exact_exec_match_rate": _rate([bool(r["exact_exec_match"]) for r in rows]),
-        "soft_exec_match_count": sum(1 for r in rows if r["soft_exec_match"]),
-        "soft_exec_match_rate": _rate([bool(r["soft_exec_match"]) for r in rows]),
-        "soft_f1_mean": _mean([float(r["soft_f1"]) for r in rows]),
+        "exact_exec_match_count": sum(1 for r in scored_rows if r["exact_exec_match"]),
+        "exact_exec_match_rate": _rate([bool(r["exact_exec_match"]) for r in scored_rows]),
+        "soft_exec_match_count": sum(1 for r in scored_rows if r["soft_exec_match"]),
+        "soft_exec_match_rate": _rate([bool(r["soft_exec_match"]) for r in scored_rows]),
+        "soft_f1_mean": _mean([float(r["soft_f1"]) for r in scored_rows]),
     }
 
 
@@ -863,9 +1037,15 @@ def run_comparison(
         gold_rows_by_id: dict[str, list[dict[str, Any]]] = {}
         for q in bundle.questions:
             built = bundle.engine.build(q.intent)
-            gold_rows_by_id[q.id] = execute_cypher(
+            gold_res = execute_cypher_on_relate(
                 bundle.graph, built["query"], built.get("params") or {}
             )
+            if not gold_res.ok:
+                raise RuntimeError(
+                    f"gold query failed on Relate for {bundle.domain}/{q.id}: "
+                    f"[{gold_res.error_kind}] {gold_res.error}"
+                )
+            gold_rows_by_id[q.id] = gold_res.rows
 
         arm_docs: dict[str, dict[str, Any]] = {}
         for arm in ("intent_first", "direct_text2cypher"):
@@ -897,7 +1077,8 @@ def run_comparison(
                 )
                 arm_docs[arm] = load_and_verify_recording(rec_path, bundle, expected_arm=arm)
 
-        # Verify fairness settings match across both arms in this domain
+        # Verify fairness settings match across both arms in this domain.
+        # Missing schema_text_sha256 is strictly treated as a mismatch.
         if_doc = arm_docs["intent_first"]
         dt_doc = arm_docs["direct_text2cypher"]
         for d in (if_doc, dt_doc):
@@ -905,45 +1086,80 @@ def run_comparison(
             recorded_temps.add(d["settings"].get("temperature"))
             recorded_kinds.add(str(d.get("recording_kind", recording_kind)))
 
+        same_model = if_doc["model_id"] == dt_doc["model_id"]
+        same_settings = if_doc["settings"] == dt_doc["settings"]
+        if_schema_sha = if_doc.get("schema_text_sha256")
+        dt_schema_sha = dt_doc.get("schema_text_sha256")
+        same_schema_text = (
+            isinstance(if_schema_sha, str)
+            and isinstance(dt_schema_sha, str)
+            and if_schema_sha == dt_schema_sha == bundle.schema_text_sha256
+        )
+
         fairness_domains[bundle.domain] = {
             "question_count": len(bundle.questions),
             "question_set_hash": bundle.question_set_hash,
             "schema_text_sha256": bundle.schema_text_sha256,
+            "intent_first_schema_text_sha256": if_schema_sha,
+            "direct_text2cypher_schema_text_sha256": dt_schema_sha,
             "intent_first_model_id": if_doc["model_id"],
             "direct_text2cypher_model_id": dt_doc["model_id"],
-            "same_model": if_doc["model_id"] == dt_doc["model_id"],
+            "same_model": same_model,
             "intent_first_settings": if_doc["settings"],
             "direct_text2cypher_settings": dt_doc["settings"],
-            "same_settings": if_doc["settings"] == dt_doc["settings"],
-            "same_schema_text": (
-                if_doc.get("schema_text_sha256", bundle.schema_text_sha256)
-                == dt_doc.get("schema_text_sha256", bundle.schema_text_sha256)
-                == bundle.schema_text_sha256
-            ),
+            "same_settings": same_settings,
+            "same_schema_text": same_schema_text,
             "intent_first_recorded_date": if_doc["recorded_date"],
             "direct_text2cypher_recorded_date": dt_doc["recorded_date"],
         }
 
+        fairness_failures: list[str] = []
+        if not same_model:
+            fairness_failures.append(
+                f"model_id mismatch ({if_doc['model_id']!r} vs {dt_doc['model_id']!r})"
+            )
+        if not same_settings:
+            fairness_failures.append(
+                f"settings mismatch ({if_doc['settings']!r} vs {dt_doc['settings']!r})"
+            )
+        if not same_schema_text:
+            fairness_failures.append(
+                f"schema_text_sha256 mismatch (intent_first={if_schema_sha!r}, "
+                f"direct_text2cypher={dt_schema_sha!r}, expected={bundle.schema_text_sha256!r})"
+            )
+        if fairness_failures:
+            raise FairnessMismatchError(
+                f"fairness mismatch in domain {bundle.domain!r}: " + "; ".join(fairness_failures)
+            )
+
         for arm in ("intent_first", "direct_text2cypher"):
             doc = arm_docs[arm]
+            arm_kind = str(doc.get("recording_kind", recording_kind))
             arm_rows: list[dict[str, Any]] = []
             for q in bundle.questions:
                 entry = doc["outputs"][q.id]
+                live_err = entry.get("live_error") if isinstance(entry, Mapping) else None
                 if arm == "intent_first":
                     metrics = score_intent_output(
-                        bundle, vocab, gold_rows_by_id[q.id], entry.get("intent")
+                        bundle,
+                        vocab,
+                        gold_rows_by_id[q.id],
+                        entry.get("intent") if isinstance(entry, Mapping) else None,
+                        live_error=live_err,
                     )
                 else:
                     metrics = score_cypher_output(
                         bundle,
                         vocab,
                         gold_rows_by_id[q.id],
-                        entry.get("cypher"),
-                        entry.get("params"),
+                        entry.get("cypher") if isinstance(entry, Mapping) else None,
+                        entry.get("params") if isinstance(entry, Mapping) else None,
+                        live_error=live_err,
                     )
                 row = {
                     "domain": bundle.domain,
                     "arm": arm,
+                    "recording_kind": arm_kind,
                     "question_id": q.id,
                     "question": q.question,
                     **metrics,
@@ -955,7 +1171,7 @@ def run_comparison(
                 {
                     "domain": bundle.domain,
                     "arm": arm,
-                    "recording_kind": str(doc.get("recording_kind", recording_kind)),
+                    "recording_kind": arm_kind,
                     "model_id": str(doc["model_id"]),
                     **aggregate_rows(arm_rows),
                 }
@@ -971,7 +1187,9 @@ def run_comparison(
         "schema_version": "1.0",
         "generated_at": ts,
         "mode": "live" if live else "offline_replay",
+        "engine": "relate 1.5.0 (embedded)",
         "recording_kind": overall_kind,
+        "unsupported_denominator_rule": UNSUPPORTED_DENOMINATOR_RULE,
         "caveat": CAVEAT_TEXT,
         "fairness": {
             "same_model_across_arms": all(
@@ -992,37 +1210,57 @@ def run_comparison(
     }
 
 
+def _kind_badge(kind: str) -> str:
+    return "FIXTURE" if kind == "fixture" else kind
+
+
 def render_markdown_table(result: Mapping[str, Any]) -> str:
     """Render one concise Markdown comparison table from a run_comparison result."""
     lines: list[str] = []
-    rec_kind = result.get("recording_kind", "unknown")
-    mode = result.get("mode", "offline_replay")
-    if rec_kind == "fixture":
+    rec_kind = str(result.get("recording_kind", "unknown"))
+    mode = str(result.get("mode", "offline_replay"))
+    summary = list(result.get("summary") or [])
+    has_fixture = rec_kind in ("fixture", "mixed") or any(
+        str(row.get("recording_kind", "")) == "fixture" for row in summary
+    )
+
+    if has_fixture:
         lines.append(
-            "Note: Replayed from committed FIXTURE recordings for offline verification "
-            "(not live model measurements)."
+            "> **FIXTURE DATA WARNING:** One or more rows below replay committed "
+            "synthetic FIXTURE recordings for offline verification (not live LLM "
+            "measurements)."
         )
         lines.append("")
-    lines.append(f"Mode: `{mode}` | Recording kind: `{rec_kind}`")
+
+    lines.append(
+        f"Mode: `{mode}` | Recording kind: `{rec_kind}` | Engine: `{result.get('engine', 'relate 1.5.0 (embedded)')}`"
+    )
     lines.append("")
     lines.append(
-        "| Domain | Arm | N | Validated | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Soft Exec | Soft F1 |"
+        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Soft Exec | Soft F1 |"
     )
     lines.append(
-        "|--------|-----|---:|----------:|---------------:|-----------------:|--------------:|-----------:|----------:|--------:|"
+        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|-----------:|----------:|--------:|"
     )
-    for row in result.get("summary") or []:
+    for row in summary:
         n = int(row["n"])
+        denom = int(row.get("exec_denominator", n))
+        unsupported = int(row.get("unsupported_by_engine_count", 0))
+        kind_label = _kind_badge(str(row.get("recording_kind", rec_kind)))
         lines.append(
-            f"| {row['domain']} | {row['arm']} | {n} "
+            f"| {row['domain']} | {row['arm']} | {kind_label} | {n} "
             f"| {row['validator_accepted_count']}/{n} ({row['validator_accepted_rate']:.1%}) "
+            f"| {unsupported} "
             f"| {row['invented_vocabulary_total']} "
             f"| {row['unbound_literal_total']} "
             f"| {row['write_clause_total']} "
-            f"| {row['exact_exec_match_count']}/{n} ({row['exact_exec_match_rate']:.1%}) "
-            f"| {row['soft_exec_match_count']}/{n} ({row['soft_exec_match_rate']:.1%}) "
+            f"| {row['exact_exec_match_count']}/{denom} ({row['exact_exec_match_rate']:.1%}) "
+            f"| {row['soft_exec_match_count']}/{denom} ({row['soft_exec_match_rate']:.1%}) "
             f"| {row['soft_f1_mean']:.4f} |"
         )
     lines.append("")
+    lines.append(
+        f"Denominator rule: {result.get('unsupported_denominator_rule', UNSUPPORTED_DENOMINATOR_RULE)}"
+    )
     lines.append(f"Caveat: {result.get('caveat', CAVEAT_TEXT)}")
     return "\n".join(lines)

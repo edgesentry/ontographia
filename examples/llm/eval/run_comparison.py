@@ -21,6 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from examples.llm.eval.comparison_harness import (  # noqa: E402
+    FairnessMismatchError,
     RECORDINGS_DIR,
     RecordingHashMismatchError,
     render_markdown_table,
@@ -130,7 +131,7 @@ def main(argv: list[str] | None = None) -> int:
             base_url=args.base_url,
             api_key=args.api_key,
         )
-    except RecordingHashMismatchError as exc:
+    except (RecordingHashMismatchError, FairnessMismatchError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except (FileNotFoundError, ValueError) as exc:

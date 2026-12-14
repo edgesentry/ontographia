@@ -158,6 +158,15 @@ uv run python examples/llm/eval/test_repair_mapping.py
 
 Manufacturing heuristics live in [`../mappings/manufacturing.repair.yaml`](../mappings/manufacturing.repair.yaml); a minimal movies mapping proves the non-demo path.
 
+## Offline Intent-first vs direct Text2Cypher comparison (Issue #226)
+
+```bash
+cargo build --release -p ontographia-integration-tests --bin relate-eval-runner
+uv run python examples/llm/eval/run_comparison.py
+```
+
+Executes both arms and gold queries offline on embedded [Relate](https://github.com/relatedb/relate) (`relate = "=1.5.0"`, external OSS by Neo4j, Apache-2.0) via the non-published `relate-eval-runner` binary in `crates/ontographia-integration-tests`. Default runs replay committed synthetic `FIXTURE` recordings with no network, no API key, and no Neo4j. Live mode (`--live`) is opt-in only.
+
 ## Artifacts
 
 | Path | Purpose |

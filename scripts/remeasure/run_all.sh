@@ -464,7 +464,10 @@ for arm in "${SELECTED[@]}"; do
       cmd=("${ARM_PY[@]}" examples/llm/eval/run_comparison.py \
         --json-out "$OUT_DIR/json/comparison.json")
       if [[ "$LIVE" -eq 1 ]]; then
-        cmd+=(--live --model "$MODEL_ALIAS" --base-url "$OPENAI_BASE_URL")
+        cmd+=(--live --model "$MODEL_ALIAS" --base-url "$OPENAI_BASE_URL" --record)
+        if [[ "$RECORD" -ne 1 ]]; then
+          cmd+=(--recordings-dir "$OUT_DIR/recordings")
+        fi
       fi
       ;;
     h1-live)
@@ -492,7 +495,7 @@ for arm in "${SELECTED[@]}"; do
       ;;
   esac
 
-  if [[ "$RECORD" -eq 1 && "$arm" != "dry-run" && "$arm" != "h1-live" ]]; then
+  if [[ "$RECORD" -eq 1 && "$arm" != "dry-run" && "$arm" != "h1-live" && ! ( "$arm" == "comparison" && "$LIVE" -eq 1 ) ]]; then
     cmd+=(--record)
   elif [[ "$RECORD" -eq 1 && "$arm" == "h1-live" ]]; then
     meta "note: h1-live uses the repeat wrapper, which never writes --record baselines"
