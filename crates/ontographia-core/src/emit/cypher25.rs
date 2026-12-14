@@ -525,20 +525,113 @@ mod tests {
         assert_eq!(render_ident("a b"), "`a b`");
         assert_eq!(render_ident("x`y"), "`x``y`");
     }
+
+    #[test]
+    fn render_ident_matches_old_replace_formula() {
+        let old_render_ident = |name: &str| {
+            if is_safe_unquoted_ident(name) {
+                name.to_string()
+            } else {
+                format!("`{}`", name.replace('`', "``"))
+            }
+        };
+
+        let inputs = [
+            "",
+            "0",
+            "9abc",
+            "`",
+            "``",
+            "a`b",
+            "`lead",
+            "trail`",
+            "日本語",
+            "café`latte",
+            "🚀",
+            "🤖`v2",
+            "safe_ident_1",
+            "_leading_underscore",
+        ];
+        for input in inputs {
+            assert_eq!(
+                render_ident(input),
+                old_render_ident(input),
+                "mismatch for input {input:?}"
+            );
+        }
+        assert_eq!(render_ident(""), "``");
+        assert_eq!(render_ident("9abc"), "`9abc`");
+        assert_eq!(render_ident("a`b"), "`a``b`");
+        assert_eq!(render_ident("日本語"), "`日本語`");
+        assert_eq!(render_ident("🚀"), "`🚀`");
+    }
+
+    #[test]
+    fn render_filters_joins_all_ops_and_quotes_unsafe_idents() {
+        let cases = [
+            (FilterOp::Eq, "="),
+            (FilterOp::Neq, "<>"),
+            (FilterOp::Lt, "<"),
+            (FilterOp::Lte, "<="),
+            (FilterOp::Gt, ">"),
+            (FilterOp::Gte, ">="),
+            (FilterOp::In, "IN"),
+            (FilterOp::Contains, "CONTAINS"),
+        ];
+        let filters: Vec<FilterNode> = cases
+            .iter()
+            .enumerate()
+            .map(|(i, (op, _))| FilterNode {
+                alias: if i == 0 {
+                    "bad`alias ".into()
+                } else {
+                    "p".into()
+                },
+                property: if i == 1 {
+                    "bad`prop}".into()
+                } else {
+                    "k".into()
+                },
+                op: *op,
+                param_name: format!("param_{i}"),
+            })
+            .collect();
+
+        let expected = filters
+            .iter()
+            .zip(cases.iter())
+            .map(|(f, (_, op))| {
+                format!(
+                    "{}.{} {} ${}",
+                    render_ident(&f.alias),
+                    render_ident(&f.property),
+                    op,
+                    f.param_name
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" AND ");
+
+        let actual = render_filters(&filters);
+        assert_eq!(actual, expected);
+        assert!(actual.contains("`bad``alias `.k = $param_0 AND p.`bad``prop}` <> $param_1"));
+    }
 }
 
 #[cfg(kani)]
 mod kani_proofs {
     use super::*;
 
-    /// Exhaustively verify `render_ident` on all ASCII strings up to 3 bytes
-    /// (covering empty strings, leading digits, spaces, punctuation, and 1..=3
-    /// backticks):
+    /// Verify `render_ident` invariants on a string:
     /// - no panic
     /// - `is_safe_unquoted_ident` agrees with `validate::is_safe_cypher_ident`
     /// - safe identifiers remain unquoted and unchanged
     /// - unsafe identifiers are always backtick-quoted, every internal backtick
     ///   is doubled, and unescaping recovers the exact original input
+    ///
+    /// Called by `verify_render_ident_quoting_and_escaping` exhaustively over
+    /// all 2-byte ASCII strings (covering leading digits, spaces, punctuation,
+    /// and 1..=2 backticks).
     fn check_render_ident(s: &str) {
         let safe = crate::validate::is_safe_cypher_ident(s);
         assert!(is_safe_unquoted_ident(s) == safe);
@@ -585,8 +678,8 @@ mod kani_proofs {
     }
 
     /// Exhaustively verify `render_filters` across all `FilterOp` variants:
-    /// no panic, and the emitted clause is strictly `<alias>.<prop> <op> $param_0`
-    /// with no raw value ever emitted outside `$param_0`.
+    /// no panic, and the emitted clause has the exact shape
+    /// `<alias>.<prop> <op> $<param_name>` using the supplied parameter name.
     #[kani::proof]
     #[kani::unwind(4)]
     fn verify_render_filters_binds_param_only() {
