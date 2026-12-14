@@ -1,0 +1,31 @@
+{
+  "format": "priora-snapshot",
+  "data_format_major": "1",
+  "snapshot_id": "so101-20261213-49125718560-1",
+  "schema_version": "schema-sha256:82cf3662a795b3421a47076e5c57d887f097c3fab57e9342c1a3752f57eb1238",
+  "min_priora_version": "0.1.5",
+  "files": {
+    "nodes.parquet": {
+      "sha256": "147e9b1f97d228320c72f52847cddd852b8bc01f53f66746d3738c27bc5ad684",
+      "rows": 72
+    },
+    "edges.parquet": {
+      "sha256": "4a0386ee3f83e1ca01562a15d0bc8159fc6f25e46a1706af3accc3f5587bac7f",
+      "rows": 14
+    },
+    "conflicts.parquet": {
+      "sha256": "fe9b7e35151c21df8ceb92891e6049520b4c1eb3365b5ad2b59b9fb6bbfd4cbe",
+      "rows": 2
+    },
+    "search-index.parquet": {
+      "sha256": "efc5b94075e991087f0ce370fbc54343cf51194da144886a30fe36f4aa3e8454",
+      "rows": 72,
+      "format": "priora-search-index",
+      "index_format_version": "1"
+    },
+    "skipped.parquet": {
+      "sha256": "9a9b8823b12bed699c7b945a51fca723990c2b4770e360f0f461e3b09f7f0921",
+      "rows": 17
+    }
+  }
+}

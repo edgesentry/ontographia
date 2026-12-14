@@ -70,6 +70,8 @@ jobs:
         run: uv run --python "$(command -v python3)" pytest tests/python/test_uv_dependency_groups.py -q
       - name: build and install bindings
         run: uv run --python "$(command -v python3)" maturin develop --release
+      - name: build embedded Relate eval runner
+        run: cargo build --release -p ontographia-integration-tests --bin relate-eval-runner
       - name: smoke test
         run: uv run --python "$(command -v python3)" python scripts/python_smoke_test.py
       - name: Intent layer unit tests (ontographia[llm])

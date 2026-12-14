@@ -1,0 +1,29 @@
+{
+  "snapshot_id": "so101-20261213-49125718560-1",
+  "source_repository": "https://github.com/edgesentry/priora",
+  "source_url": "https://snapshots.edgesentry.io/v1/snapshots/so101-20261213-49125718560-1/",
+  "schema_version": "schema-sha256:82cf3662a795b3421a47076e5c57d887f097c3fab57e9342c1a3752f57eb1238",
+  "attribution": "Published priora SO-101 LeRobot/MuJoCo lineage snapshot (edgesentry/priora, Apache-2.0). Pinned for offline deterministic evaluation in edgesentry/ontographia issue #226.",
+  "counts": {
+    "nodes": 72,
+    "edges": 14,
+    "conflicts": 2
+  },
+  "files": {
+    "manifest.json": {
+      "sha256": "421c58cf81ed5975a7e162781c025367e8a084b36c69ec7a5e5cc71d9c381828"
+    },
+    "nodes.parquet": {
+      "sha256": "147e9b1f97d228320c72f52847cddd852b8bc01f53f66746d3738c27bc5ad684",
+      "rows": 72
+    },
+    "edges.parquet": {
+      "sha256": "4a0386ee3f83e1ca01562a15d0bc8159fc6f25e46a1706af3accc3f5587bac7f",
+      "rows": 14
+    },
+    "conflicts.parquet": {
+      "sha256": "fe9b7e35151c21df8ceb92891e6049520b4c1eb3365b5ad2b59b9fb6bbfd4cbe",
+      "rows": 2
+    }
+  }
+}
