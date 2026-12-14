@@ -622,7 +622,7 @@ mod tests {
 mod kani_proofs {
     use super::*;
 
-    /// Verify `render_ident` invariants on a string:
+    /// Verify `render_ident` invariants on a string of length 0..=2:
     /// - no panic
     /// - `is_safe_unquoted_ident` agrees with `validate::is_safe_cypher_ident`
     /// - safe identifiers remain unquoted and unchanged
@@ -630,48 +630,87 @@ mod kani_proofs {
     ///   is doubled, and unescaping recovers the exact original input
     ///
     /// Called by `verify_render_ident_quoting_and_escaping` exhaustively over
-    /// all 2-byte ASCII strings (covering leading digits, spaces, punctuation,
-    /// and 1..=2 backticks).
+    /// all ASCII strings of length 0..=2 (covering empty strings, leading
+    /// digits, spaces, punctuation, and 1..=2 backticks).
     fn check_render_ident(s: &str) {
         let safe = crate::validate::is_safe_cypher_ident(s);
         assert!(is_safe_unquoted_ident(s) == safe);
 
         let rendered = render_ident(s);
+        let out = rendered.as_bytes();
+        let orig = s.as_bytes();
+
         if safe {
-            assert!(rendered.as_bytes() == s.as_bytes());
+            assert!(out.len() == orig.len());
+            if !out.is_empty() {
+                let i: usize = kani::any();
+                kani::assume(i < out.len());
+                assert!(out[i] == orig[i]);
+            }
         } else {
-            let out = rendered.as_bytes();
             assert!(out.len() >= 2);
             assert!(out[0] == b'`');
             assert!(out[out.len() - 1] == b'`');
 
             let inner = &out[1..out.len() - 1];
-            let mut in_idx = 0;
-            let mut orig_idx = 0;
-            let orig = s.as_bytes();
-            while in_idx < inner.len() {
-                assert!(orig_idx < orig.len());
-                if inner[in_idx] == b'`' {
-                    assert!(in_idx + 1 < inner.len());
-                    assert!(inner[in_idx + 1] == b'`');
-                    assert!(orig[orig_idx] == b'`');
-                    in_idx += 2;
-                } else {
-                    assert!(inner[in_idx] == orig[orig_idx]);
-                    in_idx += 1;
+            match orig.len() {
+                0 => {
+                    assert!(inner.is_empty());
                 }
-                orig_idx += 1;
+                1 => {
+                    if orig[0] == b'`' {
+                        assert!(inner.len() == 2 && inner[0] == b'`' && inner[1] == b'`');
+                    } else {
+                        assert!(inner.len() == 1 && inner[0] == orig[0]);
+                    }
+                }
+                2 => {
+                    let b0 = orig[0];
+                    let b1 = orig[1];
+                    match (b0 == b'`', b1 == b'`') {
+                        (false, false) => {
+                            assert!(inner.len() == 2 && inner[0] == b0 && inner[1] == b1);
+                        }
+                        (true, false) => {
+                            assert!(
+                                inner.len() == 3
+                                    && inner[0] == b'`'
+                                    && inner[1] == b'`'
+                                    && inner[2] == b1
+                            );
+                        }
+                        (false, true) => {
+                            assert!(
+                                inner.len() == 3
+                                    && inner[0] == b0
+                                    && inner[1] == b'`'
+                                    && inner[2] == b'`'
+                            );
+                        }
+                        (true, true) => {
+                            assert!(
+                                inner.len() == 4
+                                    && inner[0] == b'`'
+                                    && inner[1] == b'`'
+                                    && inner[2] == b'`'
+                                    && inner[3] == b'`'
+                            );
+                        }
+                    }
+                }
+                _ => unreachable!(),
             }
-            assert!(orig_idx == orig.len());
         }
     }
 
     #[kani::proof]
-    #[kani::unwind(4)]
+    #[kani::unwind(3)]
     fn verify_render_ident_quoting_and_escaping() {
         let buf: [u8; 2] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= 2);
         kani::assume(buf[0].is_ascii() && buf[1].is_ascii());
-        let Ok(s) = std::str::from_utf8(&buf) else {
+        let Ok(s) = std::str::from_utf8(&buf[..len]) else {
             unreachable!();
         };
         check_render_ident(s);

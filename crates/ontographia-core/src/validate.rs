@@ -1999,15 +1999,15 @@ mod tests {
         let actual_keys: Vec<String> = validated.params().keys().cloned().collect();
         assert_eq!(actual_keys, expected_keys);
 
-        for i in 0..7 {
+        for (i, filter) in ast.filters.iter().enumerate() {
             let key = format!("param_{i}");
-            assert_eq!(ast.filters[i].param_name, key);
+            assert_eq!(filter.param_name, key);
             assert_eq!(validated.params().get(&key), Some(&serde_json::json!(i)));
         }
-        for offset in 0..5 {
+        for (offset, filter) in ast.not_exists[0].filters.iter().enumerate() {
             let i = 7 + offset;
             let key = format!("param_{i}");
-            assert_eq!(ast.not_exists[0].filters[offset].param_name, key);
+            assert_eq!(filter.param_name, key);
             assert_eq!(validated.params().get(&key), Some(&serde_json::json!(i)));
         }
 
