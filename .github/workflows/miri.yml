@@ -11,6 +11,13 @@ on:
       - "crates/ontographia-schema/**"
       - "scripts/miri.sh"
       - ".github/workflows/miri.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "examples/manufacturing.linkml.yaml"
+      - "examples/plm/plm.linkml.yaml"
+      - "examples/plm/intents/01_affected_products.json"
+      - "examples/part_usage.linkml.yaml"
+      - "examples/part_usage_not_exists.json"
   pull_request:
     paths:
       - "crates/ontographia-ffi/**"
@@ -20,6 +27,13 @@ on:
       - "crates/ontographia-schema/**"
       - "scripts/miri.sh"
       - ".github/workflows/miri.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "examples/manufacturing.linkml.yaml"
+      - "examples/plm/plm.linkml.yaml"
+      - "examples/plm/intents/01_affected_products.json"
+      - "examples/part_usage.linkml.yaml"
+      - "examples/part_usage_not_exists.json"
   schedule:
     # Weekly Monday 05:00 UTC.
     - cron: "0 5 * * 1"

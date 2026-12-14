@@ -10,7 +10,17 @@ const REQUIRED_PATHS: &[&str] = &[
     "crates/ontographia-schema/**",
     "scripts/miri.sh",
     ".github/workflows/miri.yml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "examples/manufacturing.linkml.yaml",
+    "examples/plm/plm.linkml.yaml",
+    "examples/plm/intents/01_affected_products.json",
+    "examples/part_usage.linkml.yaml",
+    "examples/part_usage_not_exists.json",
 ];
+
+const FORBIDDEN_RUN_PATTERNS: &[&str] = &["|| true", "|| :", "set +e"];
+const EXPECTED_MIRI_COMMAND: &str = "bash scripts/miri.sh";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -62,6 +72,47 @@ fn is_dated_nightly(s: &str) -> bool {
         && parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit()))
 }
 
+fn assert_weekly_cron(cron: &str, ctx: &str) {
+    let fields: Vec<&str> = cron.split_whitespace().collect();
+    assert_eq!(
+        fields.len(),
+        5,
+        "{ctx}: expected 5-field cron expression, got `{cron}`"
+    );
+
+    let [minute, hour, dom, month, dow] = [fields[0], fields[1], fields[2], fields[3], fields[4]];
+    let valid_minute = !minute.is_empty()
+        && minute.bytes().all(|b| b.is_ascii_digit())
+        && minute.parse::<u8>().is_ok_and(|m| m <= 59);
+    assert!(
+        valid_minute,
+        "{ctx}: minute field must be a fixed number 0-59, got `{minute}`"
+    );
+
+    let valid_hour = !hour.is_empty()
+        && hour.bytes().all(|b| b.is_ascii_digit())
+        && hour.parse::<u8>().is_ok_and(|h| h <= 23);
+    assert!(
+        valid_hour,
+        "{ctx}: hour field must be a fixed number 0-23, got `{hour}`"
+    );
+
+    assert_eq!(
+        dom, "*",
+        "{ctx}: day-of-month field must be `*` for weekly schedule, got `{dom}`"
+    );
+    assert_eq!(
+        month, "*",
+        "{ctx}: month field must be `*` for weekly schedule, got `{month}`"
+    );
+
+    let valid_dow = dow.len() == 1 && matches!(dow.as_bytes()[0], b'0'..=b'7');
+    assert!(
+        valid_dow,
+        "{ctx}: day-of-week field must be a single value 0-7, got `{dow}`"
+    );
+}
+
 fn assert_no_continue_on_error(map: &serde_yaml::Mapping, ctx: &str) {
     if let Some(val) = map.get(Value::String("continue-on-error".to_owned())) {
         assert_ne!(
@@ -95,29 +146,27 @@ fn miri_workflow_has_required_triggers_toolchain_and_fail_closed_settings() {
     let schedule = map_get(on, "schedule", "miri.yml.on")
         .as_sequence()
         .expect("miri.yml.on.schedule: expected sequence");
-    assert!(
-        !schedule.is_empty(),
-        "miri.yml.on.schedule must contain at least one cron entry"
+    assert_eq!(
+        schedule.len(),
+        1,
+        "miri.yml.on.schedule must contain exactly one weekly cron entry"
     );
     let first_sched = as_mapping(&schedule[0], "miri.yml.on.schedule[0]");
     let cron = map_get(first_sched, "cron", "miri.yml.on.schedule[0]")
         .as_str()
         .expect("cron must be a string");
-    assert!(
-        !cron.trim().is_empty(),
-        "miri.yml.on.schedule[0].cron must not be empty"
-    );
+    assert_weekly_cron(cron, "miri.yml.on.schedule[0].cron");
     assert!(
         on.contains_key(Value::String("workflow_dispatch".to_owned())),
         "miri.yml.on must include `workflow_dispatch`"
     );
 
-    // 3. jobs: timeout, pinned dated nightly, no continue-on-error, runs scripts/miri.sh
+    // 3. jobs: a single job must have timeout, pinned dated nightly with miri+rust-src,
+    // no continue-on-error, and exact `bash scripts/miri.sh` without error suppression.
     let jobs = as_mapping(map_get(top, "jobs", "miri.yml"), "miri.yml.jobs");
     assert!(!jobs.is_empty(), "miri.yml.jobs must not be empty");
 
-    let mut runs_miri_script = false;
-    let mut has_dated_nightly = false;
+    let mut has_valid_miri_job = false;
 
     for (job_name, job_val) in jobs {
         let name = job_name.as_str().unwrap_or("<unknown>");
@@ -131,6 +180,7 @@ fn miri_workflow_has_required_triggers_toolchain_and_fail_closed_settings() {
             .unwrap_or_else(|| panic!("{ctx}.timeout-minutes must be a positive integer"));
         assert!(timeout > 0, "{ctx}.timeout-minutes must be > 0");
 
+        let mut job_has_dated_nightly = false;
         if let Some(env_val) = job.get(Value::String("env".to_owned())) {
             let env = as_mapping(env_val, &format!("{ctx}.env"));
             if let Some(tc) = env
@@ -141,10 +191,12 @@ fn miri_workflow_has_required_triggers_toolchain_and_fail_closed_settings() {
                     is_dated_nightly(tc),
                     "{ctx}.env.MIRI_TOOLCHAIN must be a pinned dated nightly (nightly-YYYY-MM-DD), got `{tc}`"
                 );
-                has_dated_nightly = true;
+                job_has_dated_nightly = true;
             }
         }
 
+        let mut job_installs_miri_components = false;
+        let mut job_runs_miri_script = false;
         let steps = map_get(job, "steps", &ctx)
             .as_sequence()
             .unwrap_or_else(|| panic!("{ctx}.steps: expected sequence"));
@@ -156,18 +208,34 @@ fn miri_workflow_has_required_triggers_toolchain_and_fail_closed_settings() {
                 .get(Value::String("run".to_owned()))
                 .and_then(Value::as_str)
             {
-                if run.contains("bash scripts/miri.sh") {
-                    runs_miri_script = true;
+                for forbidden in FORBIDDEN_RUN_PATTERNS {
+                    assert!(
+                        !run.contains(forbidden),
+                        "{step_ctx}.run must not suppress errors with `{forbidden}`"
+                    );
+                }
+                if run.contains("rustup toolchain install")
+                    && run.contains("MIRI_TOOLCHAIN")
+                    && run.contains("miri")
+                    && run.contains("rust-src")
+                {
+                    job_installs_miri_components = true;
+                }
+                if run.trim() == EXPECTED_MIRI_COMMAND {
+                    job_runs_miri_script = true;
                 }
             }
+        }
+
+        if job_has_dated_nightly && job_installs_miri_components && job_runs_miri_script {
+            has_valid_miri_job = true;
         }
     }
 
     assert!(
-        has_dated_nightly,
-        "miri.yml must pin MIRI_TOOLCHAIN to a dated nightly (nightly-YYYY-MM-DD)"
+        has_valid_miri_job,
+        "miri.yml must have a single job with pinned dated MIRI_TOOLCHAIN, miri+rust-src install, timeout-minutes, no continue-on-error, and exact `bash scripts/miri.sh` step"
     );
-    assert!(runs_miri_script, "miri.yml must run `bash scripts/miri.sh`");
 
     // 4. Existing ci.yml must remain untouched by Miri
     let ci_content = std::fs::read_to_string(root.join(".github/workflows/ci.yml"))
