@@ -1,0 +1,64 @@
+{
+  "arm": "direct_text2cypher",
+  "domain": "lerobot_mujoco",
+  "fixture_notice": "Synthetic fixture recording for offline testing and reproduction; not a live LLM measurement.",
+  "model_id": "fixture-synthetic-not-a-live-measurement",
+  "outputs": {
+    "lm_01_datasets_using_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' RETURN d.id AS dataset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_02_sim_assets_describing_so101": {
+      "cypher": "MATCH (a:SimulationAsset)-[:describes]->(r:Robot) WHERE r.id = 'SO-101' RETURN a.id AS id, a.format AS fmt LIMIT 20",
+      "params": {}
+    },
+    "lm_03_mjcf_assets_for_so101": {
+      "cypher": "MATCH (a:SimulationAsset)-[:describes]->(r:Robot) WHERE r.id = 'SO-101' AND a.format = 'MJCF' RETURN a.id AS asset_id, a.label AS asset_label LIMIT 20",
+      "params": {}
+    },
+    "lm_04_urdf_assets_for_so101": {
+      "cypher": "MATCH (a:SimulationAsset)-[:describes]->(r:Robot) WHERE r.id = 'SO-101' AND a.format = 'URDF' RETURN a.id AS asset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_05_apache_sim_assets_for_so101": {
+      "cypher": "MATCH (a:SimulationAsset)-[:describes]->(r:Robot) WHERE r.id = 'SO-101' AND a.license = 'Apache-2.0' RETURN a.id AS asset_id, a.format AS format LIMIT 20",
+      "params": {}
+    },
+    "lm_06_v21_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' AND d.codebase_version = 'v2.1' RETURN d.id AS dataset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_07_v30_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' AND d.codebase_version = 'v3.0' RETURN d.id AS dataset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_08_apache_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' AND d.license = 'Apache-2.0' RETURN d.id AS dataset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_09_models_derived_from_datasets": {
+      "cypher": "MATCH (m:Model)-[:trained_on]->(d:Dataset) RETURN m.id AS model_id, d.id AS dataset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_10_models_derived_from_so101_datasets": {
+      "cypher": "MATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' RETURN m.id AS model_id, d.id AS dataset_id LIMIT 20",
+      "params": {}
+    },
+    "lm_11_dataset_for_smolvla3": {
+      "cypher": "MERGE (m:Model {id: 'DozenDucc/smolvla3'}) MATCH (m)-[:derived_from]->(d:Dataset) RETURN d.id AS dataset_id, d.codebase_version AS codebase_version LIMIT 20",
+      "params": {}
+    },
+    "lm_12_depth_camera_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' AND d.camera_keys CONTAINS 'depth' RETURN d.id AS dataset_id LIMIT 20",
+      "params": {}
+    }
+  },
+  "question_set_hash": "sha256:2f1819a3fbbfbf0839c833b541d522cb697ef4a88b811ee57e9cd539ca057aff",
+  "recorded_date": "2026-12-14",
+  "recording_kind": "fixture",
+  "schema_text_sha256": "sha256:70acaff1891097e2910d3ddf6a4e364808a68c2acd4570dad45836f3a37aad09",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}

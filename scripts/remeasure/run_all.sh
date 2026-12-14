@@ -61,7 +61,7 @@ Usage: scripts/remeasure/run_all.sh [options]
 Selection:
   --only ARMS           comma-separated arm IDs; overrides the default set
                         IDs: track-a, h1, h1-live, h2, h3, track-b,
-                             track-b-exec, dry-run, field-match
+                             track-b-exec, dry-run, field-match, comparison
   --live                also run live arms (h1-live, track-b-exec) by default
   --list-arms           print the selected arm IDs and exit
   --skip-health-check   do not require GET <base-url>/models to return 200
@@ -158,6 +158,7 @@ normalize_arm() {
     track-b-exec | track_b_exec | track-b-exec-match) echo "track-b-exec" ;;
     dry-run | dry_run | dryrun) echo "dry-run" ;;
     field-match | field_match | gold-field-match | gold_field_match) echo "field-match" ;;
+    comparison | compare | intent-vs-direct | intent_vs_direct) echo "comparison" ;;
     *) echo "" ;;
   esac
 }
@@ -328,7 +329,7 @@ if [[ "$pkg_info" == "ontographia not importable" ]]; then
   NEEDS_LOCAL_IMPORT=0
   for arm in "${SELECTED[@]}"; do
     case "$arm" in
-      track-a | h1 | h2 | h3 | h1-live) NEEDS_LOCAL_IMPORT=1 ;;
+      track-a | h1 | h2 | h3 | h1-live | comparison) NEEDS_LOCAL_IMPORT=1 ;;
     esac
   done
   if [[ "$NEEDS_LOCAL_IMPORT" -eq 1 ]]; then
@@ -457,6 +458,14 @@ for arm in "${SELECTED[@]}"; do
       cmd=("${ARM_PY[@]}" examples/llm/eval/run_gold_field_match.py \
         --split track_a_v1 \
         --json-out "$OUT_DIR/json/field-match.json")
+      ;;
+    comparison)
+      set_arm_py
+      cmd=("${ARM_PY[@]}" examples/llm/eval/run_comparison.py \
+        --json-out "$OUT_DIR/json/comparison.json")
+      if [[ "$LIVE" -eq 1 ]]; then
+        cmd+=(--live --model "$MODEL_ALIAS" --base-url "$OPENAI_BASE_URL")
+      fi
       ;;
     h1-live)
       cmd=(bash scripts/remeasure/run_h1_live_repeats.sh \

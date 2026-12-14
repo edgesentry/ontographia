@@ -1,0 +1,304 @@
+{
+  "arm": "intent_first",
+  "domain": "manufacturing",
+  "fixture_notice": "Synthetic fixture recording for offline testing and reproduction; not a live LLM measurement.",
+  "model_id": "fixture-synthetic-not-a-live-measurement",
+  "outputs": {
+    "bom_suppliers_02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "product",
+            "op": "eq",
+            "property": "sku",
+            "value": "SPX-300"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "supplier",
+            "as_name": "supplier_name",
+            "property": "name"
+          }
+        ],
+        "start": {
+          "alias": "product",
+          "class": "Product"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "has_part",
+            "to": {
+              "alias": "part",
+              "class": "Part"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "supplied_by",
+            "to": {
+              "alias": "supplier",
+              "class": "Supplier"
+            }
+          }
+        ]
+      }
+    },
+    "bom_suppliers_05": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "product",
+            "op": "eq",
+            "property": "sku",
+            "value": "SPX-600"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "supplier",
+            "as_name": "supplier_name",
+            "property": "name"
+          }
+        ],
+        "start": {
+          "alias": "product",
+          "class": "Product"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "has_part",
+            "to": {
+              "alias": "part",
+              "class": "Part"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "supplied_by",
+            "to": {
+              "alias": "supplier",
+              "class": "Supplier"
+            }
+          }
+        ]
+      }
+    },
+    "line_plant_00": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "line",
+            "op": "eq",
+            "property": "name",
+            "value": "Line-1"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "plant",
+            "as_name": "plant_name",
+            "property": "name"
+          }
+        ],
+        "start": {
+          "alias": "line",
+          "class": "Line"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "located_at",
+            "to": {
+              "alias": "plant",
+              "class": "Plant"
+            }
+          }
+        ]
+      }
+    },
+    "line_plant_02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "line",
+            "op": "eq",
+            "property": "name",
+            "value": "Line-3"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "plant",
+            "as_name": "plant_name",
+            "property": "name"
+          }
+        ],
+        "start": {
+          "alias": "line",
+          "class": "Line"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "located_at",
+            "to": {
+              "alias": "plant",
+              "class": "Plant"
+            }
+          }
+        ]
+      }
+    },
+    "lot_defect_01": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "lot",
+            "op": "eq",
+            "property": "status",
+            "value": "released"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "defect",
+            "as_name": "defect_code",
+            "property": "code"
+          }
+        ],
+        "start": {
+          "alias": "lot",
+          "class": "Lot"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "has_defect",
+            "to": {
+              "alias": "defect",
+              "class": "DefectType"
+            }
+          }
+        ]
+      }
+    },
+    "lot_defect_07": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "lot",
+            "op": "eq",
+            "property": "status",
+            "value": "rework"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "defect",
+            "as_name": "defect_code",
+            "property": "code"
+          }
+        ],
+        "start": {
+          "alias": "lot",
+          "class": "Lot"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "has_defect",
+            "to": {
+              "alias": "defect",
+              "class": "DefectType"
+            }
+          }
+        ]
+      }
+    },
+    "lot_line_00": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "lot",
+            "op": "eq",
+            "property": "lot_id",
+            "value": "LOT-0001"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "line",
+            "as_name": "line_name",
+            "property": "name"
+          }
+        ],
+        "start": {
+          "alias": "lot",
+          "class": "Lot"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "produced_on",
+            "to": {
+              "alias": "line",
+              "class": "Line"
+            }
+          }
+        ]
+      }
+    },
+    "lot_line_01": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "lot",
+            "op": "eq",
+            "property": "lot_id",
+            "value": "LOT-0002"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "line",
+            "as_name": "line_name",
+            "property": "name"
+          }
+        ],
+        "start": {
+          "alias": "lot",
+          "class": "Lot"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "produced_on",
+            "to": {
+              "alias": "line",
+              "class": "Line"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "question_set_hash": "sha256:7864c4d028b0b32d65dd8d9a4cda1d9c1f483c0beb3b6ffcc6802c9f3ea84c00",
+  "recorded_date": "2026-12-14",
+  "recording_kind": "fixture",
+  "schema_text_sha256": "sha256:9ce83d17dfd2e39e702a30707759499f676b0b3bebe513a19cc2699641ac866f",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}

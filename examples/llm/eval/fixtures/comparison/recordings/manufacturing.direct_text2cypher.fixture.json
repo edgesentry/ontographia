@@ -1,0 +1,48 @@
+{
+  "arm": "direct_text2cypher",
+  "domain": "manufacturing",
+  "fixture_notice": "Synthetic fixture recording for offline testing and reproduction; not a live LLM measurement.",
+  "model_id": "fixture-synthetic-not-a-live-measurement",
+  "outputs": {
+    "bom_suppliers_02": {
+      "cypher": "MATCH (p:Product)-[:has_part]->(pt:Part)-[:supplied_by]->(s:Supplier) WHERE p.sku = 'SPX-300' RETURN s.name AS supplier_name LIMIT 20",
+      "params": {}
+    },
+    "bom_suppliers_05": {
+      "cypher": "MATCH (p:Product)-[:has_part]->(pt:Part)-[:supplied_by]->(s:Supplier) WHERE p.sku = 'SPX-600' RETURN s.name AS name LIMIT 20",
+      "params": {}
+    },
+    "line_plant_00": {
+      "cypher": "MATCH (l:Line)-[:located_at]->(pl:Plant) WHERE l.name = 'Line-1' RETURN pl.name AS plant_name LIMIT 20",
+      "params": {}
+    },
+    "line_plant_02": {
+      "cypher": "MATCH (l:Line)-[:located_in]->(pl:Plant) WHERE l.name = 'Line-3' RETURN pl.name AS plant_name LIMIT 20",
+      "params": {}
+    },
+    "lot_defect_01": {
+      "cypher": "MATCH (l:Lot)-[:has_defect]->(d:DefectType) WHERE l.status = 'released' RETURN d.code AS defect_code LIMIT 20",
+      "params": {}
+    },
+    "lot_defect_07": {
+      "cypher": "MATCH (l:Lot)-[:has_defect]->(d:DefectType) WHERE l.status = 'rework' RETURN d.code AS defect_code LIMIT 20",
+      "params": {}
+    },
+    "lot_line_00": {
+      "cypher": "MATCH (l:Lot)-[:produced_on]->(ln:Line) WHERE l.lot_id = 'LOT-0001' RETURN ln.name AS line_name LIMIT 20",
+      "params": {}
+    },
+    "lot_line_01": {
+      "cypher": "MATCH (l:Lot)-[:produced_on]->(ln:Line) WHERE l.lot_id = 'LOT-0002' RETURN ln.name AS line_name LIMIT 20",
+      "params": {}
+    }
+  },
+  "question_set_hash": "sha256:7864c4d028b0b32d65dd8d9a4cda1d9c1f483c0beb3b6ffcc6802c9f3ea84c00",
+  "recorded_date": "2026-12-14",
+  "recording_kind": "fixture",
+  "schema_text_sha256": "sha256:9ce83d17dfd2e39e702a30707759499f676b0b3bebe513a19cc2699641ac866f",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}

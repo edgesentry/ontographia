@@ -1,0 +1,497 @@
+{
+  "arm": "intent_first",
+  "domain": "lerobot_mujoco",
+  "fixture_notice": "Synthetic fixture recording for offline testing and reproduction; not a live LLM measurement.",
+  "model_id": "fixture-synthetic-not-a-live-measurement",
+  "outputs": {
+    "lm_01_datasets_using_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "dataset",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_02_sim_assets_describing_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "as_name": "asset_id",
+            "property": "id"
+          },
+          {
+            "alias": "asset",
+            "as_name": "format",
+            "property": "format"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_03_mjcf_assets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "asset",
+            "op": "eq",
+            "property": "format",
+            "value": "MJCF"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "as_name": "asset_id",
+            "property": "id"
+          },
+          {
+            "alias": "asset",
+            "as_name": "asset_label",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_04_urdf_assets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "asset",
+            "op": "eq",
+            "property": "format",
+            "value": "URDF"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "as_name": "asset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_05_apache_sim_assets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "asset",
+            "op": "eq",
+            "property": "license",
+            "value": "Apache-2.0"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "as_name": "asset_id",
+            "property": "id"
+          },
+          {
+            "alias": "asset",
+            "as_name": "format",
+            "property": "format"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_06_v21_datasets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "dataset",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v2.1"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "dataset",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_07_v30_datasets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "dataset",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v3.0"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "dataset",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_08_apache_datasets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "dataset",
+            "op": "eq",
+            "property": "license",
+            "value": "Apache-2.0"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "dataset",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_09_models_derived_from_datasets": {
+      "intent": {
+        "filter": [],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "model",
+            "as_name": "model_id",
+            "property": "id"
+          },
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "model",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "dataset",
+              "class": "Dataset"
+            }
+          }
+        ]
+      }
+    },
+    "lm_10_models_derived_from_so101_datasets": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "model",
+            "as_name": "model_id",
+            "property": "id"
+          },
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "model",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "dataset",
+              "class": "Dataset"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_11_dataset_for_smolvla3": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "model",
+            "op": "eq",
+            "property": "id",
+            "value": "DozenDucc/smolvla3"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          },
+          {
+            "alias": "dataset",
+            "as_name": "codebase_version",
+            "property": "codebase_version"
+          }
+        ],
+        "start": {
+          "alias": "model",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "dataset",
+              "class": "Dataset"
+            }
+          }
+        ]
+      }
+    },
+    "lm_12_depth_camera_datasets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "id",
+            "value": "SO-101"
+          },
+          {
+            "alias": "dataset",
+            "op": "contains",
+            "property": "camera_keys",
+            "value": "depth"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "dataset",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "dataset",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "question_set_hash": "sha256:2f1819a3fbbfbf0839c833b541d522cb697ef4a88b811ee57e9cd539ca057aff",
+  "recorded_date": "2026-12-14",
+  "recording_kind": "fixture",
+  "schema_text_sha256": "sha256:70acaff1891097e2910d3ddf6a4e364808a68c2acd4570dad45836f3a37aad09",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}

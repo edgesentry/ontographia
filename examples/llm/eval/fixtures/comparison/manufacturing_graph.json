@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "domain": "manufacturing",
+  "description": "Deterministic in-memory manufacturing graph fixture covering the track_a_v1 held-out test split for offline execution scoring (issue #226).",
+  "nodes": [
+    {"id": "prod-spx-300", "label": "Product", "properties": {"sku": "SPX-300", "name": "SmartPump X300"}},
+    {"id": "prod-spx-600", "label": "Product", "properties": {"sku": "SPX-600", "name": "SmartPump X600"}},
+    {"id": "part-p301", "label": "Part", "properties": {"part_number": "P-301", "name": "Impeller-300", "lead_time_days": 14}},
+    {"id": "part-p302", "label": "Part", "properties": {"part_number": "P-302", "name": "Seal-300", "lead_time_days": 7}},
+    {"id": "part-p601", "label": "Part", "properties": {"part_number": "P-601", "name": "Housing-600", "lead_time_days": 21}},
+    {"id": "sup-mikro", "label": "Supplier", "properties": {"name": "MikroMotors", "tier": 1, "country": "JP"}},
+    {"id": "sup-formtech", "label": "Supplier", "properties": {"name": "FormTech", "tier": 1, "country": "DE"}},
+    {"id": "sup-apex", "label": "Supplier", "properties": {"name": "ApexCasting", "tier": 2, "country": "US"}},
+    {"id": "plant-nagoya", "label": "Plant", "properties": {"name": "Nagoya Plant", "region": "APAC"}},
+    {"id": "plant-osaka", "label": "Plant", "properties": {"name": "Osaka Plant", "region": "APAC"}},
+    {"id": "line-1", "label": "Line", "properties": {"name": "Line-1"}},
+    {"id": "line-2", "label": "Line", "properties": {"name": "Line-2"}},
+    {"id": "line-3", "label": "Line", "properties": {"name": "Line-3"}},
+    {"id": "lot-0001", "label": "Lot", "properties": {"lot_id": "LOT-0001", "quantity": 500, "status": "released"}},
+    {"id": "lot-0002", "label": "Lot", "properties": {"lot_id": "LOT-0002", "quantity": 250, "status": "rework"}},
+    {"id": "def-scratch", "label": "DefectType", "properties": {"code": "SURFACE_SCRATCH", "description": "Minor surface scratch"}},
+    {"id": "def-leak", "label": "DefectType", "properties": {"code": "SEAL_LEAK", "description": "Pressure test leak"}}
+  ],
+  "edges": [
+    {"from": "prod-spx-300", "to": "part-p301", "type": "has_part", "properties": {}},
+    {"from": "prod-spx-300", "to": "part-p302", "type": "has_part", "properties": {}},
+    {"from": "prod-spx-600", "to": "part-p601", "type": "has_part", "properties": {}},
+    {"from": "part-p301", "to": "sup-mikro", "type": "supplied_by", "properties": {}},
+    {"from": "part-p302", "to": "sup-formtech", "type": "supplied_by", "properties": {}},
+    {"from": "part-p601", "to": "sup-apex", "type": "supplied_by", "properties": {}},
+    {"from": "line-1", "to": "plant-nagoya", "type": "located_at", "properties": {}},
+    {"from": "line-2", "to": "plant-nagoya", "type": "located_at", "properties": {}},
+    {"from": "line-3", "to": "plant-osaka", "type": "located_at", "properties": {}},
+    {"from": "lot-0001", "to": "line-1", "type": "produced_on", "properties": {}},
+    {"from": "lot-0002", "to": "line-3", "type": "produced_on", "properties": {}},
+    {"from": "lot-0001", "to": "def-scratch", "type": "has_defect", "properties": {}},
+    {"from": "lot-0002", "to": "def-leak", "type": "has_defect", "properties": {}}
+  ]
+}

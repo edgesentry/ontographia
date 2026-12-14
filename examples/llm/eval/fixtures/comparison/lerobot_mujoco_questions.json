@@ -1,0 +1,276 @@
+{
+  "schema_version": "1.0",
+  "domain": "lerobot_mujoco",
+  "ontology": "examples/llm/eval/fixtures/priora/lineage.linkml.yaml",
+  "snapshot_id": "so101-20261213-49125718560-1",
+  "questions": [
+    {
+      "id": "lm_01_datasets_using_so101",
+      "question": "Which LeRobot datasets use the SO-101 robot?",
+      "intent": {
+        "start": {"class": "Dataset", "alias": "dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"}
+        ],
+        "return": [
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_02_sim_assets_describing_so101",
+      "question": "Which simulation assets describe the SO-101 robot?",
+      "intent": {
+        "start": {"class": "SimulationAsset", "alias": "asset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"}
+        ],
+        "return": [
+          {"alias": "asset", "property": "id", "as_name": "asset_id"},
+          {"alias": "asset", "property": "format", "as_name": "format"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_03_mjcf_assets_for_so101",
+      "question": "Which MuJoCo MJCF simulation assets describe the SO-101 robot?",
+      "intent": {
+        "start": {"class": "SimulationAsset", "alias": "asset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "asset", "property": "format", "op": "eq", "value": "MJCF"}
+        ],
+        "return": [
+          {"alias": "asset", "property": "id", "as_name": "asset_id"},
+          {"alias": "asset", "property": "label", "as_name": "asset_label"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_04_urdf_assets_for_so101",
+      "question": "Which URDF simulation assets describe the SO-101 robot?",
+      "intent": {
+        "start": {"class": "SimulationAsset", "alias": "asset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "asset", "property": "format", "op": "eq", "value": "URDF"}
+        ],
+        "return": [
+          {"alias": "asset", "property": "id", "as_name": "asset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_05_apache_sim_assets_for_so101",
+      "question": "Which Apache-2.0 licensed simulation assets describe the SO-101 robot?",
+      "intent": {
+        "start": {"class": "SimulationAsset", "alias": "asset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "asset", "property": "license", "op": "eq", "value": "Apache-2.0"}
+        ],
+        "return": [
+          {"alias": "asset", "property": "id", "as_name": "asset_id"},
+          {"alias": "asset", "property": "format", "as_name": "format"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_06_v21_datasets_for_so101",
+      "question": "Which LeRobot v2.1 datasets use the SO-101 robot?",
+      "intent": {
+        "start": {"class": "Dataset", "alias": "dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "dataset", "property": "codebase_version", "op": "eq", "value": "v2.1"}
+        ],
+        "return": [
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_07_v30_datasets_for_so101",
+      "question": "Which LeRobot v3.0 datasets use the SO-101 robot?",
+      "intent": {
+        "start": {"class": "Dataset", "alias": "dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "dataset", "property": "codebase_version", "op": "eq", "value": "v3.0"}
+        ],
+        "return": [
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_08_apache_datasets_for_so101",
+      "question": "Which Apache-2.0 licensed datasets use the SO-101 robot?",
+      "intent": {
+        "start": {"class": "Dataset", "alias": "dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "dataset", "property": "license", "op": "eq", "value": "Apache-2.0"}
+        ],
+        "return": [
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_09_models_derived_from_datasets",
+      "question": "Which models are derived from a recorded dataset, and which dataset id is each derived from?",
+      "intent": {
+        "start": {"class": "Model", "alias": "model"},
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {"class": "Dataset", "alias": "dataset"}
+          }
+        ],
+        "filter": [],
+        "return": [
+          {"alias": "model", "property": "id", "as_name": "model_id"},
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_10_models_derived_from_so101_datasets",
+      "question": "Which models are derived from a dataset that uses the SO-101 robot?",
+      "intent": {
+        "start": {"class": "Model", "alias": "model"},
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {"class": "Dataset", "alias": "dataset"}
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"}
+        ],
+        "return": [
+          {"alias": "model", "property": "id", "as_name": "model_id"},
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_11_dataset_for_smolvla3",
+      "question": "Which dataset is the model DozenDucc/smolvla3 derived from?",
+      "intent": {
+        "start": {"class": "Model", "alias": "model"},
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {"class": "Dataset", "alias": "dataset"}
+          }
+        ],
+        "filter": [
+          {"alias": "model", "property": "id", "op": "eq", "value": "DozenDucc/smolvla3"}
+        ],
+        "return": [
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"},
+          {"alias": "dataset", "property": "codebase_version", "as_name": "codebase_version"}
+        ],
+        "limit": 20
+      }
+    },
+    {
+      "id": "lm_12_depth_camera_datasets_for_so101",
+      "question": "Which datasets using the SO-101 robot include depth camera keys?",
+      "intent": {
+        "start": {"class": "Dataset", "alias": "dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"class": "Robot", "alias": "robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "robot", "property": "id", "op": "eq", "value": "SO-101"},
+          {"alias": "dataset", "property": "camera_keys", "op": "contains", "value": "depth"}
+        ],
+        "return": [
+          {"alias": "dataset", "property": "id", "as_name": "dataset_id"}
+        ],
+        "limit": 20
+      }
+    }
+  ]
+}

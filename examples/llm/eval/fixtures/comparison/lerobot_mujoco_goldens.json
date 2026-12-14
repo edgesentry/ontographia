@@ -1,0 +1,84 @@
+{
+  "cases": {
+    "lm_01_datasets_using_so101": {
+      "params": {
+        "param_0": "SO-101"
+      },
+      "query": "CYPHER 25\nMATCH (dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0\nRETURN dataset.id AS dataset_id\nLIMIT 20"
+    },
+    "lm_02_sim_assets_describing_so101": {
+      "params": {
+        "param_0": "SO-101"
+      },
+      "query": "CYPHER 25\nMATCH (asset:SimulationAsset)-[:describes]->(robot:Robot)\nFILTER robot.id = $param_0\nRETURN asset.id AS asset_id, asset.format AS format\nLIMIT 20"
+    },
+    "lm_03_mjcf_assets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "MJCF"
+      },
+      "query": "CYPHER 25\nMATCH (asset:SimulationAsset)-[:describes]->(robot:Robot)\nFILTER robot.id = $param_0 AND asset.format = $param_1\nRETURN asset.id AS asset_id, asset.label AS asset_label\nLIMIT 20"
+    },
+    "lm_04_urdf_assets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "URDF"
+      },
+      "query": "CYPHER 25\nMATCH (asset:SimulationAsset)-[:describes]->(robot:Robot)\nFILTER robot.id = $param_0 AND asset.format = $param_1\nRETURN asset.id AS asset_id\nLIMIT 20"
+    },
+    "lm_05_apache_sim_assets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "Apache-2.0"
+      },
+      "query": "CYPHER 25\nMATCH (asset:SimulationAsset)-[:describes]->(robot:Robot)\nFILTER robot.id = $param_0 AND asset.license = $param_1\nRETURN asset.id AS asset_id, asset.format AS format\nLIMIT 20"
+    },
+    "lm_06_v21_datasets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "v2.1"
+      },
+      "query": "CYPHER 25\nMATCH (dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0 AND dataset.codebase_version = $param_1\nRETURN dataset.id AS dataset_id\nLIMIT 20"
+    },
+    "lm_07_v30_datasets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "v3.0"
+      },
+      "query": "CYPHER 25\nMATCH (dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0 AND dataset.codebase_version = $param_1\nRETURN dataset.id AS dataset_id\nLIMIT 20"
+    },
+    "lm_08_apache_datasets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "Apache-2.0"
+      },
+      "query": "CYPHER 25\nMATCH (dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0 AND dataset.license = $param_1\nRETURN dataset.id AS dataset_id\nLIMIT 20"
+    },
+    "lm_09_models_derived_from_datasets": {
+      "params": {},
+      "query": "CYPHER 25\nMATCH (model:Model)-[:derived_from]->(dataset:Dataset)\nRETURN model.id AS model_id, dataset.id AS dataset_id\nLIMIT 20"
+    },
+    "lm_10_models_derived_from_so101_datasets": {
+      "params": {
+        "param_0": "SO-101"
+      },
+      "query": "CYPHER 25\nMATCH (model:Model)-[:derived_from]->(dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0\nRETURN model.id AS model_id, dataset.id AS dataset_id\nLIMIT 20"
+    },
+    "lm_11_dataset_for_smolvla3": {
+      "params": {
+        "param_0": "DozenDucc/smolvla3"
+      },
+      "query": "CYPHER 25\nMATCH (model:Model)-[:derived_from]->(dataset:Dataset)\nFILTER model.id = $param_0\nRETURN dataset.id AS dataset_id, dataset.codebase_version AS codebase_version\nLIMIT 20"
+    },
+    "lm_12_depth_camera_datasets_for_so101": {
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "depth"
+      },
+      "query": "CYPHER 25\nMATCH (dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0 AND dataset.camera_keys CONTAINS $param_1\nRETURN dataset.id AS dataset_id\nLIMIT 20"
+    }
+  },
+  "domain": "lerobot_mujoco",
+  "ontology": "examples/llm/eval/fixtures/priora/lineage.linkml.yaml",
+  "schema_version": "1.0"
+}

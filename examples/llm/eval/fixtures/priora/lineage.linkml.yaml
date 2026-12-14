@@ -1,0 +1,301 @@
+id: https://edgesentry.io/priora/lineage
+name: priora-lineage
+linkml_version: 1.7.0
+description: >-
+  LinkML representation of the priora robotics lineage ontology (ported from
+  edgesentry/priora for Ontographia offline evaluation; issue #226). Covers
+  robots, simulation assets (URDF/MJCF), LeRobot datasets, models, evaluations,
+  hardware validations, and conflicts.
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  priora: https://edgesentry.io/priora/lineage#
+
+default_range: string
+
+classes:
+  Robot:
+    description: Physical robot referenced by recorded data
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+  SimulationAsset:
+    description: Definition asset such as URDF, MJCF, or Space, distinguished by format
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - format
+      - describes_evidence_kind
+      - describes_asserting_source
+      - overview_commit
+      - overview_commit_asserting_source
+      - upstream_commit
+      - upstream_commit_asserting_source
+      - describes
+  Dataset:
+    description: Recorded dataset published at a source URL
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - info_json_url
+      - codebase_version
+      - fps
+      - fps_typed
+      - camera_keys
+      - action_names
+      - action_shape
+      - state_names
+      - state_shape
+      - uses
+  Model:
+    description: Model derived from a dataset
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - derived_from
+      - evaluated_in
+      - validated_in
+  SimulationEvaluation:
+    description: Public simulation evaluation named by one source record; a provenance field the record lacks stays absent
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - model_version
+      - environment_version
+      - seed
+      - metric
+      - score
+      - run_on
+  OpenedEvaluationSource:
+    description: Opened public evaluation page recorded in the candidate list without a source-asserted linkable simulation evaluation
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - missing_required_field
+      - seed
+      - score
+  RealHardwareValidation:
+    description: Public real-hardware validation named by one source record; a provenance field the record lacks stays absent
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - model_version
+      - hardware_version
+      - seed
+      - metric
+      - score
+      - performed_on
+  RealHardwareValidationAbsence:
+    description: Recorded statement that no opened public source in the run asserts a linkable real-hardware validation
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - statement
+      - checked_source_count
+      - documents_absence_for
+  OpenedHardwareValidationSource:
+    description: Opened public evaluation-candidate page recorded without a source-asserted linkable real-hardware validation
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - missing_required_field
+      - seed
+      - score
+  Conflict:
+    description: Recorded disagreement between public claims; stays unresolved unless a declared structured field resolves a name-inferred claim
+    slots:
+      - id
+      - subject
+      - status
+      - claim_value
+      - claim_source_url
+      - claim_evidence_kind
+      - resolution_rule
+      - resolved_value
+      - resolved_source_url
+      - disputes_dataset
+      - disputes_asset
+
+slots:
+  # Relationships
+  derived_from:
+    range: Dataset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  uses:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  describes:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  evaluated_in:
+    range: SimulationEvaluation
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  run_on:
+    range: SimulationAsset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  validated_in:
+    range: RealHardwareValidation
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  performed_on:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  documents_absence_for:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  disputes_dataset:
+    range: Dataset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+  disputes_asset:
+    range: SimulationAsset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+
+  # Node properties
+  id:
+    range: string
+    identifier: true
+  label:
+    range: string
+  source_url:
+    range: uri
+  retrieved_at:
+    range: datetime
+  license:
+    range: string
+  license_raw:
+    range: string
+  format:
+    range: string
+  describes_evidence_kind:
+    range: string
+  describes_asserting_source:
+    range: uri
+  overview_commit:
+    range: string
+  overview_commit_asserting_source:
+    range: uri
+  upstream_commit:
+    range: string
+  upstream_commit_asserting_source:
+    range: uri
+  info_json_url:
+    range: uri
+  codebase_version:
+    range: string
+  fps:
+    range: string
+  fps_typed:
+    range: string
+  camera_keys:
+    range: string
+  action_names:
+    range: string
+  action_shape:
+    range: string
+  state_names:
+    range: string
+  state_shape:
+    range: string
+  model_version:
+    range: string
+  environment_version:
+    range: string
+  hardware_version:
+    range: string
+  seed:
+    range: string
+  metric:
+    range: string
+  score:
+    range: string
+  missing_required_field:
+    range: string
+  statement:
+    range: string
+  checked_source_count:
+    range: string
+  subject:
+    range: string
+  status:
+    range: string
+  claim_value:
+    range: string
+  claim_source_url:
+    range: uri
+  claim_evidence_kind:
+    range: string
+  resolution_rule:
+    range: string
+  resolved_value:
+    range: string
+  resolved_source_url:
+    range: uri

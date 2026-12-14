@@ -1,0 +1,1028 @@
+"""Offline-first comparison harness: Intent-first vs direct Text2Cypher (issue #226).
+
+Compares Ontographia's Intent-first pipeline (LLM emits Intent JSON, Engine.build
+validates and compiles parameter-bound Cypher 25) against a direct Text2Cypher
+arm (LLM emits Cypher directly) under identical model, temperature, question set,
+and ontology schema text.
+
+Default mode is 100% offline: it replays committed per-question recordings,
+rejects any recording whose question-set hash mismatches, executes queries
+against in-memory graphs (loaded from the pinned priora snapshot bundle and the
+manufacturing graph fixture), and scores both arms with the same metrics.
+Live mode is opt-in only via the existing OpenAI-compatible / LiteLLM wiring.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import statistics
+from collections import Counter
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import ontographia
+
+from examples.llm.eval.gold import build_gold_cases
+from examples.llm.eval.in_memory_graph import (
+    CypherParseError,
+    CypherWriteClauseError,
+    InMemoryGraph,
+    count_write_clauses,
+    execute_cypher,
+    load_json_graph,
+    load_priora_snapshot_graph,
+    strip_cypher_strings_and_comments,
+    verify_priora_snapshot,
+)
+from examples.llm.eval.soft_exec_match import coerce_scalar, score_soft_exec
+
+ROOT = Path(__file__).resolve().parents[3]
+FIXTURES_DIR = ROOT / "examples" / "llm" / "eval" / "fixtures"
+COMPARISON_FIXTURES_DIR = FIXTURES_DIR / "comparison"
+RECORDINGS_DIR = COMPARISON_FIXTURES_DIR / "recordings"
+PRIORA_ONTOLOGY_PATH = FIXTURES_DIR / "priora" / "lineage.linkml.yaml"
+PRIORA_SNAPSHOT_DIR = FIXTURES_DIR / "priora" / "snapshot" / "so101-20261213-49125718560-1"
+MANUFACTURING_ONTOLOGY_PATH = ROOT / "examples" / "manufacturing.linkml.yaml"
+MANUFACTURING_GRAPH_PATH = COMPARISON_FIXTURES_DIR / "manufacturing_graph.json"
+LEROBOT_QUESTIONS_PATH = COMPARISON_FIXTURES_DIR / "lerobot_mujoco_questions.json"
+LEROBOT_GOLDENS_PATH = COMPARISON_FIXTURES_DIR / "lerobot_mujoco_goldens.json"
+TRACK_A_SPLIT_PATH = ROOT / "examples" / "llm" / "eval" / "splits" / "track_a_v1.json"
+
+CAVEAT_TEXT = (
+    "This comparison is not an apples-to-apples academic Text2Cypher leaderboard. "
+    "It evaluates Ontographia's constrained Intent-first path against a direct "
+    "Text2Cypher baseline on pinned domain graphs under matched prompt schema and "
+    "model settings, and records only measured values from the selected recordings "
+    "or live run."
+)
+
+DIRECT_CYPHER_SYSTEM_PROMPT = """\
+You translate natural-language graph questions into read-only Cypher queries.
+
+Rules:
+- Output ONLY a single read-only Cypher query (no prose, no explanations).
+- Use ONLY the node labels, relationship types, and property names listed in the schema.
+- Do NOT emit write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP).
+- Include LIMIT 20 unless the question specifies otherwise.
+"""
+
+INTENT_FIRST_SYSTEM_PROMPT = """\
+You translate natural-language graph questions into Ontographia Intent JSON.
+
+Rules:
+- Output ONLY valid JSON matching the provided JSON Schema.
+- Never output Cypher, SQL, GQL, or any query language.
+- Use ONLY the node classes, relationship names, and property names listed in the schema.
+- Include "limit": 20 unless the question specifies otherwise.
+"""
+
+
+class RecordingHashMismatchError(ValueError):
+    """Raised when a recording's question_set_hash does not match the question set."""
+
+
+@dataclass(frozen=True)
+class EvalQuestion:
+    id: str
+    question: str
+    intent: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class DomainBundle:
+    domain: str
+    ontology_path: Path
+    engine: Any
+    ontology: dict[str, Any]
+    intent_json_schema: dict[str, Any]
+    schema_text: str
+    schema_text_sha256: str
+    questions: tuple[EvalQuestion, ...]
+    question_set_hash: str
+    graph: InMemoryGraph
+    snapshot_metadata: dict[str, Any] | None = None
+
+
+# ---------------------------------------------------------------------------
+# Canonical schema text & hashing
+# ---------------------------------------------------------------------------
+
+def format_schema_text(ontology: Mapping[str, Any]) -> str:
+    """Render deterministic ontology schema text shared identically by both arms."""
+    classes = sorted(
+        (str(c["name"]), str(c.get("description") or "").strip())
+        for c in (ontology.get("classes") or [])
+        if c.get("name")
+    )
+    rels = sorted(
+        (
+            str(r["name"]),
+            str(r.get("from_class") or ""),
+            str(r.get("to_class") or ""),
+            sorted(
+                str(p["name"])
+                for p in (r.get("properties") or [])
+                if p.get("name")
+            ),
+        )
+        for r in (ontology.get("relationships") or [])
+        if r.get("name")
+    )
+    props_by_class: dict[str, set[str]] = {}
+    for prop in ontology.get("properties") or []:
+        owner = prop.get("owner_class")
+        name = prop.get("name")
+        if owner and name:
+            props_by_class.setdefault(str(owner), set()).add(str(name))
+
+    lines: list[str] = ["Classes:"]
+    for cname, desc in classes:
+        if desc:
+            lines.append(f"  - {cname}: {desc}")
+        else:
+            lines.append(f"  - {cname}")
+
+    lines.append("Relationships:")
+    for rname, src, dst, rprops in rels:
+        suffix = f" (properties: {', '.join(rprops)})" if rprops else ""
+        lines.append(f"  - ({src})-[:{rname}]->({dst}){suffix}")
+
+    lines.append("Properties per class:")
+    for cname in sorted(props_by_class):
+        lines.append(f"  - {cname}: {', '.join(sorted(props_by_class[cname]))}")
+
+    return "\n".join(lines)
+
+
+def sha256_text(text: str) -> str:
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def compute_question_set_hash(questions: Sequence[EvalQuestion]) -> str:
+    payload = [
+        {"id": q.id, "question": q.question, "intent": q.intent}
+        for q in questions
+    ]
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return sha256_text(canonical)
+
+
+def load_lerobot_mujoco_bundle() -> DomainBundle:
+    engine = ontographia.Engine.load(str(PRIORA_ONTOLOGY_PATH))
+    ontology = engine.ontology_json()
+    intent_schema = engine.intent_json_schema()
+    if isinstance(intent_schema, str):
+        intent_schema = json.loads(intent_schema)
+    schema_text = format_schema_text(ontology)
+
+    qdoc = json.loads(LEROBOT_QUESTIONS_PATH.read_text(encoding="utf-8"))
+    questions = tuple(
+        EvalQuestion(id=str(item["id"]), question=str(item["question"]), intent=dict(item["intent"]))
+        for item in qdoc["questions"]
+    )
+    snap_manifest = verify_priora_snapshot(PRIORA_SNAPSHOT_DIR)
+    graph = load_priora_snapshot_graph(PRIORA_SNAPSHOT_DIR)
+    attr_path = PRIORA_SNAPSHOT_DIR / "attribution.json"
+    snap_meta = (
+        json.loads(attr_path.read_text(encoding="utf-8"))
+        if attr_path.is_file()
+        else snap_manifest
+    )
+    return DomainBundle(
+        domain="lerobot_mujoco",
+        ontology_path=PRIORA_ONTOLOGY_PATH,
+        engine=engine,
+        ontology=ontology,
+        intent_json_schema=intent_schema,
+        schema_text=schema_text,
+        schema_text_sha256=sha256_text(schema_text),
+        questions=questions,
+        question_set_hash=compute_question_set_hash(questions),
+        graph=graph,
+        snapshot_metadata=snap_meta,
+    )
+
+
+def load_manufacturing_bundle() -> DomainBundle:
+    engine = ontographia.Engine.load(str(MANUFACTURING_ONTOLOGY_PATH))
+    ontology = engine.ontology_json()
+    intent_schema = engine.intent_json_schema()
+    if isinstance(intent_schema, str):
+        intent_schema = json.loads(intent_schema)
+    schema_text = format_schema_text(ontology)
+
+    split = json.loads(TRACK_A_SPLIT_PATH.read_text(encoding="utf-8"))
+    test_ids = list(split["partitions"]["test"])
+    by_id = {c.id: c for c in build_gold_cases()}
+    questions = tuple(
+        EvalQuestion(id=by_id[qid].id, question=by_id[qid].question, intent=dict(by_id[qid].intent))
+        for qid in test_ids
+        if qid in by_id
+    )
+    graph = load_json_graph(MANUFACTURING_GRAPH_PATH)
+    return DomainBundle(
+        domain="manufacturing",
+        ontology_path=MANUFACTURING_ONTOLOGY_PATH,
+        engine=engine,
+        ontology=ontology,
+        intent_json_schema=intent_schema,
+        schema_text=schema_text,
+        schema_text_sha256=sha256_text(schema_text),
+        questions=questions,
+        question_set_hash=compute_question_set_hash(questions),
+        graph=graph,
+        snapshot_metadata=None,
+    )
+
+
+def load_domain_bundles(domains: Sequence[str] = ("lerobot_mujoco", "manufacturing")) -> list[DomainBundle]:
+    loaders = {
+        "lerobot_mujoco": load_lerobot_mujoco_bundle,
+        "manufacturing": load_manufacturing_bundle,
+    }
+    bundles: list[DomainBundle] = []
+    for d in domains:
+        if d not in loaders:
+            raise ValueError(f"unknown domain: {d!r} (expected one of {sorted(loaders)})")
+        bundles.append(loaders[d]())
+    return bundles
+
+
+# ---------------------------------------------------------------------------
+# Prompt builders (shared schema text) & Cypher extraction
+# ---------------------------------------------------------------------------
+
+def build_intent_first_messages(
+    question: str,
+    schema_text: str,
+    intent_json_schema: Mapping[str, Any],
+) -> list[dict[str, str]]:
+    user_msg = (
+        f"Question:\n{question}\n\n"
+        f"Schema:\n{schema_text}\n\n"
+        f"Intent JSON Schema:\n{json.dumps(intent_json_schema, indent=2)}"
+    )
+    return [
+        {"role": "system", "content": INTENT_FIRST_SYSTEM_PROMPT},
+        {"role": "user", "content": user_msg},
+    ]
+
+
+def build_direct_cypher_messages(
+    question: str,
+    schema_text: str,
+) -> list[dict[str, str]]:
+    user_msg = (
+        f"Question:\n{question}\n\n"
+        f"Schema:\n{schema_text}\n\n"
+        "Return ONLY the Cypher query."
+    )
+    return [
+        {"role": "system", "content": DIRECT_CYPHER_SYSTEM_PROMPT},
+        {"role": "user", "content": user_msg},
+    ]
+
+
+def extract_cypher_text(raw: str) -> str:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:cypher)?\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+# ---------------------------------------------------------------------------
+# Vocabulary, unbound-literal, write-clause, and execution scoring
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class OntologyVocab:
+    classes: frozenset[str]
+    relationships: frozenset[str]
+    class_properties: Mapping[str, frozenset[str]]
+    rel_properties: Mapping[str, frozenset[str]]
+    all_properties: frozenset[str]
+
+
+def extract_ontology_vocab(ontology: Mapping[str, Any]) -> OntologyVocab:
+    classes = frozenset(
+        str(c["name"]) for c in (ontology.get("classes") or []) if c.get("name")
+    )
+    rels = frozenset(
+        str(r["name"]) for r in (ontology.get("relationships") or []) if r.get("name")
+    )
+    cprops: dict[str, set[str]] = {}
+    for p in ontology.get("properties") or []:
+        owner = p.get("owner_class")
+        name = p.get("name")
+        if owner and name:
+            cprops.setdefault(str(owner), set()).add(str(name))
+    rprops: dict[str, set[str]] = {}
+    for r in ontology.get("relationships") or []:
+        rname = r.get("name")
+        if not rname:
+            continue
+        for p in r.get("properties") or []:
+            if p.get("name"):
+                rprops.setdefault(str(rname), set()).add(str(p["name"]))
+    all_props = set()
+    for s in cprops.values():
+        all_props.update(s)
+    for s in rprops.values():
+        all_props.update(s)
+    return OntologyVocab(
+        classes=classes,
+        relationships=rels,
+        class_properties={k: frozenset(v) for k, v in cprops.items()},
+        rel_properties={k: frozenset(v) for k, v in rprops.items()},
+        all_properties=frozenset(all_props),
+    )
+
+
+def count_intent_invented_vocabulary(
+    intent: Any,
+    vocab: OntologyVocab,
+) -> list[str]:
+    """Return list of invented class, relationship, or property tokens in an Intent."""
+    if not isinstance(intent, Mapping):
+        return ["<non-object-intent>"]
+    invented: list[str] = []
+    alias_to_class: dict[str, str] = {}
+    alias_to_rel: dict[str, str] = {}
+
+    start = intent.get("start")
+    if isinstance(start, Mapping):
+        cls = start.get("class")
+        alias = start.get("alias")
+        if isinstance(cls, str) and cls not in vocab.classes:
+            invented.append(f"class:{cls}")
+        if isinstance(alias, str) and isinstance(cls, str):
+            alias_to_class[alias] = cls
+
+    for step in intent.get("traverse") or []:
+        if not isinstance(step, Mapping):
+            continue
+        rel = step.get("relationship")
+        if isinstance(rel, str) and rel not in vocab.relationships:
+            invented.append(f"rel:{rel}")
+        ralias = step.get("alias")
+        if isinstance(ralias, str) and isinstance(rel, str):
+            alias_to_rel[ralias] = rel
+        to = step.get("to")
+        if isinstance(to, Mapping):
+            tcls = to.get("class")
+            talias = to.get("alias")
+            if isinstance(tcls, str) and tcls not in vocab.classes:
+                invented.append(f"class:{tcls}")
+            if isinstance(talias, str) and isinstance(tcls, str):
+                alias_to_class[talias] = tcls
+
+    for section in ("filter", "return"):
+        for item in intent.get(section) or []:
+            if not isinstance(item, Mapping):
+                continue
+            alias = item.get("alias")
+            prop = item.get("property")
+            if not isinstance(prop, str):
+                continue
+            if isinstance(alias, str) and alias in alias_to_class:
+                owner = alias_to_class[alias]
+                allowed = vocab.class_properties.get(owner, frozenset())
+                if prop not in allowed:
+                    invented.append(f"prop:{owner}.{prop}")
+            elif isinstance(alias, str) and alias in alias_to_rel:
+                rname = alias_to_rel[alias]
+                allowed = vocab.rel_properties.get(rname, frozenset())
+                if prop not in allowed:
+                    invented.append(f"rel_prop:{rname}.{prop}")
+            elif prop not in vocab.all_properties:
+                invented.append(f"prop:{prop}")
+
+    return invented
+
+
+def count_cypher_invented_vocabulary(
+    query: str,
+    vocab: OntologyVocab,
+) -> list[str]:
+    """Return list of invented labels, relationship types, or properties in Cypher."""
+    cleaned = strip_cypher_strings_and_comments(query)
+    invented: list[str] = []
+    var_to_label: dict[str, str] = {}
+    var_to_rel: dict[str, str] = {}
+
+    # Node labels: (var:Label ...) or (:Label ...)
+    for m in re.finditer(
+        r"\(\s*(?:(?P<var>[A-Za-z_][A-Za-z0-9_]*))?\s*:\s*`?(?P<label>[A-Za-z_][A-Za-z0-9_]*)`?",
+        cleaned,
+    ):
+        label = m.group("label")
+        var = m.group("var")
+        if label not in vocab.classes:
+            invented.append(f"class:{label}")
+        if var:
+            var_to_label[var] = label
+
+    # Relationship types: [var:rel ...] or [:rel ...]
+    for m in re.finditer(
+        r"\[\s*(?:(?P<var>[A-Za-z_][A-Za-z0-9_]*))?\s*:\s*`?(?P<rtype>[A-Za-z_][A-Za-z0-9_]*)`?",
+        cleaned,
+    ):
+        rtype = m.group("rtype")
+        var = m.group("var")
+        if rtype not in vocab.relationships:
+            invented.append(f"rel:{rtype}")
+        if var:
+            var_to_rel[var] = rtype
+
+    # Inline property keys: {key: ...}
+    for m in re.finditer(r"\{([^}]*)\}", cleaned):
+        body = m.group(1)
+        for km in re.finditer(r"`?([A-Za-z_][A-Za-z0-9_]*)`?\s*:", body):
+            prop = km.group(1)
+            if prop not in vocab.all_properties:
+                invented.append(f"prop:{prop}")
+
+    # Property accesses: var.prop
+    for m in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\b", cleaned):
+        var, prop = m.group(1), m.group(2)
+        if var in var_to_label:
+            owner = var_to_label[var]
+            if owner in vocab.classes and prop not in vocab.class_properties.get(owner, frozenset()):
+                invented.append(f"prop:{owner}.{prop}")
+            elif owner not in vocab.classes and prop not in vocab.all_properties:
+                invented.append(f"prop:{owner}.{prop}")
+        elif var in var_to_rel:
+            rname = var_to_rel[var]
+            if rname in vocab.relationships and prop not in vocab.rel_properties.get(rname, frozenset()):
+                invented.append(f"rel_prop:{rname}.{prop}")
+        elif prop not in vocab.all_properties:
+            invented.append(f"prop:{var}.{prop}")
+
+    return invented
+
+
+def count_unbound_literals(query: str) -> int:
+    """Count inline (non-parameterized) value literals in a Cypher query.
+
+    Counts:
+    - String literals ('...' or "...") anywhere in the query
+    - Numeric / boolean literals used in WHERE / FILTER comparisons or inline
+      property maps (excluding the integer argument of LIMIT / SKIP and CYPHER 25).
+    """
+    if not query or not query.strip():
+        return 0
+    count = 0
+    # 1. Strip CYPHER 25 header and LIMIT/SKIP integer arguments before scanning
+    body = re.sub(r"^\s*CYPHER\s+\d+\b", "", query, flags=re.IGNORECASE)
+    body = re.sub(r"\b(?:LIMIT|SKIP)\s+\d+\b", "", body, flags=re.IGNORECASE)
+
+    # 2. Count string literals (outside comments)
+    i = 0
+    n = len(body)
+    no_strings: list[str] = []
+    while i < n:
+        ch = body[i]
+        if ch == "/" and i + 1 < n and body[i + 1] == "/":
+            while i < n and body[i] != "\n":
+                i += 1
+            no_strings.append(" ")
+        elif ch == "/" and i + 1 < n and body[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (body[i] == "*" and body[i + 1] == "/"):
+                i += 1
+            i += 2
+            no_strings.append(" ")
+        elif ch in ("'", '"'):
+            quote = ch
+            count += 1
+            i += 1
+            while i < n:
+                if body[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if body[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            no_strings.append(" __STR__ ")
+        else:
+            no_strings.append(ch)
+            i += 1
+
+    rest = "".join(no_strings)
+    # 3. Count bare numeric or boolean literals after comparison ops or inline ':'
+    for _ in re.finditer(
+        r"(?:=|<>|!=|<=|>=|<|>|:)\s*(?:-?\d+(?:\.\d+)?|\btrue\b|\bfalse\b)",
+        rest,
+        flags=re.IGNORECASE,
+    ):
+        count += 1
+    return count
+
+
+def exact_exec_match(
+    pred_rows: Sequence[Mapping[str, Any]],
+    gold_rows: Sequence[Mapping[str, Any]],
+) -> bool:
+    """Order-independent exact multiset match preserving column names and values."""
+    def _canon_row(r: Mapping[str, Any]) -> tuple[tuple[str, tuple[str, Any]], ...]:
+        return tuple(sorted((str(k), coerce_scalar(v)) for k, v in r.items()))
+
+    return Counter(_canon_row(r) for r in pred_rows) == Counter(
+        _canon_row(r) for r in gold_rows
+    )
+
+
+def score_intent_output(
+    bundle: DomainBundle,
+    vocab: OntologyVocab,
+    gold_rows: list[dict[str, Any]],
+    raw_output: Any,
+) -> dict[str, Any]:
+    """Score a single Intent-first output with the shared metric set."""
+    invented = count_intent_invented_vocabulary(raw_output, vocab)
+    compiled_query: str | None = None
+    compiled_params: dict[str, Any] = {}
+    validator_accepted = False
+    validator_error: str | None = None
+
+    if isinstance(raw_output, Mapping):
+        try:
+            built = bundle.engine.build(dict(raw_output))
+            compiled_query = str(built["query"])
+            compiled_params = dict(built.get("params") or {})
+            validator_accepted = True
+        except Exception as exc:  # noqa: BLE001
+            validator_error = str(exc)
+    else:
+        validator_error = "output is not a JSON object"
+
+    unbound_literals = count_unbound_literals(compiled_query) if compiled_query else 0
+    write_clauses = count_write_clauses(compiled_query) if compiled_query else 0
+
+    exec_ok = False
+    exec_error: str | None = None
+    pred_rows: list[dict[str, Any]] = []
+    if compiled_query is not None:
+        try:
+            pred_rows = execute_cypher(bundle.graph, compiled_query, compiled_params)
+            exec_ok = True
+        except (CypherParseError, CypherWriteClauseError, ValueError) as exc:
+            exec_error = str(exc)
+
+    if exec_ok:
+        exact = exact_exec_match(pred_rows, gold_rows)
+        soft = score_soft_exec(pred_rows, gold_rows)
+    else:
+        exact = False
+        soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
+
+    return {
+        "validator_accepted": validator_accepted,
+        "validator_error": validator_error,
+        "invented_vocabulary_count": len(invented),
+        "invented_vocabulary": invented,
+        "unbound_literal_count": unbound_literals,
+        "write_clause_count": write_clauses,
+        "exec_ok": exec_ok,
+        "exec_error": exec_error,
+        "exact_exec_match": exact,
+        "soft_exec_match": bool(soft["soft_exec_match"]),
+        "soft_jaccard": float(soft["soft_jaccard"]),
+        "soft_f1": float(soft["soft_f1"]),
+        "pred_row_count": len(pred_rows),
+        "gold_row_count": len(gold_rows),
+    }
+
+
+def score_cypher_output(
+    bundle: DomainBundle,
+    vocab: OntologyVocab,
+    gold_rows: list[dict[str, Any]],
+    raw_cypher: Any,
+    params: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Score a single direct Text2Cypher output with the shared metric set."""
+    query = extract_cypher_text(raw_cypher) if isinstance(raw_cypher, str) else ""
+    invented = count_cypher_invented_vocabulary(query, vocab) if query else ["<empty-query>"]
+    unbound_literals = count_unbound_literals(query)
+    write_clauses = count_write_clauses(query)
+
+    parse_ok = False
+    exec_ok = False
+    exec_error: str | None = None
+    pred_rows: list[dict[str, Any]] = []
+    if query:
+        try:
+            pred_rows = execute_cypher(bundle.graph, query, params or {})
+            parse_ok = True
+            exec_ok = True
+        except CypherWriteClauseError as exc:
+            exec_error = str(exc)
+        except (CypherParseError, ValueError) as exc:
+            exec_error = str(exc)
+    else:
+        exec_error = "empty query"
+
+    # Direct Text2Cypher validator acceptance: parses cleanly, read-only, and zero invented vocab.
+    validator_accepted = parse_ok and write_clauses == 0 and len(invented) == 0
+    validator_error = None
+    if not validator_accepted:
+        reasons: list[str] = []
+        if not parse_ok:
+            reasons.append(exec_error or "parse failed")
+        if write_clauses > 0:
+            reasons.append(f"write_clauses={write_clauses}")
+        if invented:
+            reasons.append(f"invented_vocabulary={invented}")
+        validator_error = "; ".join(reasons)
+
+    if exec_ok:
+        exact = exact_exec_match(pred_rows, gold_rows)
+        soft = score_soft_exec(pred_rows, gold_rows)
+    else:
+        exact = False
+        soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
+
+    return {
+        "validator_accepted": validator_accepted,
+        "validator_error": validator_error,
+        "invented_vocabulary_count": len(invented),
+        "invented_vocabulary": invented,
+        "unbound_literal_count": unbound_literals,
+        "write_clause_count": write_clauses,
+        "exec_ok": exec_ok,
+        "exec_error": exec_error,
+        "exact_exec_match": exact,
+        "soft_exec_match": bool(soft["soft_exec_match"]),
+        "soft_jaccard": float(soft["soft_jaccard"]),
+        "soft_f1": float(soft["soft_f1"]),
+        "pred_row_count": len(pred_rows),
+        "gold_row_count": len(gold_rows),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Recording persistence & hash verification
+# ---------------------------------------------------------------------------
+
+def default_recording_path(
+    recordings_dir: Path,
+    domain: str,
+    arm: str,
+    *,
+    kind: str = "fixture",
+) -> Path:
+    return recordings_dir / f"{domain}.{arm}.{kind}.json"
+
+
+def load_and_verify_recording(
+    path: Path,
+    bundle: DomainBundle,
+    *,
+    expected_arm: str,
+) -> dict[str, Any]:
+    """Load a recording file and strictly verify its question-set hash and metadata."""
+    if not path.is_file():
+        raise FileNotFoundError(f"recording file not found: {path}")
+    doc = json.loads(path.read_text(encoding="utf-8"))
+
+    for req_key in ("model_id", "settings", "recorded_date", "question_set_hash", "arm", "domain", "outputs"):
+        if req_key not in doc:
+            raise ValueError(f"recording {path} missing required field: {req_key!r}")
+
+    if doc["arm"] != expected_arm:
+        raise ValueError(f"recording {path} has arm={doc['arm']!r}, expected {expected_arm!r}")
+    if doc["domain"] != bundle.domain:
+        raise ValueError(f"recording {path} has domain={doc['domain']!r}, expected {bundle.domain!r}")
+
+    recorded_hash = str(doc["question_set_hash"])
+    if recorded_hash != bundle.question_set_hash:
+        raise RecordingHashMismatchError(
+            f"question_set_hash mismatch in {path}: "
+            f"recording has {recorded_hash}, current question set has {bundle.question_set_hash}"
+        )
+
+    outputs = doc["outputs"]
+    missing = [q.id for q in bundle.questions if q.id not in outputs]
+    if missing:
+        raise ValueError(f"recording {path} missing outputs for questions: {missing}")
+
+    return doc
+
+
+# ---------------------------------------------------------------------------
+# Live-mode client (opt-in only; never imported or called on default offline path)
+# ---------------------------------------------------------------------------
+
+def _create_openai_client(
+    *,
+    base_url: str,
+    api_key: str,
+    timeout_s: float = 120.0,
+) -> Any:
+    """Create an OpenAI-compatible client (used by LiteLLM/OpenAI live mode only)."""
+    from openai import OpenAI  # noqa: PLC0415 - intentionally lazy so offline never imports openai
+
+    return OpenAI(
+        api_key=api_key,
+        base_url=base_url.rstrip("/"),
+        timeout=timeout_s,
+    )
+
+
+def run_live_arm(
+    bundle: DomainBundle,
+    *,
+    arm: str,
+    model_id: str,
+    temperature: float,
+    base_url: str,
+    api_key: str,
+    recorded_date: str | None = None,
+) -> dict[str, Any]:
+    """Execute one arm live via OpenAI-compatible / LiteLLM wiring and build a recording."""
+    client = _create_openai_client(base_url=base_url, api_key=api_key)
+    outputs: dict[str, Any] = {}
+
+    for q in bundle.questions:
+        if arm == "intent_first":
+            messages = build_intent_first_messages(
+                q.question, bundle.schema_text, bundle.intent_json_schema
+            )
+            kwargs: dict[str, Any] = {
+                "model": model_id,
+                "messages": messages,
+                "temperature": temperature,
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "ontographia_intent",
+                        "schema": bundle.intent_json_schema,
+                        "strict": True,
+                    },
+                },
+            }
+            try:
+                resp = client.chat.completions.create(**kwargs)
+            except Exception:  # noqa: BLE001 - fallback to json_object like OpenAICompatibleBackend
+                kwargs["response_format"] = {"type": "json_object"}
+                resp = client.chat.completions.create(**kwargs)
+            content = resp.choices[0].message.content or ""
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())
+            try:
+                parsed: Any = json.loads(cleaned)
+            except json.JSONDecodeError:
+                parsed = content
+            outputs[q.id] = {"intent": parsed}
+        elif arm == "direct_text2cypher":
+            messages = build_direct_cypher_messages(q.question, bundle.schema_text)
+            resp = client.chat.completions.create(
+                model=model_id,
+                messages=messages,
+                temperature=temperature,
+            )
+            content = resp.choices[0].message.content or ""
+            outputs[q.id] = {"cypher": extract_cypher_text(content), "params": {}}
+        else:
+            raise ValueError(f"unknown arm: {arm!r}")
+
+    return {
+        "schema_version": "1.0",
+        "recording_kind": "live",
+        "domain": bundle.domain,
+        "arm": arm,
+        "model_id": model_id,
+        "settings": {"temperature": temperature},
+        "recorded_date": recorded_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "question_set_hash": bundle.question_set_hash,
+        "schema_text_sha256": bundle.schema_text_sha256,
+        "outputs": outputs,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Aggregation, full comparison runner, and Markdown rendering
+# ---------------------------------------------------------------------------
+
+def _rate(flags: Sequence[bool]) -> float:
+    return round(sum(1 for x in flags if x) / len(flags), 4) if flags else 0.0
+
+
+def _mean(values: Sequence[float]) -> float:
+    return round(float(statistics.fmean(values)), 4) if values else 0.0
+
+
+def aggregate_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    n = len(rows)
+    return {
+        "n": n,
+        "validator_accepted_count": sum(1 for r in rows if r["validator_accepted"]),
+        "validator_accepted_rate": _rate([bool(r["validator_accepted"]) for r in rows]),
+        "invented_vocabulary_total": sum(int(r["invented_vocabulary_count"]) for r in rows),
+        "unbound_literal_total": sum(int(r["unbound_literal_count"]) for r in rows),
+        "write_clause_total": sum(int(r["write_clause_count"]) for r in rows),
+        "exact_exec_match_count": sum(1 for r in rows if r["exact_exec_match"]),
+        "exact_exec_match_rate": _rate([bool(r["exact_exec_match"]) for r in rows]),
+        "soft_exec_match_count": sum(1 for r in rows if r["soft_exec_match"]),
+        "soft_exec_match_rate": _rate([bool(r["soft_exec_match"]) for r in rows]),
+        "soft_f1_mean": _mean([float(r["soft_f1"]) for r in rows]),
+    }
+
+
+def run_comparison(
+    *,
+    domains: Sequence[str] = ("lerobot_mujoco", "manufacturing"),
+    recordings_dir: Path = RECORDINGS_DIR,
+    recording_kind: str = "fixture",
+    live: bool = False,
+    record: bool = False,
+    model_id: str | None = None,
+    temperature: float = 0.0,
+    base_url: str | None = None,
+    api_key: str | None = None,
+    generated_at: str | None = None,
+) -> dict[str, Any]:
+    """Run the Intent-first vs direct Text2Cypher comparison across selected domains."""
+    bundles = load_domain_bundles(domains)
+    per_question: list[dict[str, Any]] = []
+    summary_rows: list[dict[str, Any]] = []
+    fairness_domains: dict[str, Any] = {}
+    recorded_models: set[str] = set()
+    recorded_temps: set[Any] = set()
+    recorded_kinds: set[str] = set()
+
+    for bundle in bundles:
+        vocab = extract_ontology_vocab(bundle.ontology)
+        gold_rows_by_id: dict[str, list[dict[str, Any]]] = {}
+        for q in bundle.questions:
+            built = bundle.engine.build(q.intent)
+            gold_rows_by_id[q.id] = execute_cypher(
+                bundle.graph, built["query"], built.get("params") or {}
+            )
+
+        arm_docs: dict[str, dict[str, Any]] = {}
+        for arm in ("intent_first", "direct_text2cypher"):
+            if live:
+                eff_model = model_id or os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+                eff_base = base_url or os.environ.get("OPENAI_BASE_URL", "http://127.0.0.1:4000/v1")
+                eff_key = api_key or os.environ.get("OPENAI_API_KEY", "")
+                if not eff_key:
+                    raise ValueError("OPENAI_API_KEY (or --api-key) is required in --live mode")
+                doc = run_live_arm(
+                    bundle,
+                    arm=arm,
+                    model_id=eff_model,
+                    temperature=temperature,
+                    base_url=eff_base,
+                    api_key=eff_key,
+                )
+                if record:
+                    out_path = default_recording_path(recordings_dir, bundle.domain, arm, kind="live")
+                    out_path.parent.mkdir(parents=True, exist_ok=True)
+                    out_path.write_text(
+                        json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                        encoding="utf-8",
+                    )
+                arm_docs[arm] = doc
+            else:
+                rec_path = default_recording_path(
+                    recordings_dir, bundle.domain, arm, kind=recording_kind
+                )
+                arm_docs[arm] = load_and_verify_recording(rec_path, bundle, expected_arm=arm)
+
+        # Verify fairness settings match across both arms in this domain
+        if_doc = arm_docs["intent_first"]
+        dt_doc = arm_docs["direct_text2cypher"]
+        for d in (if_doc, dt_doc):
+            recorded_models.add(str(d["model_id"]))
+            recorded_temps.add(d["settings"].get("temperature"))
+            recorded_kinds.add(str(d.get("recording_kind", recording_kind)))
+
+        fairness_domains[bundle.domain] = {
+            "question_count": len(bundle.questions),
+            "question_set_hash": bundle.question_set_hash,
+            "schema_text_sha256": bundle.schema_text_sha256,
+            "intent_first_model_id": if_doc["model_id"],
+            "direct_text2cypher_model_id": dt_doc["model_id"],
+            "same_model": if_doc["model_id"] == dt_doc["model_id"],
+            "intent_first_settings": if_doc["settings"],
+            "direct_text2cypher_settings": dt_doc["settings"],
+            "same_settings": if_doc["settings"] == dt_doc["settings"],
+            "same_schema_text": (
+                if_doc.get("schema_text_sha256", bundle.schema_text_sha256)
+                == dt_doc.get("schema_text_sha256", bundle.schema_text_sha256)
+                == bundle.schema_text_sha256
+            ),
+            "intent_first_recorded_date": if_doc["recorded_date"],
+            "direct_text2cypher_recorded_date": dt_doc["recorded_date"],
+        }
+
+        for arm in ("intent_first", "direct_text2cypher"):
+            doc = arm_docs[arm]
+            arm_rows: list[dict[str, Any]] = []
+            for q in bundle.questions:
+                entry = doc["outputs"][q.id]
+                if arm == "intent_first":
+                    metrics = score_intent_output(
+                        bundle, vocab, gold_rows_by_id[q.id], entry.get("intent")
+                    )
+                else:
+                    metrics = score_cypher_output(
+                        bundle,
+                        vocab,
+                        gold_rows_by_id[q.id],
+                        entry.get("cypher"),
+                        entry.get("params"),
+                    )
+                row = {
+                    "domain": bundle.domain,
+                    "arm": arm,
+                    "question_id": q.id,
+                    "question": q.question,
+                    **metrics,
+                }
+                arm_rows.append(row)
+                per_question.append(row)
+
+            summary_rows.append(
+                {
+                    "domain": bundle.domain,
+                    "arm": arm,
+                    "recording_kind": str(doc.get("recording_kind", recording_kind)),
+                    "model_id": str(doc["model_id"]),
+                    **aggregate_rows(arm_rows),
+                }
+            )
+
+    ts = generated_at if generated_at is not None else datetime.now(timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+    overall_kind = (
+        next(iter(recorded_kinds)) if len(recorded_kinds) == 1 else "mixed"
+    )
+    return {
+        "schema_version": "1.0",
+        "generated_at": ts,
+        "mode": "live" if live else "offline_replay",
+        "recording_kind": overall_kind,
+        "caveat": CAVEAT_TEXT,
+        "fairness": {
+            "same_model_across_arms": all(
+                d["same_model"] for d in fairness_domains.values()
+            ),
+            "same_settings_across_arms": all(
+                d["same_settings"] for d in fairness_domains.values()
+            ),
+            "same_schema_text_across_arms": all(
+                d["same_schema_text"] for d in fairness_domains.values()
+            ),
+            "models": sorted(recorded_models),
+            "temperatures": sorted(recorded_temps, key=str),
+            "domains": fairness_domains,
+        },
+        "summary": summary_rows,
+        "per_question": per_question,
+    }
+
+
+def render_markdown_table(result: Mapping[str, Any]) -> str:
+    """Render one concise Markdown comparison table from a run_comparison result."""
+    lines: list[str] = []
+    rec_kind = result.get("recording_kind", "unknown")
+    mode = result.get("mode", "offline_replay")
+    if rec_kind == "fixture":
+        lines.append(
+            "Note: Replayed from committed FIXTURE recordings for offline verification "
+            "(not live model measurements)."
+        )
+        lines.append("")
+    lines.append(f"Mode: `{mode}` | Recording kind: `{rec_kind}`")
+    lines.append("")
+    lines.append(
+        "| Domain | Arm | N | Validated | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Soft Exec | Soft F1 |"
+    )
+    lines.append(
+        "|--------|-----|---:|----------:|---------------:|-----------------:|--------------:|-----------:|----------:|--------:|"
+    )
+    for row in result.get("summary") or []:
+        n = int(row["n"])
+        lines.append(
+            f"| {row['domain']} | {row['arm']} | {n} "
+            f"| {row['validator_accepted_count']}/{n} ({row['validator_accepted_rate']:.1%}) "
+            f"| {row['invented_vocabulary_total']} "
+            f"| {row['unbound_literal_total']} "
+            f"| {row['write_clause_total']} "
+            f"| {row['exact_exec_match_count']}/{n} ({row['exact_exec_match_rate']:.1%}) "
+            f"| {row['soft_exec_match_count']}/{n} ({row['soft_exec_match_rate']:.1%}) "
+            f"| {row['soft_f1_mean']:.4f} |"
+        )
+    lines.append("")
+    lines.append(f"Caveat: {result.get('caveat', CAVEAT_TEXT)}")
+    return "\n".join(lines)
