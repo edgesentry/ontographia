@@ -75,8 +75,54 @@ impl ValidatedIntent {
     }
 }
 
+fn param_name(mut index: usize) -> String {
+    let mut digits = [0u8; 20];
+    let mut len = 0;
+    loop {
+        digits[len] = b'0' + (index % 10) as u8;
+        len += 1;
+        index /= 10;
+        if index == 0 {
+            break;
+        }
+    }
+    let mut s = String::with_capacity(6 + len);
+    s.push_str("param_");
+    while len > 0 {
+        len -= 1;
+        s.push(digits[len] as char);
+    }
+    s
+}
+
+fn bind_filter_params_entries(intent: &Intent) -> Vec<(String, &serde_json::Value)> {
+    let mut entries = Vec::with_capacity(
+        intent.filter.len()
+            + intent
+                .not_exists
+                .iter()
+                .map(|sub| sub.filter.len())
+                .sum::<usize>(),
+    );
+    let mut param_index = 0usize;
+    for f in &intent.filter {
+        entries.push((param_name(param_index), &f.value));
+        param_index += 1;
+    }
+    for sub in &intent.not_exists {
+        for f in &sub.filter {
+            entries.push((param_name(param_index), &f.value));
+            param_index += 1;
+        }
+    }
+    entries
+}
+
 pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> Result<QueryAst> {
-    let intent = &validated.intent;
+    Ok(build_ast_for_intent(&validated.intent))
+}
+
+fn build_ast_for_intent(intent: &Intent) -> QueryAst {
     let mut nodes = vec![NodePattern {
         alias: intent.start.alias.clone(),
         labels: vec![intent.start.class.clone()],
@@ -105,7 +151,7 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
             alias: f.alias.clone(),
             property: f.property.clone(),
             op: f.op,
-            param_name: format!("param_{}", i),
+            param_name: param_name(i),
         })
         .collect();
 
@@ -149,7 +195,7 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
                         alias: f.alias.clone(),
                         property: f.property.clone(),
                         op: f.op,
-                        param_name: format!("param_{}", param_index),
+                        param_name: param_name(param_index),
                     };
                     param_index += 1;
                     node
@@ -174,7 +220,7 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
         descending: o.descending,
     });
 
-    Ok(QueryAst {
+    QueryAst {
         match_clause: MatchClause {
             optional: intent.optional,
             patterns: vec![PatternNode {
@@ -189,7 +235,7 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
         order_by,
         limit: intent.limit,
         skip: intent.skip,
-    })
+    }
 }
 
 fn map_return_item(item: &ReturnItem) -> ReturnNode {
@@ -642,18 +688,10 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
 
     // Main filters first (`param_0..param_{n-1}`), then every sub-pattern's
     // filters in Intent order, continuing the same counter.
-    let mut params = IndexMap::new();
-    let mut param_index = 0usize;
-    for f in &intent.filter {
-        params.insert(format!("param_{param_index}"), f.value.clone());
-        param_index += 1;
-    }
-    for sub in &intent.not_exists {
-        for f in &sub.filter {
-            params.insert(format!("param_{param_index}"), f.value.clone());
-            param_index += 1;
-        }
-    }
+    let params: IndexMap<String, serde_json::Value> = bind_filter_params_entries(&intent)
+        .into_iter()
+        .map(|(k, v)| (k, v.clone()))
+        .collect();
 
     Ok(ValidatedIntent { intent, params })
 }
@@ -1902,5 +1940,124 @@ mod tests {
             err.to_string(),
             "validation error: filter alias not in pattern: ghost_link"
         );
+    }
+}
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+    use crate::intent::{FilterExpr, FilterOp, NodeRef, ReturnItem};
+
+    fn any_filter_op() -> FilterOp {
+        match kani::any::<u8>() % 8 {
+            0 => FilterOp::Eq,
+            1 => FilterOp::Neq,
+            2 => FilterOp::Lt,
+            3 => FilterOp::Lte,
+            4 => FilterOp::Gt,
+            5 => FilterOp::Gte,
+            6 => FilterOp::In,
+            _ => FilterOp::Contains,
+        }
+    }
+
+    /// Exhaustively verify `is_safe_cypher_ident` on all valid UTF-8 strings up
+    /// to 4 bytes: no panic, and acceptance matches `^[A-Za-z_][A-Za-z0-9_]*$`.
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn verify_is_safe_cypher_ident_grammar() {
+        let buf: [u8; 4] = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len <= buf.len());
+
+        let Ok(s) = std::str::from_utf8(&buf[..len]) else {
+            return;
+        };
+
+        let bytes = s.as_bytes();
+        let expected = !bytes.is_empty()
+            && (bytes[0].is_ascii_alphabetic() || bytes[0] == b'_')
+            && bytes[1..]
+                .iter()
+                .all(|b| b.is_ascii_alphanumeric() || *b == b'_');
+
+        assert!(is_safe_cypher_ident(s) == expected);
+    }
+
+    fn assert_bytes_eq(a: &[u8], b: &[u8]) {
+        assert!(a.len() == b.len());
+        if !a.is_empty() {
+            let i: usize = kani::any();
+            kani::assume(i < a.len());
+            assert!(a[i] == b[i]);
+        }
+    }
+
+    /// Exhaustively verify parameter-binding invariants across parameter
+    /// collection (`bind_filter_params_entries`) and AST construction
+    /// (`build_ast_for_intent`) for 2 filters across all `FilterOp` variants
+    /// and arbitrary `i64` values:
+    /// - no panic
+    /// - every filter value is bound under sequential `param_i` keys in order
+    /// - `QueryAst` references only `param_i` (never raw values)
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn verify_param_binding_sequential_and_ast_isolated() {
+        let op0 = any_filter_op();
+        let op1 = any_filter_op();
+        let raw0: i64 = kani::any();
+        let raw1: i64 = kani::any();
+
+        let intent = Intent {
+            start: NodeRef {
+                class: String::from("P"),
+                alias: String::from("p"),
+            },
+            traverse: vec![],
+            filter: vec![
+                FilterExpr {
+                    alias: String::from("p"),
+                    property: String::from("k"),
+                    op: op0,
+                    value: serde_json::Value::from(raw0),
+                },
+                FilterExpr {
+                    alias: String::from("p"),
+                    property: String::from("k"),
+                    op: op1,
+                    value: serde_json::Value::from(raw1),
+                },
+            ],
+            not_exists: vec![],
+            r#return: vec![ReturnItem {
+                alias: String::from("p"),
+                property: None,
+                aggregate: None,
+                as_name: None,
+            }],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+            distinct: false,
+        };
+
+        let bound = bind_filter_params_entries(&intent);
+        let ast = build_ast_for_intent(&intent);
+
+        assert!(bound.len() == 2);
+        assert!(ast.filters.len() == 2);
+
+        assert_bytes_eq(bound[0].0.as_bytes(), b"param_0");
+        assert!(bound[0].1.as_i64() == Some(raw0));
+        assert_bytes_eq(ast.filters[0].param_name.as_bytes(), b"param_0");
+
+        assert_bytes_eq(bound[1].0.as_bytes(), b"param_1");
+        assert!(bound[1].1.as_i64() == Some(raw1));
+        assert_bytes_eq(ast.filters[1].param_name.as_bytes(), b"param_1");
+
+        // Avoid unwinding serde_json::Value's recursive BTreeMap Drop impl.
+        std::mem::forget(bound);
+        std::mem::forget(intent);
     }
 }

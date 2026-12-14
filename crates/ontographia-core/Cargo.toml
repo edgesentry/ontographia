@@ -22,3 +22,6 @@ serde_yaml = { workspace = true }
 serde_yaml = { workspace = true }
 proptest = { workspace = true }
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+

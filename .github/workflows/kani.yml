@@ -1,0 +1,57 @@
+name: Kani
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/ontographia-core/**"
+      - ".github/workflows/kani.yml"
+  pull_request:
+    paths:
+      - "crates/ontographia-core/**"
+      - ".github/workflows/kani.yml"
+  schedule:
+    # Weekly Monday 04:00 UTC.
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kani-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  kani:
+    name: Kani (ontographia-core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KANI_VERSION: "0.68.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Install Rust stable
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-kani-${{ env.KANI_VERSION }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-kani-${{ env.KANI_VERSION }}-
+      - name: Install and setup Kani
+        run: |
+          if ! command -v cargo-kani >/dev/null 2>&1 || [ "$(cargo kani --version | head -n1)" != "Kani Rust Verifier ${KANI_VERSION} (cargo plugin)" ]; then
+            cargo install --locked kani-verifier --version "${KANI_VERSION}"
+          fi
+          cargo kani setup
+      - name: Run Kani harnesses
+        run: cargo kani -p ontographia-core --output-format terse
