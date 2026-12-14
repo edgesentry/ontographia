@@ -10,9 +10,16 @@ publish = false
 ontographia-adapters = { workspace = true }
 ontographia-schema = { workspace = true }
 
+[dev-dependencies]
+serde_yaml = { workspace = true }
+
 [[test]]
 name = "schema"
 path = "tests/schema.rs"
+
+[[test]]
+name = "miri_workflow_check"
+path = "tests/miri_workflow_check.rs"
 
 [[example]]
 name = "emit_constraints"
