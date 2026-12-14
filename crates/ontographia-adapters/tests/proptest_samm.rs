@@ -3,9 +3,11 @@ mod proptest_common;
 use ontographia_adapters::load_ontology;
 use ontographia_adapters::registry::OntologyAdapter;
 use ontographia_adapters::samm::SammAdapter;
+use ontographia_core::com::CanonicalOntology;
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
+use proptest::test_runner::TestCaseError;
 use proptest_common::{
     assert_closed_and_consistent, assert_cyclic_terminates, assert_deterministic, check,
     truncate_and_corrupt,
@@ -162,6 +164,73 @@ enum SammValidationFault {
     MissingCharacteristic,
 }
 
+fn assert_matches_doc(
+    ont: &CanonicalOntology,
+    doc: &SammDoc,
+) -> std::result::Result<(), TestCaseError> {
+    prop_assert_eq!(ont.classes.len(), 1 + doc.num_entities);
+
+    let mut expected_rels: Vec<(String, String, String)> = Vec::new();
+    for (i, (from_idx, to_idx, shared)) in doc.entity_rels.iter().enumerate() {
+        let from_name = SammDoc::class_name(*from_idx);
+        let to_name = SammDoc::class_name(*to_idx);
+        if *shared && *from_idx != 0 {
+            expected_rels.push((
+                format!("ep_{i}_{from_name}"),
+                from_name.clone(),
+                to_name.clone(),
+            ));
+            expected_rels.push((format!("ep_{i}_Aspect0"), "Aspect0".to_string(), to_name));
+        } else {
+            expected_rels.push((format!("ep_{i}"), from_name, to_name));
+        }
+    }
+
+    prop_assert_eq!(ont.relationships.len(), expected_rels.len());
+    for (rname, expected_from, expected_to) in expected_rels {
+        let loaded = ont
+            .resolve_relationship(&rname)
+            .ok_or_else(|| TestCaseError::fail(format!("missing rel {rname}")))?;
+        prop_assert_eq!(
+            loaded.from_class.as_deref(),
+            Some(expected_from.as_str()),
+            "from_class mismatch for {}",
+            rname
+        );
+        prop_assert_eq!(
+            loaded.to_class.as_deref(),
+            Some(expected_to.as_str()),
+            "to_class mismatch for {}",
+            rname
+        );
+    }
+
+    prop_assert_eq!(ont.properties.len(), doc.scalar_props.len());
+    for (i, (owner_idx, optional, _)) in doc.scalar_props.iter().enumerate() {
+        let pname = format!("sp_{i}");
+        let expected_owner = SammDoc::class_name(*owner_idx);
+        let loaded = ont
+            .properties
+            .iter()
+            .find(|p| p.name == pname)
+            .ok_or_else(|| TestCaseError::fail(format!("missing property {pname}")))?;
+        prop_assert_eq!(
+            &loaded.owner_class,
+            &expected_owner,
+            "owner_class mismatch for {}",
+            pname
+        );
+        prop_assert_eq!(
+            loaded.required,
+            !*optional,
+            "required mismatch for {}",
+            pname
+        );
+    }
+
+    Ok(())
+}
+
 #[test]
 fn valid_samm_is_closed_and_deterministic() {
     check(SEED, arb_picks(), |picks| {
@@ -170,8 +239,7 @@ fn valid_samm_is_closed_and_deterministic() {
         let ont = assert_deterministic(ttl.as_bytes(), Some("gen.ttl"), SammAdapter::parse)?;
         assert_closed_and_consistent(&ont)?;
         assert_cyclic_terminates(&ont)?;
-        prop_assert_eq!(ont.classes.len(), 1 + doc.num_entities);
-        prop_assert!(!ont.relationships.is_empty());
+        assert_matches_doc(&ont, &doc)?;
         Ok(())
     });
 }
@@ -185,6 +253,7 @@ fn cyclic_samm_models_terminate_safely() {
         let ont = assert_deterministic(ttl.as_bytes(), Some("cyc.ttl"), SammAdapter::parse)?;
         assert_closed_and_consistent(&ont)?;
         assert_cyclic_terminates(&ont)?;
+        assert_matches_doc(&ont, &doc)?;
         Ok(())
     });
 

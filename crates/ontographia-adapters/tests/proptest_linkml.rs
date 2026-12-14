@@ -3,7 +3,7 @@ mod proptest_common;
 use ontographia_adapters::linkml::LinkMlAdapter;
 use ontographia_adapters::load_ontology;
 use ontographia_adapters::registry::OntologyAdapter;
-use ontographia_core::com::Datatype;
+use ontographia_core::com::{CanonicalOntology, Datatype};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
@@ -209,9 +209,9 @@ impl LinkMlDoc {
              classes:\n",
         );
 
-        for c in 0..self.num_classes {
+        for (c, parent) in self.is_a.iter().enumerate() {
             out.push_str(&format!("  Cls{c}:\n"));
-            if let Some(parent) = self.is_a[c] {
+            if let Some(parent) = parent {
                 out.push_str(&format!("    is_a: Cls{parent}\n"));
             }
             let mut class_slots: Vec<String> = Vec::new();
@@ -324,6 +324,74 @@ const FAULTS: [LinkMlFault; 5] = [
     LinkMlFault::DuplicateClass,
 ];
 
+fn assert_matches_doc(
+    ont: &CanonicalOntology,
+    doc: &LinkMlDoc,
+) -> std::result::Result<(), TestCaseError> {
+    prop_assert_eq!(ont.classes.len(), doc.num_classes);
+    for (c, parent) in doc.is_a.iter().enumerate() {
+        let cname = format!("Cls{c}");
+        let loaded = ont
+            .resolve_class(&cname)
+            .ok_or_else(|| TestCaseError::fail(format!("missing class {cname}")))?;
+        let expected_supers: Vec<String> =
+            parent.map(|p| vec![format!("Cls{p}")]).unwrap_or_default();
+        prop_assert_eq!(
+            &loaded.super_classes,
+            &expected_supers,
+            "super_classes mismatch for {}",
+            cname
+        );
+    }
+
+    prop_assert_eq!(ont.relationships.len(), doc.rels.len());
+    for r in &doc.rels {
+        let loaded = ont
+            .resolve_relationship(&r.slot_name)
+            .ok_or_else(|| TestCaseError::fail(format!("missing rel {}", r.slot_name)))?;
+        let expected_from = format!("Cls{}", r.from_idx);
+        let expected_to = format!("Cls{}", r.to_idx);
+        prop_assert_eq!(
+            loaded.from_class.as_deref(),
+            Some(expected_from.as_str()),
+            "from_class mismatch for {}",
+            r.slot_name
+        );
+        prop_assert_eq!(
+            loaded.to_class.as_deref(),
+            Some(expected_to.as_str()),
+            "to_class mismatch for {}",
+            r.slot_name
+        );
+        for p in &r.props {
+            let rp = loaded
+                .properties
+                .iter()
+                .find(|x| x.name == p.name)
+                .ok_or_else(|| {
+                    TestCaseError::fail(format!("missing rel prop {}.{}", r.slot_name, p.name))
+                })?;
+            prop_assert_eq!(&rp.datatype, &p.expected_datatype);
+            prop_assert_eq!(rp.required, p.required);
+            prop_assert_eq!(&rp.iri, &p.iri);
+        }
+        if let Some(u) = &r.usage_override {
+            let rp = loaded
+                .properties
+                .iter()
+                .find(|x| x.name == u.name)
+                .ok_or_else(|| {
+                    TestCaseError::fail(format!(
+                        "missing usage rel prop {}.{}",
+                        r.slot_name, u.name
+                    ))
+                })?;
+            prop_assert_eq!(&rp.datatype, &u.expected_datatype);
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn valid_linkml_with_rel_props_is_closed_and_deterministic() {
     check(SEED, arb_picks(), |picks| {
@@ -336,40 +404,7 @@ fn valid_linkml_with_rel_props_is_closed_and_deterministic() {
         )?;
         assert_closed_and_consistent(&ont)?;
         assert_cyclic_terminates(&ont)?;
-
-        prop_assert_eq!(ont.classes.len(), doc.num_classes);
-        prop_assert_eq!(ont.relationships.len(), doc.rels.len());
-
-        for r in &doc.rels {
-            let loaded = ont
-                .resolve_relationship(&r.slot_name)
-                .ok_or_else(|| TestCaseError::fail(format!("missing rel {}", r.slot_name)))?;
-            for p in &r.props {
-                let rp = loaded
-                    .properties
-                    .iter()
-                    .find(|x| x.name == p.name)
-                    .ok_or_else(|| {
-                        TestCaseError::fail(format!("missing rel prop {}.{}", r.slot_name, p.name))
-                    })?;
-                prop_assert_eq!(&rp.datatype, &p.expected_datatype);
-                prop_assert_eq!(rp.required, p.required);
-                prop_assert_eq!(&rp.iri, &p.iri);
-            }
-            if let Some(u) = &r.usage_override {
-                let rp = loaded
-                    .properties
-                    .iter()
-                    .find(|x| x.name == u.name)
-                    .ok_or_else(|| {
-                        TestCaseError::fail(format!(
-                            "missing usage rel prop {}.{}",
-                            r.slot_name, u.name
-                        ))
-                    })?;
-                prop_assert_eq!(&rp.datatype, &u.expected_datatype);
-            }
-        }
+        assert_matches_doc(&ont, &doc)?;
         Ok(())
     });
 }
@@ -386,6 +421,7 @@ fn cyclic_linkml_inheritance_terminates_and_is_closed() {
         )?;
         assert_closed_and_consistent(&ont)?;
         assert_cyclic_terminates(&ont)?;
+        assert_matches_doc(&ont, &doc)?;
         Ok(())
     });
 }

@@ -3,10 +3,11 @@ mod proptest_common;
 use ontographia_adapters::load_ontology;
 use ontographia_adapters::registry::OntologyAdapter;
 use ontographia_adapters::shacl::ShaclAdapter;
-use ontographia_core::com::Datatype;
+use ontographia_core::com::{CanonicalOntology, Datatype};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
+use proptest::test_runner::TestCaseError;
 use proptest_common::{
     assert_closed_and_consistent, assert_cyclic_terminates, assert_deterministic, check,
     truncate_and_corrupt,
@@ -116,9 +117,9 @@ impl ShaclDoc {
              @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n",
         );
 
-        for c in 0..self.num_classes {
+        for (c, supers) in self.supers.iter().enumerate() {
             out.push_str(&format!("ex:Cls{c} a owl:Class"));
-            for sup in &self.supers[c] {
+            for sup in supers {
                 out.push_str(&format!(" ;\n  rdfs:subClassOf ex:Cls{sup}"));
             }
             out.push_str(" .\n");
@@ -158,6 +159,53 @@ enum ShaclFault {
     Super,
 }
 
+fn assert_matches_doc(
+    ont: &CanonicalOntology,
+    doc: &ShaclDoc,
+) -> std::result::Result<(), TestCaseError> {
+    prop_assert_eq!(ont.classes.len(), doc.num_classes);
+    for (c, supers) in doc.supers.iter().enumerate() {
+        let cname = format!("Cls{c}");
+        let loaded = ont
+            .resolve_class(&cname)
+            .ok_or_else(|| TestCaseError::fail(format!("missing class {cname}")))?;
+        let mut actual_supers = loaded.super_classes.clone();
+        actual_supers.sort();
+        let mut expected_supers: Vec<String> = supers.iter().map(|s| format!("Cls{s}")).collect();
+        expected_supers.sort();
+        prop_assert_eq!(
+            actual_supers,
+            expected_supers,
+            "super_classes mismatch for {}",
+            cname
+        );
+    }
+
+    prop_assert_eq!(ont.relationships.len(), doc.object_props.len());
+    for (i, (dom, rng)) in doc.object_props.iter().enumerate() {
+        let rname = format!("rel_{i}");
+        let loaded = ont
+            .resolve_relationship(&rname)
+            .ok_or_else(|| TestCaseError::fail(format!("missing rel {rname}")))?;
+        let expected_from = format!("Cls{dom}");
+        let expected_to = format!("Cls{rng}");
+        prop_assert_eq!(
+            loaded.from_class.as_deref(),
+            Some(expected_from.as_str()),
+            "from_class mismatch for {}",
+            rname
+        );
+        prop_assert_eq!(
+            loaded.to_class.as_deref(),
+            Some(expected_to.as_str()),
+            "to_class mismatch for {}",
+            rname
+        );
+    }
+
+    Ok(())
+}
+
 #[test]
 fn valid_shacl_is_closed_and_deterministic() {
     check(SEED, arb_picks(), |picks| {
@@ -166,8 +214,7 @@ fn valid_shacl_is_closed_and_deterministic() {
         let ont = assert_deterministic(ttl.as_bytes(), Some("gen.shacl.ttl"), ShaclAdapter::parse)?;
         assert_closed_and_consistent(&ont)?;
         assert_cyclic_terminates(&ont)?;
-        prop_assert_eq!(ont.classes.len(), doc.num_classes);
-        prop_assert_eq!(ont.relationships.len(), doc.object_props.len());
+        assert_matches_doc(&ont, &doc)?;
         prop_assert!(!ont.constraints.is_empty());
         Ok(())
     });
@@ -181,6 +228,7 @@ fn cyclic_shacl_inheritance_terminates_and_is_closed() {
         let ont = assert_deterministic(ttl.as_bytes(), Some("cyc.shacl.ttl"), ShaclAdapter::parse)?;
         assert_closed_and_consistent(&ont)?;
         assert_cyclic_terminates(&ont)?;
+        assert_matches_doc(&ont, &doc)?;
         Ok(())
     });
 }

@@ -40,8 +40,12 @@ pub fn check<S: Strategy>(
 /// Verify that `ont` is structurally closed and self-consistent:
 /// - `validate_structure()` passes (unique classes, rels, rel-props, class-props;
 ///   all class references resolve).
+/// - Independently re-derives (without relying on `validate_structure()`) that
+///   every class's `super_classes`, every relationship's `from_class`/`to_class`,
+///   every property's `owner_class`, and every constraint's `target_class` names
+///   a declared class, and that relationship names, relationship property names,
+///   and `(owner_class, property)` pairs are unique.
 /// - Every relationship property has a non-empty name.
-/// - Every constraint's `target_class` is a declared class.
 pub fn assert_closed_and_consistent(
     ont: &CanonicalOntology,
 ) -> std::result::Result<(), TestCaseError> {
@@ -51,7 +55,40 @@ pub fn assert_closed_and_consistent(
     let declared: HashSet<&str> = ont.classes.iter().map(|c| c.name.as_str()).collect();
     prop_assert_eq!(declared.len(), ont.classes.len());
 
+    for class in &ont.classes {
+        for parent in &class.super_classes {
+            prop_assert!(
+                declared.contains(parent.as_str()),
+                "class '{}' references undeclared super_class '{}'",
+                class.name,
+                parent
+            );
+        }
+    }
+
+    let mut rel_names = HashSet::new();
     for rel in &ont.relationships {
+        prop_assert!(
+            rel_names.insert(rel.name.as_str()),
+            "duplicate relationship '{}'",
+            rel.name
+        );
+        if let Some(from) = &rel.from_class {
+            prop_assert!(
+                declared.contains(from.as_str()),
+                "relationship '{}' references undeclared from_class '{}'",
+                rel.name,
+                from
+            );
+        }
+        if let Some(to) = &rel.to_class {
+            prop_assert!(
+                declared.contains(to.as_str()),
+                "relationship '{}' references undeclared to_class '{}'",
+                rel.name,
+                to
+            );
+        }
         let mut rel_prop_names = HashSet::new();
         for prop in &rel.properties {
             prop_assert!(
@@ -66,6 +103,22 @@ pub fn assert_closed_and_consistent(
                 rel.name
             );
         }
+    }
+
+    let mut owned_props = HashSet::new();
+    for prop in &ont.properties {
+        prop_assert!(
+            declared.contains(prop.owner_class.as_str()),
+            "property '{}' references undeclared owner_class '{}'",
+            prop.name,
+            prop.owner_class
+        );
+        prop_assert!(
+            owned_props.insert((prop.owner_class.as_str(), prop.name.as_str())),
+            "duplicate property '{}' on class '{}'",
+            prop.name,
+            prop.owner_class
+        );
     }
 
     for c in &ont.constraints {
@@ -141,4 +194,68 @@ pub fn truncate_and_corrupt(text: &str, cut_seed: u16, noise: &str) -> String {
     chars.truncate(cut);
     chars.extend(noise.chars());
     chars.into_iter().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ontographia_core::com::{
+        ClassDef, Datatype, NamespaceMap, PropertyDef, RelDef, RelDirection, SourceMetadata,
+    };
+
+    fn base_ont() -> CanonicalOntology {
+        CanonicalOntology {
+            classes: vec![ClassDef {
+                name: "A".into(),
+                iri: None,
+                super_classes: vec![],
+                description: None,
+            }],
+            relationships: vec![],
+            properties: vec![],
+            constraints: vec![],
+            namespaces: NamespaceMap::new(),
+            source: SourceMetadata::default(),
+        }
+    }
+
+    #[test]
+    fn assert_closed_rejects_undeclared_references_independently() {
+        let mut bad_from = base_ont();
+        bad_from.relationships.push(RelDef {
+            name: "r".into(),
+            iri: None,
+            from_class: Some("Ghost".into()),
+            to_class: Some("A".into()),
+            direction: RelDirection::Out,
+            properties: vec![],
+        });
+        assert!(assert_closed_and_consistent(&bad_from).is_err());
+
+        let mut bad_to = base_ont();
+        bad_to.relationships.push(RelDef {
+            name: "r".into(),
+            iri: None,
+            from_class: Some("A".into()),
+            to_class: Some("Ghost".into()),
+            direction: RelDirection::Out,
+            properties: vec![],
+        });
+        assert!(assert_closed_and_consistent(&bad_to).is_err());
+
+        let mut bad_owner = base_ont();
+        bad_owner.properties.push(PropertyDef {
+            name: "p".into(),
+            iri: None,
+            owner_class: "Ghost".into(),
+            datatype: Datatype::String,
+            required: false,
+            unique: false,
+        });
+        assert!(assert_closed_and_consistent(&bad_owner).is_err());
+
+        let mut bad_super = base_ont();
+        bad_super.classes[0].super_classes.push("Ghost".into());
+        assert!(assert_closed_and_consistent(&bad_super).is_err());
+    }
 }
