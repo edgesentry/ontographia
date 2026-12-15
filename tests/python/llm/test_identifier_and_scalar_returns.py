@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
+import jsonschema
+import ontographia
 import pytest
 
 from examples.llm.eval import comparison_harness as ch
@@ -141,3 +144,37 @@ def test_so101_datasets_e2e_offline_on_relate() -> None:
     assert _sorted_rows(exec_res.rows) == _sorted_rows(expected), (
         f"rows={json.dumps(exec_res.rows, sort_keys=True)}"
     )
+
+
+def test_plm_residual_risk_returns_scalar_item_properties() -> None:
+    root = Path(__file__).resolve().parents[3]
+    engine = ontographia.Engine.load(str(root / "examples" / "plm" / "plm.linkml.yaml"))
+    intent = json.loads(
+        (root / "examples" / "plm" / "intents" / "05_residual_risk.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert all(r.get("property") for r in intent["return"]), intent["return"]
+    assert not any(r.get("aggregate") == "count" for r in intent["return"]), intent["return"]
+    item_props = {r["property"] for r in intent["return"] if r["alias"] == "item"}
+    assert {"part_number", "name"}.issubset(item_props), item_props
+
+    built = engine.build(intent, dialect="cypher25")
+    assert "count(item)" not in built["query"], built["query"]
+    assert "item.part_number" in built["query"], built["query"]
+    assert "item.name" in built["query"], built["query"]
+
+
+def test_com_schema_defines_and_validates_property_identifier() -> None:
+    root = Path(__file__).resolve().parents[3]
+    schema = json.loads((root / "schemas" / "com.schema.json").read_text(encoding="utf-8"))
+    prop_def_props = schema["$defs"]["PropertyDef"]["properties"]
+    assert prop_def_props.get("identifier") == {"type": "boolean", "default": False}, prop_def_props
+
+    ont = ontographia.Engine.load(str(root / "examples" / "manufacturing.linkml.yaml")).ontology_json()
+    jsonschema.validate(instance=ont, schema=schema)
+    supplier_name = next(
+        p for p in ont["properties"] if p["owner_class"] == "Supplier" and p["name"] == "name"
+    )
+    assert supplier_name["identifier"] is True
+    jsonschema.validate(instance=supplier_name, schema=schema["$defs"]["PropertyDef"])

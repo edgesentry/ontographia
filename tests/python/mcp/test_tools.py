@@ -18,6 +18,14 @@ def test_list_ontology(mcp_tools) -> None:
     assert summary["sources"] == [str(MANUFACTURING)]
 
 
+def test_list_ontology_exposes_identifier(mcp_tools) -> None:
+    summary = mcp_tools.list_ontology()
+    props = {(p["owner_class"], p["name"]): p for p in summary["properties"]}
+    assert props[("Product", "sku")]["identifier"] is True
+    assert props[("Supplier", "name")]["identifier"] is True
+    assert props[("Plant", "name")]["identifier"] is False
+
+
 def test_intent_schema(mcp_tools) -> None:
     schema = mcp_tools.intent_schema()
     assert schema.get("type") == "object" or "properties" in schema

@@ -76,7 +76,8 @@
           "enum": ["string", "integer", "float", "boolean", "date", "datetime", "iri"]
         },
         "required": { "type": "boolean" },
-        "unique": { "type": "boolean", "default": false }
+        "unique": { "type": "boolean", "default": false },
+        "identifier": { "type": "boolean", "default": false }
       }
     },
     "Constraint": {

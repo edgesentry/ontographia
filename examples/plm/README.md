@@ -42,7 +42,7 @@ Each chip in [`chips.json`](chips.json) carries the stable `chip_id`, `intent_pa
 | `affected_bop` | Which manufacturing operations and work centers are affected? | 影響を受ける製造工程・設備は？ | Return work centers that perform OP-BRKT-MOUNT (operation-start due to current core reverse-direction limits) | [`intents/02_affected_bop.json`](intents/02_affected_bop.json) | `bop` |
 | `affected_customers` | Which customers are affected? | 影響を受ける顧客は？ | Return customers of assemblies that contain DEMO-BRKT-01 | [`intents/03_affected_customers.json`](intents/03_affected_customers.json) | `ebom`, `sbom` |
 | `alternatives` | What are the alternate parts? | 代替部品は？ | Return alternate part DEMO-BRKT-02 for DEMO-BRKT-01 | [`intents/04_alternatives.json`](intents/04_alternatives.json) | `ebom` |
-| `residual_risk` | What residual risk remains after the change? | 変更後の残存リスクは？ | Return Items affected by open DEMO-ECO-FAN-01 | [`intents/05_residual_risk.json`](intents/05_residual_risk.json) | `ebom`, `bop`, `sbom` |
+| `residual_risk` | What residual risk remains after the change? | 変更後の残存リスクは？ | Return Assemblies (`part_number`, `name`) affected by open DEMO-ECO-FAN-01 | [`intents/05_residual_risk.json`](intents/05_residual_risk.json) | `ebom`, `bop`, `sbom` |
 
 The filters are already bound to fixture values (`DEMO-BRKT-01`, `OP-BRKT-MOUNT`, `DEMO-ECO-FAN-01`, `status = open`), so a chip maps directly to a deterministic Intent without an LLM. Adding or refining wording only touches this catalogue; it never changes the generated Cypher.
 
