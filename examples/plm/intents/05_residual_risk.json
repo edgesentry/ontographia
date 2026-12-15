@@ -4,7 +4,7 @@
     {
       "relationship": "AFFECTS",
       "direction": "out",
-      "to": { "class": "Assembly", "alias": "item" }
+      "to": { "class": "Item", "alias": "item" }
     }
   ],
   "filter": [

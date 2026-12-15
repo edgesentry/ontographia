@@ -41,7 +41,10 @@ struct JsonGraph {
 #[derive(Debug, Deserialize)]
 struct JsonNode {
     id: String,
+    #[serde(default)]
     label: String,
+    #[serde(default)]
+    labels: Vec<String>,
     #[serde(default)]
     properties: BTreeMap<String, serde_json::Value>,
 }
@@ -256,10 +259,24 @@ fn load_json_graph(path: &Path) -> Result<Connection, String> {
             TEMP_ID_PROP.to_owned(),
             Value::String(node.id.as_str().into()),
         );
-        let query = if node.label.is_empty() {
+        let mut node_labels: Vec<&str> = Vec::new();
+        if !node.label.is_empty() {
+            node_labels.push(node.label.as_str());
+        }
+        for lbl in &node.labels {
+            if !lbl.is_empty() && !node_labels.contains(&lbl.as_str()) {
+                node_labels.push(lbl.as_str());
+            }
+        }
+        let query = if node_labels.is_empty() {
             "CREATE (n $props)".to_owned()
         } else {
-            format!("CREATE (n:{} $props)", cypher_ident(&node.label))
+            let label_expr = node_labels
+                .iter()
+                .map(|l| format!(":{}", cypher_ident(l)))
+                .collect::<Vec<_>>()
+                .join("");
+            format!("CREATE (n{label_expr} $props)")
         };
         let params = BTreeMap::from([("props".to_owned(), Value::Map(props.into()))]);
         conn.query_with_params(&query, params)
@@ -592,5 +609,29 @@ mod tests {
         );
         assert_eq!(r4["ok"], true);
         assert_eq!(r4["rows"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn load_json_graph_supports_multi_label_nodes() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/plm/fixtures/deskfan_eol.graph.json");
+        let mut conn = load_json_graph(&fixture).expect("load multi-label PLM fixture");
+        let res = execute_readonly(
+            &mut conn,
+            "MATCH (eco:ECO)-[:AFFECTS]->(item:Item) \
+             WHERE eco.eco_id = 'DEMO-ECO-FAN-01' \
+             RETURN item.part_number AS pn ORDER BY pn ASC",
+            &serde_json::Value::Null,
+        );
+        assert_eq!(res["ok"], true);
+        assert_eq!(
+            res["rows"],
+            serde_json::json!([
+                {"pn": "DEMO-BRKT-01"},
+                {"pn": "DEMO-FAN-100"},
+                {"pn": "DEMO-FAN-200"},
+                {"pn": "DEMO-FAN-300"}
+            ])
+        );
     }
 }

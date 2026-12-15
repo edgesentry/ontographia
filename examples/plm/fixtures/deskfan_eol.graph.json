@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": "DEMO-BRKT-01",
-      "labels": ["Part"],
+      "labels": ["Part", "Item", "Material"],
       "properties": {
         "part_number": "DEMO-BRKT-01",
         "name": "Desk-fan mount bracket (EOL)",
@@ -15,7 +15,7 @@
     },
     {
       "id": "DEMO-BRKT-02",
-      "labels": ["Part"],
+      "labels": ["Part", "Item", "Material"],
       "properties": {
         "part_number": "DEMO-BRKT-02",
         "name": "Desk-fan mount bracket (alternate)",
@@ -24,7 +24,7 @@
     },
     {
       "id": "DEMO-FAN-100",
-      "labels": ["Assembly"],
+      "labels": ["Assembly", "Item", "Material"],
       "properties": {
         "part_number": "DEMO-FAN-100",
         "name": "Desk fan 100 mm (EU SKU)",
@@ -33,7 +33,7 @@
     },
     {
       "id": "DEMO-FAN-200",
-      "labels": ["Assembly"],
+      "labels": ["Assembly", "Item", "Material"],
       "properties": {
         "part_number": "DEMO-FAN-200",
         "name": "Desk fan 120 mm (NA SKU)",
@@ -42,7 +42,7 @@
     },
     {
       "id": "DEMO-FAN-300",
-      "labels": ["Assembly"],
+      "labels": ["Assembly", "Item", "Material"],
       "properties": {
         "part_number": "DEMO-FAN-300",
         "name": "Desk fan 150 mm (APAC SKU)",

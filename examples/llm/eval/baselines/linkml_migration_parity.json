@@ -868,7 +868,7 @@
             "param_0": "DEMO-ECO-FAN-01",
             "param_1": "open"
           },
-          "query": "CYPHER 25\nMATCH (eco:ECO)-[:AFFECTS]->(item:Assembly)\nFILTER eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item.part_number AS affected_part_number, item.name AS affected_name\nLIMIT 20"
+          "query": "CYPHER 25\nMATCH (eco:ECO)-[:AFFECTS]->(item:Item)\nFILTER eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item.part_number AS affected_part_number, item.name AS affected_name\nLIMIT 20"
         },
         "cypher5": {
           "ok": true,
@@ -876,7 +876,7 @@
             "param_0": "DEMO-ECO-FAN-01",
             "param_1": "open"
           },
-          "query": "CYPHER 5\nMATCH (eco:ECO)-[:AFFECTS]->(item:Assembly)\nWHERE eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item.part_number AS affected_part_number, item.name AS affected_name\nLIMIT 20"
+          "query": "CYPHER 5\nMATCH (eco:ECO)-[:AFFECTS]->(item:Item)\nWHERE eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item.part_number AS affected_part_number, item.name AS affected_name\nLIMIT 20"
         },
         "gql": {
           "ok": true,
@@ -884,7 +884,7 @@
             "param_0": "DEMO-ECO-FAN-01",
             "param_1": "open"
           },
-          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (eco:ECO)-[:AFFECTS]->(item:Assembly)\nFILTER eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item.part_number AS affected_part_number, item.name AS affected_name\nLIMIT 20"
+          "query": "SESSION SET QUERY LANGUAGE GQL\nMATCH (eco:ECO)-[:AFFECTS]->(item:Item)\nFILTER eco.eco_id = $param_0 AND eco.status = $param_1\nRETURN eco.eco_id AS eco_id, eco.status AS eco_status, item.part_number AS affected_part_number, item.name AS affected_name\nLIMIT 20"
         }
       }
     }
@@ -1079,17 +1079,12 @@
       }
     },
     "plm": {
-      "constraints": "CYPHER 25\nCREATE CONSTRAINT part_part_number IF NOT EXISTS\nFOR (n:Part) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT assembly_part_number IF NOT EXISTS\nFOR (n:Assembly) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT revision_revision_id IF NOT EXISTS\nFOR (n:Revision) REQUIRE n.revision_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT e_c_o_eco_id IF NOT EXISTS\nFOR (n:ECO) REQUIRE n.eco_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT substance_cas_number IF NOT EXISTS\nFOR (n:Substance) REQUIRE n.cas_number IS UNIQUE;",
+      "constraints": "CYPHER 25\nCREATE CONSTRAINT item_part_number IF NOT EXISTS\nFOR (n:Item) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT revision_revision_id IF NOT EXISTS\nFOR (n:Revision) REQUIRE n.revision_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT e_c_o_eco_id IF NOT EXISTS\nFOR (n:ECO) REQUIRE n.eco_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT substance_cas_number IF NOT EXISTS\nFOR (n:Substance) REQUIRE n.cas_number IS UNIQUE;",
       "schema": {
         "labels": {
           "Assembly": {
-            "properties": {
-              "name": "string",
-              "part_number": "string"
-            },
-            "unique_properties": [
-              "part_number"
-            ]
+            "properties": {},
+            "unique_properties": []
           },
           "Customer": {
             "properties": {
@@ -1107,6 +1102,15 @@
             ]
           },
           "Item": {
+            "properties": {
+              "name": "string",
+              "part_number": "string"
+            },
+            "unique_properties": [
+              "part_number"
+            ]
+          },
+          "Material": {
             "properties": {},
             "unique_properties": []
           },
@@ -1117,13 +1121,8 @@
             "unique_properties": []
           },
           "Part": {
-            "properties": {
-              "name": "string",
-              "part_number": "string"
-            },
-            "unique_properties": [
-              "part_number"
-            ]
+            "properties": {},
+            "unique_properties": []
           },
           "Revision": {
             "properties": {
@@ -1160,11 +1159,11 @@
           },
           "CONSUMES": {
             "from_class": "Operation",
-            "to_class": "Item"
+            "to_class": "Material"
           },
           "CONTAINS": {
             "from_class": "Item",
-            "to_class": "Item"
+            "to_class": "Material"
           },
           "HAS_REVISION": {
             "from_class": "Item",
