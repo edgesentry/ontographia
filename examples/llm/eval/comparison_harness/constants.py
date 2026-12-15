@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+FIXTURES_DIR = ROOT / "examples" / "llm" / "eval" / "fixtures"
+COMPARISON_FIXTURES_DIR = FIXTURES_DIR / "comparison"
+RECORDINGS_DIR = COMPARISON_FIXTURES_DIR / "recordings"
+PRIORA_ONTOLOGY_PATH = FIXTURES_DIR / "priora" / "lineage.linkml.yaml"
+PRIORA_SNAPSHOT_DIR = FIXTURES_DIR / "priora" / "snapshot" / "so101-20261213-49125718560-1"
+MANUFACTURING_ONTOLOGY_PATH = ROOT / "examples" / "manufacturing.linkml.yaml"
+MANUFACTURING_GRAPH_PATH = COMPARISON_FIXTURES_DIR / "manufacturing_graph.json"
+LEROBOT_QUESTIONS_PATH = COMPARISON_FIXTURES_DIR / "lerobot_mujoco_questions.json"
+LEROBOT_GOLDENS_PATH = COMPARISON_FIXTURES_DIR / "lerobot_mujoco_goldens.json"
+TRACK_A_SPLIT_PATH = ROOT / "examples" / "llm" / "eval" / "splits" / "track_a_v1.json"
+
+CAVEAT_TEXT = (
+    "This comparison is not an apples-to-apples academic Text2Cypher leaderboard. "
+    "It evaluates Ontographia's constrained Intent-first path against a direct "
+    "Text2Cypher baseline on pinned domain graphs under matched prompt schema and "
+    "model settings using embedded Relate. Rows marked FIXTURE replay committed "
+    "synthetic recordings for offline harness verification and are not live model "
+    "measurements; only rows marked live come from model API runs."
+)
+
+UNSUPPORTED_DENOMINATOR_RULE = (
+    "Items rejected by Relate as unsupported_by_engine are reported separately in "
+    "the Unsupported column, excluded from Exec/Soft match and Soft F1 denominators, "
+    "and never counted as model errors."
+)
+
+DIRECT_CYPHER_SYSTEM_PROMPT = """\
+You translate natural-language graph questions into read-only Cypher queries.
+
+Rules:
+- Output ONLY a single read-only Cypher query (no prose, no explanations).
+- Use ONLY the node labels, relationship types, and property names listed in the schema.
+- Do NOT emit write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP).
+- Include LIMIT 20 unless the question specifies otherwise.
+"""
+
+INTENT_FIRST_SYSTEM_PROMPT = """\
+You translate natural-language graph questions into Ontographia Intent JSON.
+
+Rules:
+- Output ONLY valid JSON matching the provided JSON Schema.
+- Never output Cypher, SQL, GQL, or any query language.
+- Use ONLY the node classes, relationship names, and property names listed in the schema.
+- Include "limit": 20 unless the question specifies otherwise.
+"""
