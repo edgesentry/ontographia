@@ -803,6 +803,137 @@ def score_intent_output(
     }
 
 
+def make_relate_value_lookup(bundle: DomainBundle):
+    """Return a deterministic value lookup backed by embedded Relate.
+
+    The callable matches the Python binding's `lookup(cypher, params) -> int`
+    contract. Results are cached by exact query + parameter payload so repeated
+    literals do not respawn the read-only runner.
+    """
+    cache: dict[tuple[str, str], int] = {}
+
+    def lookup(cypher: str, params: Mapping[str, Any]) -> int:
+        key = (
+            cypher,
+            json.dumps(dict(params), sort_keys=True, separators=(",", ":"), ensure_ascii=False),
+        )
+        if key not in cache:
+            res = execute_cypher_on_relate(bundle.graph, cypher, params)
+            if not res.ok:
+                raise RuntimeError(res.error or f"value lookup failed: {res.error_kind}")
+            if not res.rows or "c" not in res.rows[0]:
+                raise RuntimeError("value lookup returned no count column 'c'")
+            cache[key] = int(res.rows[0]["c"])
+        return cache[key]
+
+    return lookup
+
+
+def _add_value_link_fields(
+    metrics: dict[str, Any],
+    *,
+    repairs: list[dict[str, Any]] | None = None,
+    rejected: bool = False,
+    error: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    metrics["value_link_repairs"] = list(repairs or [])
+    metrics["value_link_rejected"] = rejected
+    metrics["value_link_error"] = error
+    return metrics
+
+
+def _value_link_rejection_metrics(
+    raw_output: Any,
+    vocab: OntologyVocab,
+    gold_rows: list[dict[str, Any]],
+    error: dict[str, Any],
+) -> dict[str, Any]:
+    invented = count_intent_invented_vocabulary(raw_output, vocab)
+    error_text = json.dumps(error, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return {
+        "outcome": "value_link_rejected",
+        "empty_output": False,
+        "unsupported_by_engine": False,
+        "validator_accepted": False,
+        "validator_error": error_text,
+        "invented_vocabulary_count": len(invented),
+        "invented_vocabulary": invented,
+        "unbound_literal_count": 0,
+        "write_clause_count": 0,
+        "exec_ok": False,
+        "exec_error": None,
+        "exact_exec_match": False,
+        "exact_exec_match_named": False,
+        "soft_exec_match": False,
+        "soft_jaccard": 0.0,
+        "soft_f1": 0.0,
+        "pred_row_count": 0,
+        "gold_row_count": len(gold_rows),
+        "value_link_repairs": [],
+        "value_link_rejected": True,
+        "value_link_error": error,
+    }
+
+
+def score_value_linked_intent_output(
+    bundle: DomainBundle,
+    vocab: OntologyVocab,
+    gold_rows: list[dict[str, Any]],
+    raw_output: Any,
+    *,
+    gold_has_order_by: bool = False,
+    live_error: str | None = None,
+    value_lookup: Any = None,
+) -> dict[str, Any]:
+    """Score the opt-in Intent-first + deterministic value-linking arm.
+
+    The recorded Intent is first passed through `Engine.link_values`. Only a
+    successfully linked Intent is built and executed; a value-linking rejection
+    never compiles or executes the user query.
+    """
+    if live_error or _is_empty_output(raw_output) or not isinstance(raw_output, Mapping):
+        metrics = score_intent_output(
+            bundle,
+            vocab,
+            gold_rows,
+            raw_output,
+            gold_has_order_by=gold_has_order_by,
+            live_error=live_error,
+        )
+        return _add_value_link_fields(metrics)
+
+    lookup = value_lookup if value_lookup is not None else make_relate_value_lookup(bundle)
+    linked = bundle.engine.link_values(dict(raw_output), lookup)
+    if "error" in linked:
+        error = dict(linked["error"])
+        if error.get("code") == "invalid_intent":
+            metrics = score_intent_output(
+                bundle,
+                vocab,
+                gold_rows,
+                raw_output,
+                gold_has_order_by=gold_has_order_by,
+            )
+            return _add_value_link_fields(metrics, error=error)
+        if error.get("code") == "lookup_error":
+            metrics = _value_link_rejection_metrics(raw_output, vocab, gold_rows, error)
+            metrics["outcome"] = "runtime_error"
+            metrics["exec_error"] = str(error.get("message") or "value lookup failed")
+            metrics["value_link_rejected"] = False
+            return metrics
+        return _value_link_rejection_metrics(raw_output, vocab, gold_rows, error)
+
+    repairs = list(linked.get("repairs") or [])
+    metrics = score_intent_output(
+        bundle,
+        vocab,
+        gold_rows,
+        linked.get("intent"),
+        gold_has_order_by=gold_has_order_by,
+    )
+    return _add_value_link_fields(metrics, repairs=repairs)
+
+
 def score_cypher_output(
     bundle: DomainBundle,
     vocab: OntologyVocab,
@@ -1126,6 +1257,8 @@ def aggregate_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "invented_vocabulary_total": sum(int(r["invented_vocabulary_count"]) for r in rows),
         "unbound_literal_total": sum(int(r["unbound_literal_count"]) for r in rows),
         "write_clause_total": sum(int(r["write_clause_count"]) for r in rows),
+        "value_link_repair_count": sum(len(r.get("value_link_repairs") or []) for r in rows),
+        "value_link_rejected_count": sum(1 for r in rows if r.get("value_link_rejected")),
         "exact_exec_match_count": sum(1 for r in scored_rows if r["exact_exec_match"]),
         "exact_exec_match_rate": _rate([bool(r["exact_exec_match"]) for r in scored_rows]),
         "exact_exec_match_named_count": sum(
@@ -1275,8 +1408,10 @@ def run_comparison(
                 f"fairness mismatch in domain {bundle.domain!r}: " + "; ".join(fairness_failures)
             )
 
-        for arm in ("intent_first", "direct_text2cypher"):
-            doc = arm_docs[arm]
+        value_lookup = make_relate_value_lookup(bundle)
+        for arm in ("intent_first", "direct_text2cypher", "intent_first+value_linking"):
+            source_arm = "intent_first" if arm == "intent_first+value_linking" else arm
+            doc = arm_docs[source_arm]
             arm_kind = str(doc.get("recording_kind", recording_kind))
             arm_rows: list[dict[str, Any]] = []
             for q in bundle.questions:
@@ -1291,6 +1426,16 @@ def run_comparison(
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                     )
+                elif arm == "intent_first+value_linking":
+                    metrics = score_value_linked_intent_output(
+                        bundle,
+                        vocab,
+                        gold_rows_by_id[q.id],
+                        entry.get("intent") if isinstance(entry, Mapping) else None,
+                        gold_has_order_by=gold_ordered_by_id[q.id],
+                        live_error=live_err,
+                        value_lookup=value_lookup,
+                    )
                 else:
                     metrics = score_cypher_output(
                         bundle,
@@ -1301,6 +1446,12 @@ def run_comparison(
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                     )
+                metrics = _add_value_link_fields(
+                    metrics,
+                    repairs=list(metrics.get("value_link_repairs") or []),
+                    rejected=bool(metrics.get("value_link_rejected")),
+                    error=metrics.get("value_link_error"),
+                )
                 row = {
                     "domain": bundle.domain,
                     "arm": arm,
@@ -1382,10 +1533,10 @@ def render_markdown_table(result: Mapping[str, Any]) -> str:
     )
     lines.append("")
     lines.append(
-        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Exact Exec (Ref: Names) | Soft Exec | Soft F1 |"
+        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Value Repairs | Value Rejects | Exact Exec | Exact Exec (Ref: Names) | Soft Exec | Soft F1 |"
     )
     lines.append(
-        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|-----------:|------------------------:|----------:|--------:|"
+        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|--------------:|--------------:|-----------:|------------------------:|----------:|--------:|"
     )
     for row in summary:
         n = int(row["n"])
@@ -1401,6 +1552,8 @@ def render_markdown_table(result: Mapping[str, Any]) -> str:
             f"| {row['invented_vocabulary_total']} "
             f"| {row['unbound_literal_total']} "
             f"| {row['write_clause_total']} "
+            f"| {row.get('value_link_repair_count', 0)} "
+            f"| {row.get('value_link_rejected_count', 0)} "
             f"| {row['exact_exec_match_count']}/{denom} ({row['exact_exec_match_rate']:.1%}) "
             f"| {named_count}/{denom} ({named_rate:.1%}) "
             f"| {row['soft_exec_match_count']}/{denom} ({row['soft_exec_match_rate']:.1%}) "

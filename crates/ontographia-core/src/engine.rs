@@ -5,6 +5,7 @@ use crate::emit::{emit_query, Dialect};
 use crate::error::Result;
 use crate::intent::Intent;
 use crate::schema_gen::intent_json_schema;
+use crate::value_linking::{LinkedIntent, ValueLinkError, ValueLookup};
 
 #[derive(Debug, Clone)]
 pub struct Engine {
@@ -28,6 +29,15 @@ impl Engine {
         let validated = validate_intent(&self.ontology, intent)?;
         let ast = build_ast(&self.ontology, &validated)?;
         emit_query(dialect, &ast, validated.params())
+    }
+
+    /// Opt-in deterministic value-linking pass. `build` never invokes this.
+    pub fn link_values(
+        &self,
+        intent: Intent,
+        lookup: &dyn ValueLookup,
+    ) -> std::result::Result<LinkedIntent, Box<ValueLinkError>> {
+        crate::value_linking::link_values(&self.ontology, intent, lookup)
     }
 
     pub fn build_from_json(
