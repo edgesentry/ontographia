@@ -34,6 +34,8 @@ def aggregate_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "invented_vocabulary_total": sum(int(r["invented_vocabulary_count"]) for r in rows),
         "unbound_literal_total": sum(int(r["unbound_literal_count"]) for r in rows),
         "write_clause_total": sum(int(r["write_clause_count"]) for r in rows),
+        "value_link_repair_count": sum(len(r.get("value_link_repairs") or []) for r in rows),
+        "value_link_rejected_count": sum(1 for r in rows if r.get("value_link_rejected")),
         "exact_exec_match_count": sum(1 for r in scored_rows if r["exact_exec_match"]),
         "exact_exec_match_rate": _rate([bool(r["exact_exec_match"]) for r in scored_rows]),
         "exact_exec_match_named_count": sum(
@@ -75,10 +77,10 @@ def render_markdown_table(result: Mapping[str, Any]) -> str:
     )
     lines.append("")
     lines.append(
-        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Exact Exec (Ref: Names) | Soft Exec | Soft F1 |"
+        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Value Repairs | Value Rejects | Exact Exec | Exact Exec (Ref: Names) | Soft Exec | Soft F1 |"
     )
     lines.append(
-        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|-----------:|------------------------:|----------:|--------:|"
+        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|--------------:|--------------:|-----------:|------------------------:|----------:|--------:|"
     )
     for row in summary:
         n = int(row["n"])
@@ -94,6 +96,8 @@ def render_markdown_table(result: Mapping[str, Any]) -> str:
             f"| {row['invented_vocabulary_total']} "
             f"| {row['unbound_literal_total']} "
             f"| {row['write_clause_total']} "
+            f"| {row.get('value_link_repair_count', 0)} "
+            f"| {row.get('value_link_rejected_count', 0)} "
             f"| {row['exact_exec_match_count']}/{denom} ({row['exact_exec_match_rate']:.1%}) "
             f"| {named_count}/{denom} ({named_rate:.1%}) "
             f"| {row['soft_exec_match_count']}/{denom} ({row['soft_exec_match_rate']:.1%}) "
