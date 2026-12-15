@@ -71,6 +71,9 @@ fn parse_dialect(dialect: Option<&str>) -> PyResult<Dialect> {
 }
 
 fn py_to_json(value: &Bound<'_, PyAny>) -> PyResult<serde_json::Value> {
+    if value.is_none() {
+        return Ok(serde_json::Value::Null);
+    }
     if let Ok(s) = value.extract::<String>() {
         return Ok(serde_json::Value::String(s));
     }

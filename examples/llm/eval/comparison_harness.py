@@ -152,10 +152,14 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
 
     lines: list[str] = ["Classes:"]
     for cname, desc in classes:
+        id_props = sorted(
+            pname for pname, is_id in props_by_class.get(cname, {}).items() if is_id
+        )
+        id_tag = f" [identifier: {', '.join(id_props)}]" if id_props else ""
         if desc:
-            lines.append(f"  - {cname}: {desc}")
+            lines.append(f"  - {cname}{id_tag}: {desc}")
         else:
-            lines.append(f"  - {cname}")
+            lines.append(f"  - {cname}{id_tag}")
 
     lines.append("Relationships:")
     for rname, src, dst, rprops in rels:
@@ -163,10 +167,22 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
         lines.append(f"  - ({src})-[:{rname}]->({dst}){suffix}")
 
     lines.append("Properties per class:")
+    has_any_identifier = any(
+        any(is_id for is_id in class_props.values())
+        for class_props in props_by_class.values()
+    )
+    if has_any_identifier:
+        lines.append(
+            "  Note: Filter and identify named entities by their (identifier) property, not display labels."
+        )
     for cname in sorted(props_by_class):
+        ordered_props = sorted(
+            props_by_class[cname],
+            key=lambda pname: (not props_by_class[cname][pname], pname),
+        )
         formatted = [
             f"{pname} (identifier)" if props_by_class[cname][pname] else pname
-            for pname in sorted(props_by_class[cname])
+            for pname in ordered_props
         ]
         lines.append(f"  - {cname}: {', '.join(formatted)}")
 
@@ -549,11 +565,19 @@ def count_unbound_literals(query: str) -> int:
     return count
 
 
-def exact_exec_match(
+def gold_query_has_order_by(query: str) -> bool:
+    """Return True when a compiled gold Cypher query contains an ORDER BY clause."""
+    if not query or not query.strip():
+        return False
+    cleaned = strip_cypher_strings_and_comments(query)
+    return bool(re.search(r"\bORDER\s+BY\b", cleaned, flags=re.IGNORECASE))
+
+
+def exact_exec_match_with_names(
     pred_rows: Sequence[Mapping[str, Any]],
     gold_rows: Sequence[Mapping[str, Any]],
 ) -> bool:
-    """Order-independent exact multiset match preserving column names and values."""
+    """Order-independent exact multiset match preserving column names and values (reference)."""
     def _canon_row(r: Mapping[str, Any]) -> tuple[tuple[str, tuple[str, Any]], ...]:
         return tuple(sorted((str(k), coerce_scalar(v)) for k, v in r.items()))
 
@@ -562,12 +586,103 @@ def exact_exec_match(
     )
 
 
+def exact_exec_match(
+    pred_rows: Sequence[Mapping[str, Any]],
+    gold_rows: Sequence[Mapping[str, Any]],
+    *,
+    ordered: bool = False,
+) -> bool:
+    """Value-only exact match without column names.
+
+    Compares each result row as a tuple of coerced values without column names,
+    allowing column permutation across the result table while rejecting different
+    column counts. Uses multiset row semantics unless ``ordered=True`` (when the
+    gold query has ``ORDER BY``).
+    """
+    if len(pred_rows) != len(gold_rows):
+        return False
+    if not pred_rows:
+        return True
+
+    gold_cols = list(gold_rows[0].keys())
+    pred_cols = list(pred_rows[0].keys())
+    num_cols = len(gold_cols)
+    if len(pred_cols) != num_cols:
+        return False
+    gold_col_set = set(gold_cols)
+    pred_col_set = set(pred_cols)
+    if any(len(r) != num_cols or set(r.keys()) != gold_col_set for r in gold_rows):
+        return False
+    if any(len(r) != num_cols or set(r.keys()) != pred_col_set for r in pred_rows):
+        return False
+    if num_cols == 0:
+        return True
+
+    gold_matrix = [
+        tuple(coerce_scalar(r[c]) for c in gold_cols) for r in gold_rows
+    ]
+    pred_by_col = {
+        c: [coerce_scalar(r[c]) for r in pred_rows] for c in pred_cols
+    }
+    gold_by_col = {
+        c: [coerce_scalar(r[c]) for r in gold_rows] for c in gold_cols
+    }
+
+    if ordered:
+        gold_sigs: dict[str, Any] = {c: tuple(gold_by_col[c]) for c in gold_cols}
+        pred_sigs: dict[str, Any] = {c: tuple(pred_by_col[c]) for c in pred_cols}
+        gold_counter: Counter[tuple[tuple[str, Any], ...]] | None = None
+    else:
+        gold_sigs = {c: Counter(gold_by_col[c]) for c in gold_cols}
+        pred_sigs = {c: Counter(pred_by_col[c]) for c in pred_cols}
+        gold_counter = Counter(gold_matrix)
+
+    candidates: list[list[str]] = []
+    for gc in gold_cols:
+        gsig = gold_sigs[gc]
+        matches = [pc for pc in pred_cols if pred_sigs[pc] == gsig]
+        if not matches:
+            return False
+        candidates.append(matches)
+
+    chosen: list[str] = []
+    used: set[str] = set()
+
+    def _search(idx: int) -> bool:
+        if idx == num_cols:
+            pred_matrix = [
+                tuple(pred_by_col[c][row_i] for c in chosen)
+                for row_i in range(len(pred_rows))
+            ]
+            if ordered:
+                return pred_matrix == gold_matrix
+            return Counter(pred_matrix) == gold_counter
+        seen_col_vectors: set[tuple[tuple[str, Any], ...]] = set()
+        for pc in candidates[idx]:
+            if pc in used:
+                continue
+            vec = tuple(pred_by_col[pc])
+            if vec in seen_col_vectors:
+                continue
+            seen_col_vectors.add(vec)
+            used.add(pc)
+            chosen.append(pc)
+            if _search(idx + 1):
+                return True
+            chosen.pop()
+            used.remove(pc)
+        return False
+
+    return _search(0)
+
+
 def score_intent_output(
     bundle: DomainBundle,
     vocab: OntologyVocab,
     gold_rows: list[dict[str, Any]],
     raw_output: Any,
     *,
+    gold_has_order_by: bool = False,
     live_error: str | None = None,
 ) -> dict[str, Any]:
     """Score a single Intent-first output with the shared metric set."""
@@ -585,6 +700,7 @@ def score_intent_output(
             "exec_ok": False,
             "exec_error": live_error,
             "exact_exec_match": False,
+            "exact_exec_match_named": False,
             "soft_exec_match": False,
             "soft_jaccard": 0.0,
             "soft_f1": 0.0,
@@ -606,6 +722,7 @@ def score_intent_output(
             "exec_ok": False,
             "exec_error": "empty output",
             "exact_exec_match": False,
+            "exact_exec_match_named": False,
             "soft_exec_match": False,
             "soft_jaccard": 0.0,
             "soft_f1": 0.0,
@@ -658,7 +775,8 @@ def score_intent_output(
                 outcome = "runtime_error"
 
     if exec_ok:
-        exact = exact_exec_match(pred_rows, gold_rows)
+        exact = exact_exec_match(pred_rows, gold_rows, ordered=gold_has_order_by)
+        exact_named = exact_exec_match_with_names(pred_rows, gold_rows)
         soft = score_soft_exec(pred_rows, gold_rows)
         if exact:
             outcome = "exact_match"
@@ -668,6 +786,7 @@ def score_intent_output(
             outcome = "wrong_answer"
     else:
         exact = False
+        exact_named = False
         soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
 
     return {
@@ -683,6 +802,7 @@ def score_intent_output(
         "exec_ok": exec_ok,
         "exec_error": exec_error,
         "exact_exec_match": exact,
+        "exact_exec_match_named": exact_named,
         "soft_exec_match": bool(soft["soft_exec_match"]),
         "soft_jaccard": float(soft["soft_jaccard"]),
         "soft_f1": float(soft["soft_f1"]),
@@ -698,6 +818,7 @@ def score_cypher_output(
     raw_cypher: Any,
     params: Mapping[str, Any] | None = None,
     *,
+    gold_has_order_by: bool = False,
     live_error: str | None = None,
 ) -> dict[str, Any]:
     """Score a single direct Text2Cypher output with the shared metric set."""
@@ -715,6 +836,7 @@ def score_cypher_output(
             "exec_ok": False,
             "exec_error": live_error,
             "exact_exec_match": False,
+            "exact_exec_match_named": False,
             "soft_exec_match": False,
             "soft_jaccard": 0.0,
             "soft_f1": 0.0,
@@ -737,6 +859,7 @@ def score_cypher_output(
             "exec_ok": False,
             "exec_error": "empty output",
             "exact_exec_match": False,
+            "exact_exec_match_named": False,
             "soft_exec_match": False,
             "soft_jaccard": 0.0,
             "soft_f1": 0.0,
@@ -784,7 +907,8 @@ def score_cypher_output(
         validator_error = "; ".join(reasons)
 
     if exec_ok:
-        exact = exact_exec_match(pred_rows, gold_rows)
+        exact = exact_exec_match(pred_rows, gold_rows, ordered=gold_has_order_by)
+        exact_named = exact_exec_match_with_names(pred_rows, gold_rows)
         soft = score_soft_exec(pred_rows, gold_rows)
         if not validator_accepted:
             outcome = "validator_rejected"
@@ -796,6 +920,7 @@ def score_cypher_output(
             outcome = "wrong_answer"
     else:
         exact = False
+        exact_named = False
         soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
         if unsupported:
             outcome = "unsupported_by_engine"
@@ -819,6 +944,7 @@ def score_cypher_output(
         "exec_ok": exec_ok,
         "exec_error": exec_error,
         "exact_exec_match": exact,
+        "exact_exec_match_named": exact_named,
         "soft_exec_match": bool(soft["soft_exec_match"]),
         "soft_jaccard": float(soft["soft_jaccard"]),
         "soft_f1": float(soft["soft_f1"]),
@@ -1010,6 +1136,12 @@ def aggregate_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "write_clause_total": sum(int(r["write_clause_count"]) for r in rows),
         "exact_exec_match_count": sum(1 for r in scored_rows if r["exact_exec_match"]),
         "exact_exec_match_rate": _rate([bool(r["exact_exec_match"]) for r in scored_rows]),
+        "exact_exec_match_named_count": sum(
+            1 for r in scored_rows if r.get("exact_exec_match_named")
+        ),
+        "exact_exec_match_named_rate": _rate(
+            [bool(r.get("exact_exec_match_named")) for r in scored_rows]
+        ),
         "soft_exec_match_count": sum(1 for r in scored_rows if r["soft_exec_match"]),
         "soft_exec_match_rate": _rate([bool(r["soft_exec_match"]) for r in scored_rows]),
         "soft_f1_mean": _mean([float(r["soft_f1"]) for r in scored_rows]),
@@ -1041,6 +1173,7 @@ def run_comparison(
     for bundle in bundles:
         vocab = extract_ontology_vocab(bundle.ontology)
         gold_rows_by_id: dict[str, list[dict[str, Any]]] = {}
+        gold_ordered_by_id: dict[str, bool] = {}
         for q in bundle.questions:
             built = bundle.engine.build(q.intent)
             gold_res = execute_cypher_on_relate(
@@ -1052,6 +1185,7 @@ def run_comparison(
                     f"[{gold_res.error_kind}] {gold_res.error}"
                 )
             gold_rows_by_id[q.id] = gold_res.rows
+            gold_ordered_by_id[q.id] = gold_query_has_order_by(str(built["query"]))
 
         arm_docs: dict[str, dict[str, Any]] = {}
         for arm in ("intent_first", "direct_text2cypher"):
@@ -1098,9 +1232,12 @@ def run_comparison(
         dt_schema_sha = dt_doc.get("schema_text_sha256")
         same_schema_text = (
             isinstance(if_schema_sha, str)
+            and bool(if_schema_sha)
             and isinstance(dt_schema_sha, str)
-            and if_schema_sha == dt_schema_sha == bundle.schema_text_sha256
+            and bool(dt_schema_sha)
+            and if_schema_sha == dt_schema_sha
         )
+        schema_text_matches_current = same_schema_text and if_schema_sha == bundle.schema_text_sha256
 
         fairness_domains[bundle.domain] = {
             "question_count": len(bundle.questions),
@@ -1115,6 +1252,7 @@ def run_comparison(
             "direct_text2cypher_settings": dt_doc["settings"],
             "same_settings": same_settings,
             "same_schema_text": same_schema_text,
+            "schema_text_matches_current": schema_text_matches_current,
             "intent_first_recorded_date": if_doc["recorded_date"],
             "direct_text2cypher_recorded_date": dt_doc["recorded_date"],
         }
@@ -1151,6 +1289,7 @@ def run_comparison(
                         vocab,
                         gold_rows_by_id[q.id],
                         entry.get("intent") if isinstance(entry, Mapping) else None,
+                        gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                     )
                 else:
@@ -1160,6 +1299,7 @@ def run_comparison(
                         gold_rows_by_id[q.id],
                         entry.get("cypher") if isinstance(entry, Mapping) else None,
                         entry.get("params") if isinstance(entry, Mapping) else None,
+                        gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                     )
                 row = {
@@ -1243,16 +1383,18 @@ def render_markdown_table(result: Mapping[str, Any]) -> str:
     )
     lines.append("")
     lines.append(
-        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Soft Exec | Soft F1 |"
+        "| Domain | Arm | Kind | N | Validated | Unsupported | Invented Vocab | Unbound Literals | Write Clauses | Exact Exec | Exact Exec (Ref: Names) | Soft Exec | Soft F1 |"
     )
     lines.append(
-        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|-----------:|----------:|--------:|"
+        "|--------|-----|------|---:|----------:|------------:|---------------:|-----------------:|--------------:|-----------:|------------------------:|----------:|--------:|"
     )
     for row in summary:
         n = int(row["n"])
         denom = int(row.get("exec_denominator", n))
         unsupported = int(row.get("unsupported_by_engine_count", 0))
         kind_label = _kind_badge(str(row.get("recording_kind", rec_kind)))
+        named_count = int(row.get("exact_exec_match_named_count", 0))
+        named_rate = float(row.get("exact_exec_match_named_rate", 0.0))
         lines.append(
             f"| {row['domain']} | {row['arm']} | {kind_label} | {n} "
             f"| {row['validator_accepted_count']}/{n} ({row['validator_accepted_rate']:.1%}) "
@@ -1261,6 +1403,7 @@ def render_markdown_table(result: Mapping[str, Any]) -> str:
             f"| {row['unbound_literal_total']} "
             f"| {row['write_clause_total']} "
             f"| {row['exact_exec_match_count']}/{denom} ({row['exact_exec_match_rate']:.1%}) "
+            f"| {named_count}/{denom} ({named_rate:.1%}) "
             f"| {row['soft_exec_match_count']}/{denom} ({row['soft_exec_match_rate']:.1%}) "
             f"| {row['soft_f1_mean']:.4f} |"
         )

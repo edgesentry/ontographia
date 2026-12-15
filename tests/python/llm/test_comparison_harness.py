@@ -332,15 +332,17 @@ def test_dw4_shared_metrics_unsupported_empty_and_runtime_errors() -> None:
     assert m_if_bad["validator_accepted"] is False
     assert m_if_bad["invented_vocabulary_count"] == 1
 
-    # Direct Cypher with alias difference + unbound literal -> Soft Exec Match True, Exact False
+    # Direct Cypher with alias difference + unbound literal -> value-only Exact True,
+    # name-sensitive reference Exact False, Soft Exec Match True
     cypher_alias = "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'SO-101' RETURN d.id AS id LIMIT 20"
     m_dt_alias = ch.score_cypher_output(bundle, vocab, gold_rows, cypher_alias)
-    assert m_dt_alias["outcome"] == "soft_match"
+    assert m_dt_alias["outcome"] == "exact_match"
     assert m_dt_alias["validator_accepted"] is True
     assert m_dt_alias["invented_vocabulary_count"] == 0
     assert m_dt_alias["unbound_literal_count"] == 1
     assert m_dt_alias["write_clause_count"] == 0
-    assert m_dt_alias["exact_exec_match"] is False
+    assert m_dt_alias["exact_exec_match"] is True
+    assert m_dt_alias["exact_exec_match_named"] is False
     assert m_dt_alias["soft_exec_match"] is True
 
     # Direct Cypher with write clause + invented relationship -> blocked by Relate AccessMode::Read
