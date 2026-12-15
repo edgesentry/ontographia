@@ -167,14 +167,6 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
         lines.append(f"  - ({src})-[:{rname}]->({dst}){suffix}")
 
     lines.append("Properties per class:")
-    has_any_identifier = any(
-        any(is_id for is_id in class_props.values())
-        for class_props in props_by_class.values()
-    )
-    if has_any_identifier:
-        lines.append(
-            "  Note: Filter and identify named entities by their (identifier) property, not display labels."
-        )
     for cname in sorted(props_by_class):
         ordered_props = sorted(
             props_by_class[cname],
@@ -1270,6 +1262,13 @@ def run_comparison(
             fairness_failures.append(
                 f"schema_text_sha256 mismatch (intent_first={if_schema_sha!r}, "
                 f"direct_text2cypher={dt_schema_sha!r}, expected={bundle.schema_text_sha256!r})"
+            )
+        if live and not (
+            same_schema_text and if_schema_sha == bundle.schema_text_sha256
+        ):
+            fairness_failures.append(
+                "live run schema_text_sha256 is stale: recorded "
+                f"{if_schema_sha!r}/{dt_schema_sha!r} != current {bundle.schema_text_sha256!r}"
             )
         if fairness_failures:
             raise FairnessMismatchError(

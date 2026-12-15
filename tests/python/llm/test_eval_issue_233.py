@@ -210,16 +210,13 @@ def test_dw4_schema_text_exposes_robot_identifier_and_matches_across_arms(tmp_pa
     assert "- Robot [identifier: id]:" in classes_section
     assert "- Dataset [identifier: id]:" in classes_section
 
-    # Properties per class includes the explicit identifier-vs-label guidance note
-    # and lists the identifier property first for every class.
-    assert "Note: Filter and identify named entities by their (identifier) property" in props_section
+    # Properties per class lists the identifier property first for every class.
     for cls_obj in lerobot.ontology["classes"]:
         cname = cls_obj["name"]
         assert f"- {cname}: id (identifier)" in props_section, f"missing leading id (identifier) for {cname}"
 
     # properties_from_ontology in ontographia.llm.prompt exposes the same identifier prominence.
     prompt_props = properties_from_ontology(lerobot.ontology)
-    assert "Note: Filter and identify named entities by their (identifier) property" in prompt_props
     assert "  Robot: id (identifier)," in prompt_props
 
     mfg = ch.load_manufacturing_bundle()
@@ -278,3 +275,52 @@ def test_dw5_offline_fixture_replay_reflects_value_exact_and_reference_column(
     md = ch.render_markdown_table(result)
     assert "FIXTURE DATA WARNING" in md
     assert "Exact Exec (Ref: Names)" in md
+
+
+NOTE_TEXT = "Filter and identify named entities by their (identifier) property, not display labels."
+
+
+def test_dw6_schema_text_paths_carry_no_identifier_instruction_note() -> None:
+    for bundle in ch.load_domain_bundles():
+        assert NOTE_TEXT not in bundle.schema_text
+        assert "Note:" not in bundle.schema_text
+        assert NOTE_TEXT not in properties_from_ontology(bundle.ontology)
+
+
+def test_dw7_every_class_in_both_domains_has_identifier_tag() -> None:
+    import re
+
+    for bundle in ch.load_domain_bundles():
+        classes_section = bundle.schema_text.split("Relationships:", 1)[0]
+        for cls_obj in bundle.ontology["classes"]:
+            cname = cls_obj["name"]
+            assert re.search(
+                rf"^  - {re.escape(cname)} \[identifier: [^\]]+\]", classes_section, re.M
+            ), f"{bundle.domain}: class {cname} has no identifier tag"
+    mfg = ch.load_manufacturing_bundle()
+    assert "- Line [identifier: name]" in mfg.schema_text
+    assert "- Plant [identifier: name]" in mfg.schema_text
+    assert "- DefectType [identifier: code]" in mfg.schema_text
+
+
+def test_dw8_live_run_rejects_stale_schema_hash_but_offline_replay_accepts_old(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stale = "sha256:" + "a" * 64
+
+    def _stale_live_arm(bundle, *, arm, **kwargs):
+        src = ch.default_recording_path(ch.RECORDINGS_DIR, bundle.domain, arm, kind="fixture")
+        doc = json.loads(src.read_text(encoding="utf-8"))
+        doc["schema_text_sha256"] = stale  # equal across arms, non-empty, but not current
+        return doc
+
+    monkeypatch.setattr(ch, "run_live_arm", _stale_live_arm)
+    with pytest.raises(ch.FairnessMismatchError, match="stale"):
+        ch.run_comparison(domains=("manufacturing",), live=True, api_key="k")
+
+    # Offline replay of the same old (stale-hash) recordings still works.
+    for bundle in ch.load_domain_bundles(("manufacturing",)):
+        src = ch.default_recording_path(ch.RECORDINGS_DIR, bundle.domain, "intent_first", kind="fixture")
+        old = json.loads(src.read_text(encoding="utf-8"))["schema_text_sha256"]
+        assert old != bundle.schema_text_sha256
+    ch.run_comparison(domains=("manufacturing",), live=False, generated_at="2026-12-15T00:00:00Z")

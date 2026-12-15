@@ -78,14 +78,6 @@ def properties_from_ontology(ontology: dict[str, Any]) -> str:
     if not by_class:
         return ""
     lines = ["Properties per class:"]
-    has_any_identifier = any(
-        any(is_id for is_id in cls_props.values())
-        for cls_props in by_class.values()
-    )
-    if has_any_identifier:
-        lines.append(
-            "  Note: Filter and identify named entities by their (identifier) property, not display labels."
-        )
     for cls in sorted(by_class):
         ordered_props = sorted(
             by_class[cls],

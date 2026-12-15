@@ -34,13 +34,17 @@
         "name": "string",
         "region": "string"
       },
-      "unique_properties": []
+      "unique_properties": [
+        "name"
+      ]
     },
     "Line": {
       "properties": {
         "name": "string"
       },
-      "unique_properties": []
+      "unique_properties": [
+        "name"
+      ]
     },
     "Lot": {
       "properties": {
@@ -57,7 +61,9 @@
         "code": "string",
         "description": "string"
       },
-      "unique_properties": []
+      "unique_properties": [
+        "code"
+      ]
     }
   },
   "relationship_types": {

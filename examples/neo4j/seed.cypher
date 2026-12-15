@@ -20,6 +20,18 @@ CREATE CONSTRAINT supplier_name IF NOT EXISTS
 FOR (s:Supplier) REQUIRE s.name IS UNIQUE;
 
 CYPHER 25
+CREATE CONSTRAINT plant_name IF NOT EXISTS
+FOR (p:Plant) REQUIRE p.name IS UNIQUE;
+
+CYPHER 25
+CREATE CONSTRAINT line_name IF NOT EXISTS
+FOR (l:Line) REQUIRE l.name IS UNIQUE;
+
+CYPHER 25
+CREATE CONSTRAINT defect_type_code IF NOT EXISTS
+FOR (d:DefectType) REQUIRE d.code IS UNIQUE;
+
+CYPHER 25
 // Clear previous demo graph
 MATCH (n)
 WHERE n.sku = 'SPX-100'
