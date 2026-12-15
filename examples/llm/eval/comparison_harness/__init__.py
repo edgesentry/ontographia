@@ -15,6 +15,8 @@ Live mode is opt-in only via the existing OpenAI-compatible / LiteLLM wiring.
 
 from __future__ import annotations
 
+from examples.llm.eval.relate_executor import execute_cypher_on_relate
+
 from .bundles import load_domain_bundles, load_lerobot_mujoco_bundle, load_manufacturing_bundle
 from .constants import (
     CAVEAT_TEXT,
@@ -46,6 +48,7 @@ from .reporting import _kind_badge, _mean, _rate, aggregate_rows, render_markdow
 from .runner import run_comparison
 from .schema import compute_question_set_hash, format_schema_text, sha256_text
 from .scoring import exact_exec_match, exact_exec_match_with_names, score_cypher_output, score_intent_output
+from .value_linking import make_relate_value_lookup, score_value_linked_intent_output
 from .vocabulary import (
     OntologyVocab,
     count_cypher_invented_vocabulary,
@@ -93,16 +96,19 @@ __all__ = [
     "exact_exec_match_with_names",
     "extract_cypher_text",
     "extract_ontology_vocab",
+    "execute_cypher_on_relate",
     "format_schema_text",
     "gold_query_has_order_by",
     "load_and_verify_recording",
     "load_domain_bundles",
     "load_lerobot_mujoco_bundle",
     "load_manufacturing_bundle",
+    "make_relate_value_lookup",
     "render_markdown_table",
     "run_comparison",
     "run_live_arm",
     "score_cypher_output",
     "score_intent_output",
+    "score_value_linked_intent_output",
     "sha256_text",
 ]

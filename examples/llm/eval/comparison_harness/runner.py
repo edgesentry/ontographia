@@ -14,6 +14,11 @@ from .models import FairnessMismatchError
 from .recordings import default_recording_path, load_and_verify_recording
 from .reporting import aggregate_rows
 from .scoring import score_cypher_output, score_intent_output
+from .value_linking import (
+    _add_value_link_fields,
+    make_relate_value_lookup,
+    score_value_linked_intent_output,
+)
 from .vocabulary import extract_ontology_vocab, gold_query_has_order_by
 
 
@@ -154,8 +159,10 @@ def run_comparison(
                 f"fairness mismatch in domain {bundle.domain!r}: " + "; ".join(fairness_failures)
             )
 
-        for arm in ("intent_first", "direct_text2cypher"):
-            doc = arm_docs[arm]
+        value_lookup = make_relate_value_lookup(bundle)
+        for arm in ("intent_first", "direct_text2cypher", "intent_first+value_linking"):
+            source_arm = "intent_first" if arm == "intent_first+value_linking" else arm
+            doc = arm_docs[source_arm]
             arm_kind = str(doc.get("recording_kind", recording_kind))
             arm_rows: list[dict[str, Any]] = []
             for q in bundle.questions:
@@ -170,6 +177,16 @@ def run_comparison(
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                     )
+                elif arm == "intent_first+value_linking":
+                    metrics = score_value_linked_intent_output(
+                        bundle,
+                        vocab,
+                        gold_rows_by_id[q.id],
+                        entry.get("intent") if isinstance(entry, Mapping) else None,
+                        gold_has_order_by=gold_ordered_by_id[q.id],
+                        live_error=live_err,
+                        value_lookup=value_lookup,
+                    )
                 else:
                     metrics = score_cypher_output(
                         bundle,
@@ -180,6 +197,12 @@ def run_comparison(
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                     )
+                metrics = _add_value_link_fields(
+                    metrics,
+                    repairs=list(metrics.get("value_link_repairs") or []),
+                    rejected=bool(metrics.get("value_link_rejected")),
+                    error=metrics.get("value_link_error"),
+                )
                 row = {
                     "domain": bundle.domain,
                     "arm": arm,
