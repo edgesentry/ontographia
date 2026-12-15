@@ -174,4 +174,22 @@ mod tests {
         );
         assert_eq!(step["additionalProperties"], serde_json::json!(false));
     }
+
+    #[test]
+    fn schema_includes_traverse_from() {
+        let schema = intent_json_schema(&sample_ontology());
+        let step = &schema["$defs"]["TraverseStep"];
+        assert!(
+            step["properties"]["from"].is_object(),
+            "TraverseStep.from: {step}"
+        );
+        let description = step["properties"]["from"]["description"]
+            .as_str()
+            .unwrap_or_default();
+        assert!(
+            description.contains("already-bound") && description.contains("previous step"),
+            "TraverseStep.from description states the branching rule: {description}"
+        );
+        assert_eq!(step["additionalProperties"], serde_json::json!(false));
+    }
 }

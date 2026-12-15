@@ -203,6 +203,7 @@ pub fn step(rel: usize, direction: Direction, to: NodeRef) -> TraverseStep {
     TraverseStep {
         relationship: rel_name(rel),
         direction,
+        from: None,
         to,
         alias: None,
         min_hops: None,

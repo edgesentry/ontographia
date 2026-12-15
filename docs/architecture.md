@@ -153,13 +153,40 @@ Intent extraction (LLM prompts, retries, repair) lives in the **application laye
 | Field | Role |
 |-------|------|
 | `start` | `{ class, alias }` — anchor node of the pattern |
-| `traverse` | Ordered relationship hops (`relationship`, `direction`, `to`, optional `min_hops` / `max_hops`, optional `alias` binding the relationship variable for its properties — single-hop steps only, not inside `not_exists`). Read-only execute allows only one hop: both bounds omitted, or both exactly `1`, including every step inside `not_exists[].traverse`. See [MCP server](mcp.md). |
+| `traverse` | Ordered relationship hops (`relationship`, `direction`, `to`, optional `from` (branch origin, see below), optional `min_hops` / `max_hops`, optional `alias` binding the relationship variable for its properties — single-hop steps only, not inside `not_exists`). Read-only execute allows only one hop: both bounds omitted, or both exactly `1`, including every step inside `not_exists[].traverse`. See [MCP server](mcp.md). |
 | `filter` | Property predicates on bound aliases |
 | `not_exists` | Correlated `NOT EXISTS { MATCH … }` sub-patterns (anti-join), joined with `AND` |
 | `return` | Projections (property, whole node, or aggregate) |
 | `order_by`, `limit`, `skip` | Result shaping |
 | `optional` | When true, `OPTIONAL MATCH` instead of `MATCH` |
 | `distinct` | Optional boolean (default `false`); when true, emits `RETURN DISTINCT` to deduplicate projected rows |
+
+### Branching traversals (`traverse[].from`)
+
+A step continues from the previous step's `to` (or from `start` for the first step) unless it sets `from`. `from` names a node alias that is already bound: `start.alias` or the `to.alias` of an earlier step. A step whose `from` is not the end of the current chain starts a new comma-separated pattern, so sibling relationships of one node can be bound in one Intent:
+
+```json
+{
+  "start": { "class": "QuantityDifference", "alias": "d" },
+  "traverse": [
+    { "relationship": "COMPARES_PART", "direction": "out", "to": { "class": "Part", "alias": "part" } },
+    { "relationship": "COMPARED_IN", "direction": "out", "from": "d", "to": { "class": "Container", "alias": "container" } },
+    { "relationship": "FOR_VARIANT", "direction": "out", "from": "d", "to": { "class": "Version", "alias": "version" } }
+  ],
+  "return": [
+    { "alias": "part", "property": "part_number", "as_name": "part_number" },
+    { "alias": "container", "property": "container_code", "as_name": "container_code" },
+    { "alias": "version", "property": "version_code", "as_name": "version_code" }
+  ]
+}
+```
+
+```cypher
+MATCH (d:QuantityDifference)-[:COMPARES_PART]->(part:Part), (d)-[:COMPARED_IN]->(container:Container), (d)-[:FOR_VARIANT]->(version:Version)
+RETURN part.part_number AS part_number, container.container_code AS container_code, version.version_code AS version_code
+```
+
+An Intent without `from` compiles to the same single chain as before. `from` is not supported inside `not_exists`.
 
 Types: [`crates/ontographia-core/src/intent.rs`](https://github.com/edgesentry/ontographia/blob/main/crates/ontographia-core/src/intent.rs)
 
@@ -210,8 +237,8 @@ Rules:
 `validate_intent()` checks Intent against COM **before** AST construction:
 
 1. **Classes** — `start.class` and each `traverse.to.class` must exist in COM.
-2. **Relationships** — each `traverse.relationship` must exist; `from_class` / `to_class` must align with the path (subclass-aware).
-3. **Aliases** — unique across the pattern, including relationship variables (`traverse[].alias`, which share the node-alias namespace); filter/return aliases must refer to the pattern. A relationship alias needs a single-hop step and is rejected inside `not_exists`.
+2. **Relationships** — each `traverse.relationship` must exist; `from_class` / `to_class` must align with the step's origin node (subclass-aware, direction-aware). The origin is the class of the `from` alias when set, otherwise of the previous step's `to` (or `start`).
+3. **Aliases** — unique across the pattern, including relationship variables (`traverse[].alias`, which share the node-alias namespace); filter/return aliases must refer to the pattern. `traverse[].from` must name `start.alias` or an earlier `traverse[].to.alias` (not a relationship alias, not a later step). A relationship alias needs a single-hop step and is rejected inside `not_exists`.
 4. **Properties** — filter and return properties must exist on the resolved class (inheritance-aware), or — on a relationship alias — on that step's relationship.
 5. **Return** — at least one `return` item required; a relationship alias must project one of its properties, never the relationship itself.
 6. **`not_exists`** — each entry is validated as a correlated sub-pattern: at least one main alias reused with the same class, new aliases unique across the Intent, at least one traverse step, relationship origin/target checks, and filters restricted to that entry's aliases. See [Correlated `not_exists`](#correlated-not_exists).

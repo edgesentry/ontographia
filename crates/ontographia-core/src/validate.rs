@@ -127,24 +127,55 @@ pub fn build_ast(_ontology: &CanonicalOntology, validated: &ValidatedIntent) -> 
 }
 
 fn build_ast_for_intent(intent: &Intent) -> QueryAst {
-    let mut nodes = vec![NodePattern {
-        alias: intent.start.alias.clone(),
-        labels: vec![intent.start.class.clone()],
+    let mut patterns = vec![PatternNode {
+        nodes: vec![NodePattern {
+            alias: intent.start.alias.clone(),
+            labels: vec![intent.start.class.clone()],
+        }],
+        relationships: Vec::new(),
     }];
-    let mut relationships = Vec::new();
 
     for step in &intent.traverse {
-        relationships.push(RelPattern {
+        let relationship = RelPattern {
             alias: step.alias.clone(),
             rel_type: step.relationship.clone(),
             direction: step.direction,
             min_hops: step.min_hops,
             max_hops: step.max_hops,
-        });
-        nodes.push(NodePattern {
+        };
+        let target = NodePattern {
             alias: step.to.alias.clone(),
             labels: vec![step.to.class.clone()],
-        });
+        };
+        let tail_alias = patterns
+            .last()
+            .and_then(|pattern| pattern.nodes.last())
+            .map(|node| node.alias.as_str());
+        let continues_chain = step
+            .from
+            .as_deref()
+            .is_none_or(|from| Some(from) == tail_alias);
+
+        if continues_chain {
+            let current = patterns.last_mut().expect("the start pattern exists");
+            current.relationships.push(relationship);
+            current.nodes.push(target);
+        } else {
+            let from = step
+                .from
+                .as_deref()
+                .expect("a non-continuing step names a from alias");
+            patterns.push(PatternNode {
+                nodes: vec![
+                    NodePattern {
+                        alias: from.to_string(),
+                        labels: vec![],
+                    },
+                    target,
+                ],
+                relationships: vec![relationship],
+            });
+        }
     }
 
     let filters: Vec<FilterNode> = intent
@@ -227,10 +258,7 @@ fn build_ast_for_intent(intent: &Intent) -> QueryAst {
     QueryAst {
         match_clause: MatchClause {
             optional: intent.optional,
-            patterns: vec![PatternNode {
-                nodes,
-                relationships,
-            }],
+            patterns,
         },
         filters,
         not_exists,
@@ -349,6 +377,7 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
     require_safe_ident("start.alias", &intent.start.alias)?;
 
     let mut aliases = vec![intent.start.alias.clone()];
+    let mut class_by_alias = vec![(intent.start.alias.clone(), intent.start.class.clone())];
     let mut prev_class = intent.start.class.clone();
 
     // Every node alias of the main pattern, collected up front so a
@@ -372,7 +401,7 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
     // Relationship variables (`traverse[].alias`) → relationship name.
     let mut rel_aliases: Vec<(String, String)> = Vec::new();
 
-    for step in &intent.traverse {
+    for (i, step) in intent.traverse.iter().enumerate() {
         require_safe_ident("traverse.to.alias", &step.to.alias)?;
         if aliases.contains(&step.to.alias) || rel_aliases.iter().any(|(a, _)| a == &step.to.alias)
         {
@@ -381,7 +410,26 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
                 step.to.alias
             )));
         }
+
+        let origin_class = match &step.from {
+            None => prev_class.clone(),
+            Some(from) => {
+                require_safe_ident("traverse.from", from)?;
+                class_by_alias
+                    .iter()
+                    .find(|(alias, _)| alias == from)
+                    .map(|(_, class)| class.clone())
+                    .ok_or_else(|| {
+                        OntographiaError::Validation(format!(
+                            "traverse[{i}].from '{from}' is not a bound node alias; it must name \
+                             start.alias or an earlier traverse[].to.alias"
+                        ))
+                    })?
+            }
+        };
+
         aliases.push(step.to.alias.clone());
+        class_by_alias.push((step.to.alias.clone(), step.to.class.clone()));
 
         if let Some(rel_alias) = &step.alias {
             require_safe_ident("traverse.alias", rel_alias)?;
@@ -408,7 +456,7 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
             rel_aliases.push((rel_alias.clone(), step.relationship.clone()));
         }
 
-        validate_traverse_step(ontology, step, &prev_class)?;
+        validate_traverse_step(ontology, step, &origin_class)?;
         prev_class = step.to.class.clone();
     }
 
@@ -508,6 +556,11 @@ pub fn validate_intent(ontology: &CanonicalOntology, intent: Intent) -> Result<V
 
         let mut sub_prev_class = sub.start.class.clone();
         for step in &sub.traverse {
+            if step.from.is_some() {
+                return Err(OntographiaError::Validation(format!(
+                    "not_exists[{i}]: traverse.from is not supported inside not_exists"
+                )));
+            }
             if step.alias.is_some() {
                 return Err(OntographiaError::Validation(format!(
                     "not_exists[{i}]: relationship alias is not supported in a sub-pattern"
@@ -789,6 +842,7 @@ mod tests {
             traverse: vec![TraverseStep {
                 relationship: "knows".into(),
                 direction: Direction::Out,
+                from: None,
                 to: NodeRef {
                     class: "Person".into(),
                     alias: "friend".into(),
@@ -1031,6 +1085,7 @@ mod tests {
         TraverseStep {
             relationship: relationship.into(),
             direction,
+            from: None,
             to,
             alias: None,
             min_hops: None,
@@ -2040,6 +2095,7 @@ mod tests {
             traverse: vec![TraverseStep {
                 relationship: "knows".into(),
                 direction: Direction::Out,
+                from: None,
                 to: NodeRef {
                     class: "Person".into(),
                     alias: "blocked".into(),

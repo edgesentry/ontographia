@@ -79,6 +79,7 @@ fn step(relationship: &str, direction: Direction, to: NodeRef) -> TraverseStep {
     TraverseStep {
         relationship: relationship.into(),
         direction,
+        from: None,
         to,
         alias: None,
         min_hops: None,
