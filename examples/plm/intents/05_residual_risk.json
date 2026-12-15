@@ -34,7 +34,13 @@
     },
     {
       "alias": "item",
-      "as_name": "affected_item"
+      "property": "part_number",
+      "as_name": "affected_part_number"
+    },
+    {
+      "alias": "item",
+      "property": "name",
+      "as_name": "affected_name"
     }
   ],
   "limit": 20,

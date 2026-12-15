@@ -164,6 +164,7 @@ impl OntologyAdapter for OboAdapter {
                 datatype: Datatype::String,
                 required: true,
                 unique: false,
+                identifier: false,
             });
             for (rel_type, target) in &term.rels {
                 let rel_name = typedef_name(rel_type);

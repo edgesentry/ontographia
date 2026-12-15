@@ -51,6 +51,7 @@ def _summarize_ontology(ontology: dict[str, Any], *, sources: list[str]) -> dict
                 "datatype": p.get("datatype"),
                 "required": p.get("required", False),
                 "unique": p.get("unique", False),
+                "identifier": p.get("identifier", False),
             }
         )
     return {

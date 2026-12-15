@@ -50,6 +50,7 @@ fn part_usage_subclass_ontology() -> CanonicalOntology {
                 datatype: Datatype::String,
                 required: false,
                 unique: false,
+                identifier: false,
             },
             PropertyDef {
                 name: "display_name".into(),
@@ -58,6 +59,7 @@ fn part_usage_subclass_ontology() -> CanonicalOntology {
                 datatype: Datatype::String,
                 required: false,
                 unique: false,
+                identifier: false,
             },
         ],
         constraints: vec![],

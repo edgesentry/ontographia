@@ -3,8 +3,11 @@ name: plm
 linkml_version: 1.7.0
 description: >-
   Thin PLM subset (demo-sized): Engineering BOM / manufacturing BOP / ECO /
-  substances. `Item` is a thin shared superclass so each polymorphic
-  relationship name is declared once.
+  substances. `Item` is the shared superclass for part-numbered products
+  (`Part` and `Assembly`); `Material` is the shared superclass of `Item` and
+  `Substance` so BOM/BOP material relationships (`CONTAINS`, `CONSUMES`) can
+  reach substances without giving `Substance` a `part_number`. `Revision` is
+  a version of an `Item` linked via `HAS_REVISION`, not an `Item` itself.
 
 prefixes:
   linkml: https://w3id.org/linkml/
@@ -13,27 +16,26 @@ prefixes:
 default_range: string
 
 classes:
+  Material:
+    description: Shared superclass for physical BOM/BOP materials (part-numbered items and chemical substances)
   Item:
-    description: Thin shared superclass for BOM/BOP items (parts, assemblies, revisions, substances)
+    is_a: Material
+    description: Part-numbered product item (component part or assembly)
     slots:
+      - part_number
+      - name
       - CONTAINS
       - ALTERNATE_OF
       - HAS_REVISION
   Part:
     is_a: Item
     description: Component item in a bill of materials
-    slots:
-      - part_number
-      - name
   Assembly:
     is_a: Item
     description: Item composed of parts and/or sub-assemblies
     slots:
-      - part_number
-      - name
       - ORDERED_BY
   Revision:
-    is_a: Item
     description: Released revision of a part or assembly
     slots:
       - revision_id
@@ -55,7 +57,7 @@ classes:
     slots:
       - name
   Substance:
-    is_a: Item
+    is_a: Material
     description: Chemical substance referenced by materials
     slots:
       - name
@@ -87,9 +89,9 @@ slots:
     required: true
     identifier: true
   CONTAINS:
-    range: Item
+    range: Material
   CONSUMES:
-    range: Item
+    range: Material
   AFFECTS:
     range: Item
   ALTERNATE_OF:

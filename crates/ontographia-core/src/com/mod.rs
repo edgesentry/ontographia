@@ -74,6 +74,8 @@ pub struct PropertyDef {
     pub required: bool,
     #[serde(default)]
     pub unique: bool,
+    #[serde(default)]
+    pub identifier: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -189,9 +191,9 @@ impl CanonicalOntology {
 
     pub fn resolve_property(&self, class_name: &str, property_name: &str) -> Option<&PropertyDef> {
         let ancestors = self.ancestor_classes(class_name);
-        self.properties.iter().find(|p| {
-            p.name == property_name && ancestors.iter().any(|c| c == &p.owner_class)
-        })
+        self.properties
+            .iter()
+            .find(|p| p.name == property_name && ancestors.iter().any(|c| c == &p.owner_class))
     }
 
     pub fn is_subclass_of(&self, child: &str, parent: &str) -> bool {
@@ -317,6 +319,7 @@ mod tests {
                     datatype: Datatype::String,
                     required: true,
                     unique: false,
+                    identifier: false,
                 },
                 PropertyDef {
                     name: "age".into(),
@@ -325,6 +328,7 @@ mod tests {
                     datatype: Datatype::Integer,
                     required: false,
                     unique: false,
+                    identifier: false,
                 },
             ],
             constraints: vec![],
@@ -490,10 +494,14 @@ mod tests {
             datatype: Datatype::Integer,
             required: false,
             unique: false,
+            identifier: false,
         });
         let err = ont.validate_structure().unwrap_err();
         let msg = err.to_string();
-        assert!(msg.contains("duplicate property 'age' on class 'Person'"), "{msg}");
+        assert!(
+            msg.contains("duplicate property 'age' on class 'Person'"),
+            "{msg}"
+        );
     }
 
     #[test]

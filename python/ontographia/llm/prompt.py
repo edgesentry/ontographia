@@ -67,17 +67,23 @@ def vocabulary_from_schema(intent_json_schema: dict[str, Any]) -> str:
 
 
 def properties_from_ontology(ontology: dict[str, Any]) -> str:
-    by_class: dict[str, set[str]] = {}
+    by_class: dict[str, dict[str, bool]] = {}
     for prop in ontology.get("properties", []):
         owner = prop.get("owner_class")
         name = prop.get("name")
         if owner and name:
-            by_class.setdefault(str(owner), set()).add(str(name))
+            cls_props = by_class.setdefault(str(owner), {})
+            pname = str(name)
+            cls_props[pname] = cls_props.get(pname, False) or bool(prop.get("identifier"))
     if not by_class:
         return ""
     lines = ["Properties per class:"]
     for cls in sorted(by_class):
-        lines.append(f"  {cls}: {', '.join(sorted(by_class[cls]))}")
+        formatted = [
+            f"{pname} (identifier)" if by_class[cls][pname] else pname
+            for pname in sorted(by_class[cls])
+        ]
+        lines.append(f"  {cls}: {', '.join(formatted)}")
     return "\n".join(lines)
 
 

@@ -214,7 +214,7 @@ fn prop_unsafe_ontology_names_are_quoted(name_pick: usize) -> Result<(), TestCas
         "start": {"class": class_name, "alias": "a0"},
         "traverse": [{"relationship": rel_name, "direction": "out",
                       "to": {"class": "Other", "alias": "a1"}}],
-        "return": [{"alias": "a1"}]
+        "return": [{"alias": "a1", "aggregate": "count"}]
     }))
     .expect("a well-formed Intent");
 

@@ -116,6 +116,7 @@ pub(super) fn build_ontology(graph: &Graph, model: &Model) -> Result<CanonicalOn
                         // The item's samm:optional wins over the declaration's.
                         required: !(item_optional || entry.optional),
                         unique: false,
+                        identifier: false,
                     });
                     if let Some(values) = allowed {
                         constraints.push(Constraint {

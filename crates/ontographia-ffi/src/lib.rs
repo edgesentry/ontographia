@@ -120,7 +120,7 @@ mod tests {
         }
     }
 
-    const INTENT: &str = r#"{"start":{"class":"Product","alias":"p"},"return":[{"alias":"p"}]}"#;
+    const INTENT: &str = r#"{"start":{"class":"Product","alias":"p"},"return":[{"alias":"p","property":"sku"}]}"#;
 
     #[test]
     fn known_and_default_dialects() {

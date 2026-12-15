@@ -12,7 +12,7 @@ Issue #154 is titled “PFAS/EOL fixtures”, but the scenario was locked on 202
 
 | File | Purpose |
 |------|---------|
-| [`plm.linkml.yaml`](plm.linkml.yaml) | Thin PLM COM (unchanged from #156) |
+| [`plm.linkml.yaml`](plm.linkml.yaml) | Thin PLM COM (`Material` → `Item` → `Part`/`Assembly`, `Substance`; standalone `Revision`) |
 | [`fixtures/deskfan_eol.graph.json`](fixtures/deskfan_eol.graph.json) | 18-node embedded graph, lane-tagged `ebom` / `bop` / `sbom` |
 | [`intents/`](intents/) | Five fixed Intents, one per chip question |
 | [`chips.json`](chips.json) | Five UI chips (Japanese + English labels), 1:1 with the Intent files |
@@ -42,7 +42,7 @@ Each chip in [`chips.json`](chips.json) carries the stable `chip_id`, `intent_pa
 | `affected_bop` | Which manufacturing operations and work centers are affected? | 影響を受ける製造工程・設備は？ | Return work centers that perform OP-BRKT-MOUNT (operation-start due to current core reverse-direction limits) | [`intents/02_affected_bop.json`](intents/02_affected_bop.json) | `bop` |
 | `affected_customers` | Which customers are affected? | 影響を受ける顧客は？ | Return customers of assemblies that contain DEMO-BRKT-01 | [`intents/03_affected_customers.json`](intents/03_affected_customers.json) | `ebom`, `sbom` |
 | `alternatives` | What are the alternate parts? | 代替部品は？ | Return alternate part DEMO-BRKT-02 for DEMO-BRKT-01 | [`intents/04_alternatives.json`](intents/04_alternatives.json) | `ebom` |
-| `residual_risk` | What residual risk remains after the change? | 変更後の残存リスクは？ | Return Items affected by open DEMO-ECO-FAN-01 | [`intents/05_residual_risk.json`](intents/05_residual_risk.json) | `ebom`, `bop`, `sbom` |
+| `residual_risk` | What residual risk remains after the change? | 変更後の残存リスクは？ | Return Items (`Part` and `Assembly`: `part_number`, `name`) affected by open DEMO-ECO-FAN-01 | [`intents/05_residual_risk.json`](intents/05_residual_risk.json) | `ebom`, `bop`, `sbom` |
 
 The filters are already bound to fixture values (`DEMO-BRKT-01`, `OP-BRKT-MOUNT`, `DEMO-ECO-FAN-01`, `status = open`), so a chip maps directly to a deterministic Intent without an LLM. Adding or refining wording only touches this catalogue; it never changes the generated Cypher.
 
@@ -65,7 +65,7 @@ jq '[.nodes[] | select(.labels[] == "Part" or .labels[] == "Assembly") | .proper
 jq '[.edges[].type] | unique' examples/plm/fixtures/deskfan_eol.graph.json
 ```
 
-`otg schema` exits 0 and emits the `Part`, `Assembly`, `Revision`, `ECO`, and `Substance` constraints. Every Intent exits 0 and prints Cypher 25 plus a `params` line.
+`otg schema` exits 0 and emits the `Item`, `Revision`, `ECO`, and `Substance` constraints. Every Intent exits 0 and prints Cypher 25 plus a `params` line.
 
 ## How `ontographia-plm-demo` consumes this
 

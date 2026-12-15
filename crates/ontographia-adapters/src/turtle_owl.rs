@@ -181,6 +181,7 @@ impl OntologyAdapter for TurtleOwlAdapter {
                         datatype: range_datatype(&info.range),
                         required: false,
                         unique: false,
+                        identifier: false,
                     });
                 }
             }

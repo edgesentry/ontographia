@@ -182,6 +182,7 @@ impl Model {
                     datatype: Datatype::String,
                     required: false,
                     unique: false,
+                    identifier: false,
                 })
                 .collect(),
             constraints: vec![],
@@ -286,11 +287,11 @@ pub fn build_intent(model: &Model, p: &mut Picker, values: &[Value], force_sub: 
         let kind = p.pick(5);
         let property = props.get(p.pick(props.len().max(1))).cloned();
         let named = p.pick(3) == 0;
-        let (property, aggregate) = match kind {
-            0 => (None, Some(AggregateFn::Count)),
-            1 => (property, Some(AggregateFn::Collect)),
-            2 | 3 => (property, None),
-            _ => (None, None),
+        let (property, aggregate) = match (kind, property) {
+            (0, _) => (None, Some(AggregateFn::Count)),
+            (1, Some(prop)) => (Some(prop), Some(AggregateFn::Collect)),
+            (_, Some(prop)) => (Some(prop), None),
+            (_, None) => (None, Some(AggregateFn::Count)),
         };
         returns.push(ReturnItem {
             alias,
