@@ -39,11 +39,17 @@ classes:
     slots:
       - name
       - region
+    slot_usage:
+      name:
+        identifier: true
   Line:
     description: Production line
     slots:
       - name
       - located_at
+    slot_usage:
+      name:
+        identifier: true
   Lot:
     description: Traceability batch
     slots:
@@ -88,6 +94,7 @@ slots:
   code:
     range: string
     required: true
+    identifier: true
   description:
     range: string
   has_part:

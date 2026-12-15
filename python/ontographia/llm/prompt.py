@@ -79,9 +79,13 @@ def properties_from_ontology(ontology: dict[str, Any]) -> str:
         return ""
     lines = ["Properties per class:"]
     for cls in sorted(by_class):
+        ordered_props = sorted(
+            by_class[cls],
+            key=lambda pname: (not by_class[cls][pname], pname),
+        )
         formatted = [
             f"{pname} (identifier)" if by_class[cls][pname] else pname
-            for pname in sorted(by_class[cls])
+            for pname in ordered_props
         ]
         lines.append(f"  {cls}: {', '.join(formatted)}")
     return "\n".join(lines)

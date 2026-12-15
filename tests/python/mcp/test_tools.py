@@ -23,7 +23,7 @@ def test_list_ontology_exposes_identifier(mcp_tools) -> None:
     props = {(p["owner_class"], p["name"]): p for p in summary["properties"]}
     assert props[("Product", "sku")]["identifier"] is True
     assert props[("Supplier", "name")]["identifier"] is True
-    assert props[("Plant", "name")]["identifier"] is False
+    assert props[("Plant", "name")]["identifier"] is True
 
 
 def test_intent_schema(mcp_tools) -> None:

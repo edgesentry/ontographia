@@ -55,7 +55,7 @@ def test_schema_text_marks_identifier_for_robot_id_and_supplier_name() -> None:
     assert "sku (identifier)" in product_line, product_line
     assert "name (identifier)" not in product_line, product_line
     plant_line = _line_for_class(mfg.schema_text, "Plant")
-    assert "name (identifier)" not in plant_line, plant_line
+    assert "name (identifier)" in plant_line, plant_line
 
 
 def test_prompt_properties_from_ontology_marks_identifier() -> None:
@@ -77,7 +77,7 @@ def test_prompt_properties_from_ontology_marks_identifier() -> None:
     supplier_line = _line_for_class(mfg_prop_text, "Supplier")
     assert "name (identifier)" in supplier_line, supplier_line
     plant_line = _line_for_class(mfg_prop_text, "Plant")
-    assert "name (identifier)" not in plant_line, plant_line
+    assert "name (identifier)" in plant_line, plant_line
 
 
 def test_whole_node_return_rejected_and_count_allowed_via_python_engine() -> None:

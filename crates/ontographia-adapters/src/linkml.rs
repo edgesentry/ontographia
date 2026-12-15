@@ -1983,17 +1983,19 @@ slots:
             is_id(&mfg, "Lot", "lot_id"),
             "Lot.lot_id must be identifier"
         );
-        // Other classes sharing the `name` slot without slot_usage must not be identifiers.
+        // Classes sharing the `name` slot without slot_usage must not be identifiers.
         assert!(
             !is_id(&mfg, "Product", "name"),
             "Product.name is not identifier"
         );
         assert!(!is_id(&mfg, "Part", "name"), "Part.name is not identifier");
+        // Plant/Line declare  as identifier via slot_usage; DefectType via .
+        assert!(is_id(&mfg, "Plant", "name"), "Plant.name must be identifier");
+        assert!(is_id(&mfg, "Line", "name"), "Line.name must be identifier");
         assert!(
-            !is_id(&mfg, "Plant", "name"),
-            "Plant.name is not identifier"
+            is_id(&mfg, "DefectType", "code"),
+            "DefectType.code must be identifier"
         );
-        assert!(!is_id(&mfg, "Line", "name"), "Line.name is not identifier");
 
         // LeRobot/priora lineage: slot-level `id` is identifier across classes.
         let lerobot_yaml =

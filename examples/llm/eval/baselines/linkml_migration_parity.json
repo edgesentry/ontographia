@@ -925,7 +925,7 @@
       }
     },
     "manufacturing": {
-      "constraints": "CYPHER 25\nCREATE CONSTRAINT product_sku IF NOT EXISTS\nFOR (n:Product) REQUIRE n.sku IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT part_part_number IF NOT EXISTS\nFOR (n:Part) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT supplier_name IF NOT EXISTS\nFOR (n:Supplier) REQUIRE n.name IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT lot_lot_id IF NOT EXISTS\nFOR (n:Lot) REQUIRE n.lot_id IS UNIQUE;",
+      "constraints": "CYPHER 25\nCREATE CONSTRAINT product_sku IF NOT EXISTS\nFOR (n:Product) REQUIRE n.sku IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT part_part_number IF NOT EXISTS\nFOR (n:Part) REQUIRE n.part_number IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT supplier_name IF NOT EXISTS\nFOR (n:Supplier) REQUIRE n.name IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT plant_name IF NOT EXISTS\nFOR (n:Plant) REQUIRE n.name IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT line_name IF NOT EXISTS\nFOR (n:Line) REQUIRE n.name IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT lot_lot_id IF NOT EXISTS\nFOR (n:Lot) REQUIRE n.lot_id IS UNIQUE;\n\nCYPHER 25\nCREATE CONSTRAINT defect_type_code IF NOT EXISTS\nFOR (n:DefectType) REQUIRE n.code IS UNIQUE;",
       "schema": {
         "labels": {
           "DefectType": {
@@ -933,13 +933,17 @@
               "code": "string",
               "description": "string"
             },
-            "unique_properties": []
+            "unique_properties": [
+              "code"
+            ]
           },
           "Line": {
             "properties": {
               "name": "string"
             },
-            "unique_properties": []
+            "unique_properties": [
+              "name"
+            ]
           },
           "Lot": {
             "properties": {
@@ -966,7 +970,9 @@
               "name": "string",
               "region": "string"
             },
-            "unique_properties": []
+            "unique_properties": [
+              "name"
+            ]
           },
           "Product": {
             "properties": {
