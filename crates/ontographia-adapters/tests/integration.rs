@@ -17,6 +17,7 @@ fn sample_intent() -> Intent {
             TraverseStep {
                 relationship: "has_part".into(),
                 direction: Direction::Out,
+                from: None,
                 to: NodeRef {
                     class: "Part".into(),
                     alias: "part".into(),
@@ -28,6 +29,7 @@ fn sample_intent() -> Intent {
             TraverseStep {
                 relationship: "supplied_by".into(),
                 direction: Direction::Out,
+                from: None,
                 to: NodeRef {
                     class: "Supplier".into(),
                     alias: "supplier".into(),

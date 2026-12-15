@@ -54,6 +54,11 @@ pub struct TraverseStep {
     pub relationship: String,
     /// `out`: hop along the declared edge; `in`: reverse hop; `both`: either end when unambiguous.
     pub direction: Direction,
+    /// Names an already-bound NODE alias (`start.alias` or an earlier step's
+    /// `to.alias`) as this step's origin. When omitted, the origin is the
+    /// previous step's `to` (or `start` for the first step): the linear meaning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
     pub to: NodeRef,
     /// Relationship variable, usable in filter / return / order_by to read a
     /// property of the traversed relationship itself (issue #190). Single-hop
