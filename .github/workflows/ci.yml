@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Source file size limit (800 lines)
+        run: python3 scripts/check_file_size.py
       - name: Install Rust stable
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
@@ -74,6 +76,8 @@ jobs:
         run: cargo build --release -p ontographia-integration-tests --bin relate-eval-runner
       - name: smoke test
         run: uv run --python "$(command -v python3)" python scripts/python_smoke_test.py
+      - name: Source file size limit tests
+        run: uv run --python "$(command -v python3)" pytest tests/python/test_file_size_limit.py -q
       - name: Intent layer unit tests (ontographia[llm])
         run: uv run --python "$(command -v python3)" pytest tests/python/llm -q
       - name: MCP server unit tests (ontographia[mcp])
