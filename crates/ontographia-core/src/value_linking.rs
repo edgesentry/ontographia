@@ -590,6 +590,7 @@ mod tests {
             traverse: vec![TraverseStep {
                 relationship: "uses".into(),
                 direction: Direction::Out,
+                from: None,
                 to: NodeRef {
                     class: "Robot".into(),
                     alias: "r".into(),
@@ -624,6 +625,54 @@ mod tests {
     }
 
     #[test]
+    fn branching_traverse_from_alias_is_linked_on_the_branch_class() {
+        let branch_step = |alias: &str, from: Option<&str>| TraverseStep {
+            relationship: "uses".into(),
+            direction: Direction::Out,
+            from: from.map(str::to_owned),
+            to: NodeRef {
+                class: "Robot".into(),
+                alias: alias.into(),
+            },
+            alias: None,
+            min_hops: None,
+            max_hops: None,
+        };
+        let intent = Intent {
+            start: NodeRef {
+                class: "Dataset".into(),
+                alias: "d".into(),
+            },
+            traverse: vec![branch_step("r1", None), branch_step("r2", Some("d"))],
+            filter: vec![FilterExpr {
+                alias: "r2".into(),
+                property: "label".into(),
+                op: FilterOp::Eq,
+                value: serde_json::json!("SO-101"),
+            }],
+            not_exists: vec![],
+            r#return: vec![ReturnItem {
+                alias: "r1".into(),
+                property: Some("id".into()),
+                aggregate: None,
+                as_name: None,
+            }],
+            order_by: None,
+            limit: None,
+            skip: None,
+            optional: false,
+            distinct: false,
+        };
+        let lookup = FakeLookup::default().with_count("Robot", "id", 1);
+        let linked = link_values(&ontology(), intent, &lookup).unwrap();
+        assert_eq!(linked.intent.filter[0].property, "id");
+        assert_eq!(linked.intent.traverse[1].from.as_deref(), Some("d"));
+        assert_eq!(linked.repairs.len(), 1);
+        assert_eq!(linked.repairs[0].alias, "r2");
+        assert_eq!(linked.repairs[0].class, "Robot");
+    }
+
+    #[test]
     fn not_exists_filter_is_untouched_without_lookup() {
         let intent = Intent {
             start: NodeRef {
@@ -640,6 +689,7 @@ mod tests {
                 traverse: vec![TraverseStep {
                     relationship: "uses".into(),
                     direction: Direction::Out,
+                    from: None,
                     to: NodeRef {
                         class: "Robot".into(),
                         alias: "r2".into(),
