@@ -1,0 +1,70 @@
+name: Dependency Review
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Submit dependency snapshot
+        uses: advanced-security/component-detection-dependency-submission-action@a02aeda7a175ad4dd38a13c4d3ff2df9da8f2cf0  # v0.2.0
+        continue-on-error: true
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
+        with:
+          retry-on-snapshot-warnings: true
+          fail-on-severity: high
+          allow-licenses: MIT, Apache-2.0, ISC, MIT-0, BSD-2-Clause, BSD-3-Clause, Unicode-3.0, CC0-1.0, Zlib, CDLA-Permissive-2.0
+          # Rust crates:
+          # - target-lexicon: Apache-2.0 WITH LLVM-exception (permissive), via pyo3 / pyo3-build-config.
+          # - xxhash-rust: BSL-1.0 (permissive, OSI-approved), via relate -> relate-executor.
+          # Python packages:
+          # - certifi: MPL-2.0 (file-level copyleft only).
+          # - pathspec: MPL-2.0 (file-level copyleft only).
+          # - tqdm: MIT AND MPL-2.0 (file-level copyleft only).
+          # - neo4j: Apache-2.0 AND Python-2.0 (permissive).
+          # - watchdog: Apache-2.0 AND Python-2.0 (permissive).
+          # - typing-extensions: Python-2.0.1 (permissive).
+          # - pywin32: PSF-2.0 (permissive).
+          # - pytz: MIT AND ZPL-2.1 (permissive).
+          # GitHub Actions used by this repo's workflows (listed without license metadata).
+          allow-dependencies-licenses: >-
+            pkg:cargo/target-lexicon,
+            pkg:cargo/xxhash-rust,
+            pkg:pypi/certifi,
+            pkg:pypi/pathspec,
+            pkg:pypi/tqdm,
+            pkg:pypi/neo4j,
+            pkg:pypi/watchdog,
+            pkg:pypi/typing-extensions,
+            pkg:pypi/pywin32,
+            pkg:pypi/pytz,
+            pkg:github/actions/checkout,
+            pkg:github/actions/cache,
+            pkg:github/actions/setup-go,
+            pkg:github/actions/setup-node,
+            pkg:github/actions/setup-python,
+            pkg:github/actions/create-github-app-token,
+            pkg:github/actions/upload-artifact,
+            pkg:github/actions/download-artifact,
+            pkg:github/actions/upload-pages-artifact,
+            pkg:github/actions/deploy-pages,
+            pkg:github/astral-sh/setup-uv,
+            pkg:github/github/codeql-action,
+            pkg:github/google/osv-scanner-action,
+            pkg:github/pypa/gh-action-pypi-publish,
+            pkg:github/actions/dependency-review-action,
+            pkg:github/advanced-security/component-detection-dependency-submission-action
+          comment-summary-in-pr: never
