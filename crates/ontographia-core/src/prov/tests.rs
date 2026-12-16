@@ -294,3 +294,12 @@ fn subject_block(turtle: &str, iri: &str) -> String {
     let end = rest.find(" .\n").map(|idx| idx + 3).unwrap_or(rest.len());
     rest[..end].to_owned()
 }
+
+#[test]
+fn turtle_literal_escapes_control_characters_as_uxxxx() {
+    let raw = "a\u{1}b\u{0}c\u{8}d\u{c}e\u{1f}f\u{7f}g\n\r\t\"\\";
+    assert_eq!(
+        escape_turtle_literal(raw),
+        "a\\u0001b\\u0000c\\u0008d\\u000Ce\\u001Ff\\u007Fg\\n\\r\\t\\\"\\\\"
+    );
+}

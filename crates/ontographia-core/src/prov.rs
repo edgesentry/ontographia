@@ -472,6 +472,9 @@ fn escape_turtle_literal(raw: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 || c == '\u{7f}' => {
+                write!(out, "\\u{:04X}", c as u32).expect("writing to String cannot fail");
+            }
             other => out.push(other),
         }
     }

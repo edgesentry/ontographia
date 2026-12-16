@@ -706,3 +706,39 @@ fn validation_failure_records_violation_and_never_emits_or_executes_query() {
         "failed validation must not record referenced nodes"
     );
 }
+
+#[test]
+fn emitted_turtle_with_control_characters_in_intent_parses_and_round_trips() {
+    let run = valid_run();
+    let mut intent = run.intent.clone();
+    let weird = "a\u{1}b\u{7f}c\u{0}d";
+    intent.filter[0].value = serde_json::json!(weird);
+    let provenance = emit_query_provenance(QueryProvenanceInput {
+        ontology: &run.ontology,
+        intent: &intent,
+        dialect: Dialect::Cypher25,
+        snapshot_id: SNAPSHOT_ID,
+        referenced_nodes: &run.referenced_nodes,
+        answer_rows: &run.answer_rows,
+        run_id: Some(RUN_ID),
+        generated_at: Some(GENERATED_AT),
+    })
+    .expect("provenance emission");
+    assert!(
+        !provenance
+            .turtle
+            .chars()
+            .any(|c| (c as u32) < 0x20 && c != '\n' || c == '\u{7f}'),
+        "raw control character in Turtle output"
+    );
+    let graph = parse_turtle(provenance.turtle.as_bytes());
+    let content = one_literal(&graph, &run_iri("#intent"), &otg("contentJson"));
+    let parsed: serde_json::Value = serde_json::from_str(&content).expect("intent JSON literal");
+    assert_eq!(parsed["filter"][0]["value"], serde_json::json!(weird));
+    if provenance.validation_passed {
+        let cypher_params = one_literal(&graph, &run_iri("#query"), &otg("parametersJson"));
+        let params: serde_json::Value =
+            serde_json::from_str(&cypher_params).expect("parameters JSON literal");
+        assert_eq!(params["param_0"], serde_json::json!(weird));
+    }
+}
