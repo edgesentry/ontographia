@@ -1,0 +1,30 @@
+[licenses]
+# Ignore private workspace crates and evaluate third-party deps.
+private = { ignore = true }
+confidence-threshold = 0.8
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "Unicode-3.0",
+  "CC0-1.0",
+  "Zlib",
+  # ISC: permissive, OSI/FSF-approved, functionally equivalent to MIT.
+  "ISC",
+  # MIT-0: MIT with the attribution clause removed; more permissive than MIT.
+  "MIT-0",
+  # Community Data License Agreement Permissive 2.0 is a permissive,
+  # attribution-only license with no copyleft restrictions — safe for commercial use.
+  "CDLA-Permissive-2.0",
+]
+
+[[licenses.exceptions]]
+# Apache-2.0 with permissive LLVM exception; pulled in by pyo3 / pyo3-build-config for the Python binding.
+allow = ["Apache-2.0 WITH LLVM-exception"]
+name = "target-lexicon"
+
+[[licenses.exceptions]]
+# Boost Software License 1.0 is permissive and OSI-approved; pulled in transitively by relate -> relate-executor in ontographia-integration-tests.
+allow = ["BSL-1.0"]
+name = "xxhash-rust"
