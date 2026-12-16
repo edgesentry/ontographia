@@ -17,6 +17,7 @@ thiserror = { workspace = true }
 indexmap = { workspace = true }
 schemars = { workspace = true }
 serde_yaml = { workspace = true }
+sha2 = { workspace = true }
 
 [dev-dependencies]
 serde_yaml = { workspace = true }
