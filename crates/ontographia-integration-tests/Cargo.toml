@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 # Embedded in-memory OpenCypher graph engine (external OSS by Neo4j, Apache-2.0)
 # used exclusively by the offline dev/eval comparison runner (not published).
-relate = { version = "=1.5.0", default-features = false }
+relate = { version = "=1.6.0", default-features = false }
 parquet = { version = "60", default-features = false, features = ["snap"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
