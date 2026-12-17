@@ -37,3 +37,4 @@ thiserror = "2"
 proptest = { version = "1.12", default-features = false, features = ["std"] }
 indexmap = { version = "2", features = ["serde"] }
 schemars = { version = "1.2", features = ["derive"] }
+sha2 = "0.10.9"
