@@ -52,6 +52,65 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _verify_file_sha256(snapshot_dir: Path, fname: str, expected: str | None, source: str) -> None:
+    fpath = snapshot_dir / fname
+    if not fpath.is_file():
+        raise FileNotFoundError(f"missing snapshot file: {fpath}")
+    actual = _sha256_file(fpath)
+    if expected and actual != expected:
+        raise ValueError(
+            f"{source} SHA-256 mismatch for {fname}: expected {expected}, got {actual}"
+        )
+
+
+def _verify_large_priora_snapshot(snapshot_dir: Path, manifest: Mapping[str, Any]) -> None:
+    metadata_path = snapshot_dir / "fixture_metadata.json"
+    if not metadata_path.is_file():
+        raise FileNotFoundError(f"missing snapshot fixture metadata: {metadata_path}")
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    if metadata.get("snapshot_id") != manifest.get("snapshot_id"):
+        raise ValueError("fixture metadata snapshot_id does not match manifest")
+    counts = metadata.get("counts") or {}
+    minimums = {"nodes": 10_000, "edges": 5_000, "robots": 20}
+    for key, minimum in minimums.items():
+        if int(counts.get(key) or 0) < minimum:
+            raise ValueError(f"fixture metadata count too low for {key}: {counts.get(key)!r}")
+    if (manifest.get("node_counts") or {}) != (counts.get("node_counts") or {}):
+        raise ValueError("fixture metadata node counts do not match manifest")
+    if (manifest.get("edge_counts") or {}) != (counts.get("edge_counts") or {}):
+        raise ValueError("fixture metadata edge counts do not match manifest")
+    files = metadata.get("files") or {}
+    required = (
+        "manifest.json",
+        "nodes.parquet",
+        "edges.parquet",
+        "conflicts.parquet",
+        "skipped.parquet",
+        "attribution.json",
+    )
+    for fname in required:
+        entry = files.get(fname)
+        if not entry:
+            raise ValueError(f"fixture metadata missing {fname}")
+        expected_sha = entry.get("sha256")
+        if not isinstance(expected_sha, str) or len(expected_sha) != 64:
+            raise ValueError(f"fixture metadata missing valid SHA-256 for {fname}")
+        _verify_file_sha256(snapshot_dir, fname, expected_sha, "fixture metadata")
+        expected_bytes = entry.get("bytes")
+        if expected_bytes is not None:
+            actual_bytes = (snapshot_dir / fname).stat().st_size
+            if actual_bytes != int(expected_bytes):
+                raise ValueError(
+                    f"fixture metadata byte-size mismatch for {fname}: "
+                    f"expected {expected_bytes}, got {actual_bytes}"
+                )
+    tables = manifest.get("tables") or {}
+    for fname, table_entry in tables.items():
+        expected_rows = (files.get(fname) or {}).get("rows")
+        if expected_rows is not None and table_entry.get("rows") != expected_rows:
+            raise ValueError(f"fixture metadata row count mismatch for {fname}")
+
+
 def verify_priora_snapshot(snapshot_dir: Path) -> dict[str, Any]:
     """Verify SHA-256 checksums and metadata of a pinned priora snapshot bundle."""
     manifest_path = snapshot_dir / "manifest.json"
@@ -59,30 +118,21 @@ def verify_priora_snapshot(snapshot_dir: Path) -> dict[str, Any]:
     if not manifest_path.is_file():
         raise FileNotFoundError(f"missing snapshot manifest: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    if "tables" in manifest:
+        _verify_large_priora_snapshot(snapshot_dir, manifest)
+        return manifest
+
     files = manifest.get("files") or {}
     for fname in ("nodes.parquet", "edges.parquet", "conflicts.parquet"):
         entry = files.get(fname)
         if not entry:
             raise ValueError(f"manifest missing {fname}")
-        fpath = snapshot_dir / fname
-        if not fpath.is_file():
-            raise FileNotFoundError(f"missing snapshot file: {fpath}")
-        actual = _sha256_file(fpath)
-        expected = entry.get("sha256")
-        if expected and actual != expected:
-            raise ValueError(
-                f"SHA-256 mismatch for {fname}: expected {expected}, got {actual}"
-            )
+        _verify_file_sha256(snapshot_dir, fname, entry.get("sha256"), "manifest")
     if attr_path.is_file():
         attr = json.loads(attr_path.read_text(encoding="utf-8"))
         for fname, info in (attr.get("files") or {}).items():
-            fpath = snapshot_dir / fname
-            actual = _sha256_file(fpath)
-            expected = info.get("sha256")
-            if expected and actual != expected:
-                raise ValueError(
-                    f"attribution SHA-256 mismatch for {fname}: expected {expected}, got {actual}"
-                )
+            _verify_file_sha256(snapshot_dir, fname, info.get("sha256"), "attribution")
     return manifest
 
 
@@ -170,75 +220,31 @@ def find_relate_runner() -> Path:
     )
 
 
-def execute_cypher_on_relate(
-    graph: RelateGraphSource,
-    query: str,
-    params: Mapping[str, Any] | None = None,
-    *,
-    runner_path: Path | None = None,
-) -> RelateExecutionResult:
-    """Execute one parameter-bound read-only Cypher query on embedded Relate.
-
-    Never raises on per-query Cypher syntax, unsupported-feature, write-blocked,
-    or runtime/type errors; instead returns a structured RelateExecutionResult.
-    """
-    runner = runner_path if runner_path is not None else find_relate_runner()
+def _graph_flag(graph: RelateGraphSource) -> str:
     if graph.kind == "priora_snapshot":
-        flag = "--priora-snapshot"
-    elif graph.kind == "json_graph":
-        flag = "--json-graph"
-    else:
-        raise ValueError(f"unknown graph source kind: {graph.kind!r}")
+        return "--priora-snapshot"
+    if graph.kind == "json_graph":
+        return "--json-graph"
+    raise ValueError(f"unknown graph source kind: {graph.kind!r}")
 
-    payload = json.dumps(
-        {"query": query, "params": dict(params or {})},
-        ensure_ascii=False,
+
+def _runtime_failure(message: str) -> RelateExecutionResult:
+    return RelateExecutionResult(
+        ok=False,
+        columns=(),
+        rows=[],
+        error_kind="runtime_error",
+        error=message,
     )
-    try:
-        proc = subprocess.run(
-            [str(runner), flag, str(graph.path), "--stdin-json"],
-            input=payload,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError as exc:
-        return RelateExecutionResult(
-            ok=False,
-            columns=(),
-            rows=[],
-            error_kind="runtime_error",
-            error=f"failed to invoke relate-eval-runner: {exc}",
-        )
 
-    if proc.returncode != 0:
-        err_msg = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
-        return RelateExecutionResult(
-            ok=False,
-            columns=(),
-            rows=[],
-            error_kind="runtime_error",
-            error=err_msg,
-        )
 
-    try:
-        data = json.loads(proc.stdout)
-    except json.JSONDecodeError as exc:
-        return RelateExecutionResult(
-            ok=False,
-            columns=(),
-            rows=[],
-            error_kind="runtime_error",
-            error=f"invalid JSON from relate-eval-runner: {exc}",
-        )
-
+def _result_from_payload(data: Mapping[str, Any]) -> RelateExecutionResult:
     if data.get("ok"):
         return RelateExecutionResult(
             ok=True,
             columns=tuple(str(c) for c in (data.get("columns") or [])),
             rows=list(data.get("rows") or []),
         )
-
     return RelateExecutionResult(
         ok=False,
         columns=(),
@@ -248,3 +254,152 @@ def execute_cypher_on_relate(
         neo4j_code=data.get("neo4j_code"),
         error_class=data.get("error_class"),
     )
+
+
+class RelateSession:
+    """One embedded Relate graph load serving many NDJSON query requests."""
+
+    def __init__(self, graph: RelateGraphSource, *, runner_path: Path | None = None):
+        self.graph = graph
+        self.runner_path = runner_path
+        self._proc: subprocess.Popen[str] | None = None
+
+    def _start(self) -> subprocess.Popen[str]:
+        runner = self.runner_path if self.runner_path is not None else find_relate_runner()
+        proc = subprocess.Popen(
+            [str(runner), _graph_flag(self.graph), str(self.graph.path), "--stdin-ndjson"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        self._proc = proc
+        return proc
+
+    def __enter__(self) -> "RelateSession":
+        self._start()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:
+            pass
+
+    def close(self) -> None:
+        proc = self._proc
+        if proc is None:
+            return
+        self._proc = None
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
+            if stream is not None and not stream.closed:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=10)
+
+    def execute(
+        self,
+        query: str,
+        params: Mapping[str, Any] | None = None,
+    ) -> RelateExecutionResult:
+        proc = self._proc
+        if proc is None or proc.poll() is not None:
+            self.close()
+            proc = self._start()
+        if proc.stdin is None or proc.stdout is None:
+            raise RuntimeError("RelateSession is not open")
+        payload = json.dumps(
+            {"query": query, "params": dict(params or {})},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        try:
+            proc.stdin.write(payload + "\n")
+            proc.stdin.flush()
+            line = proc.stdout.readline()
+        except (BrokenPipeError, OSError) as exc:
+            self.close()
+            return _runtime_failure(f"relate-eval-runner session I/O failed: {exc}")
+        if not line:
+            stderr = ""
+            if proc.stderr is not None:
+                try:
+                    stderr = proc.stderr.read().strip()
+                except OSError:
+                    stderr = ""
+            self.close()
+            return _runtime_failure(
+                "relate-eval-runner session ended without a result"
+                + (f": {stderr}" if stderr else "")
+            )
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError as exc:
+            return _runtime_failure(f"invalid JSON from relate-eval-runner session: {exc}")
+        return _result_from_payload(data)
+
+
+def execute_cypher_batch_on_relate(
+    graph: RelateGraphSource,
+    requests: list[tuple[str, Mapping[str, Any] | None]],
+    *,
+    runner_path: Path | None = None,
+) -> list[RelateExecutionResult]:
+    """Execute many queries after one graph load in a single embedded Relate session."""
+    with RelateSession(graph, runner_path=runner_path) as session:
+        return [session.execute(query, params) for query, params in requests]
+
+
+def execute_cypher_on_relate(
+    graph: RelateGraphSource,
+    query: str,
+    params: Mapping[str, Any] | None = None,
+    *,
+    runner_path: Path | None = None,
+    session: RelateSession | None = None,
+) -> RelateExecutionResult:
+    """Execute one parameter-bound read-only Cypher query on embedded Relate.
+
+    Never raises on per-query Cypher syntax, unsupported-feature, write-blocked,
+    or runtime/type errors; instead returns a structured RelateExecutionResult.
+    """
+    if session is not None:
+        if session.graph != graph:
+            raise ValueError("RelateSession graph does not match the requested graph")
+        return session.execute(query, params)
+
+    runner = runner_path if runner_path is not None else find_relate_runner()
+    payload = json.dumps(
+        {"query": query, "params": dict(params or {})},
+        ensure_ascii=False,
+    )
+    try:
+        proc = subprocess.run(
+            [str(runner), _graph_flag(graph), str(graph.path), "--stdin-json"],
+            input=payload,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        return _runtime_failure(f"failed to invoke relate-eval-runner: {exc}")
+
+    if proc.returncode != 0:
+        err_msg = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
+        return _runtime_failure(err_msg)
+
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        return _runtime_failure(f"invalid JSON from relate-eval-runner: {exc}")
+    return _result_from_payload(data)

@@ -1,0 +1,1476 @@
+{
+  "schema_version": "1.0",
+  "checks": [
+    {
+      "id": "large-sh-01",
+      "category": "single_hop",
+      "parquet_query_description": "Which datasets use the Unitree-H1 robot? The reference answer for large-sh-01 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "THULab/h1_humanoid_everyday"
+        },
+        {
+          "dataset": "cagataydev/strands-isaaclab-h1-rough"
+        }
+      ]
+    },
+    {
+      "id": "large-sh-02",
+      "category": "single_hop",
+      "parquet_query_description": "Which datasets use the UFactory-xArm7 robot? The reference answer for large-sh-02 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "JayCao99/xarm-hang-blue-mug-v1"
+        },
+        {
+          "dataset": "JayCao99/xarm-wire-rope-v0"
+        },
+        {
+          "dataset": "Jiaming2472/precog_xarm_data"
+        },
+        {
+          "dataset": "THULab/xarm7_pick_orange_ball_large"
+        },
+        {
+          "dataset": "alexis779/xarm7_ball_cup"
+        },
+        {
+          "dataset": "alexis779/xarm7_ball_cup_scripted"
+        },
+        {
+          "dataset": "aposadasn/xarm7_beavrsim_printer_3d_dataset"
+        },
+        {
+          "dataset": "aposadasn/xarm7_beavrsim_shellgame_labeled_cartesian"
+        },
+        {
+          "dataset": "aposadasn/xarm7_beavrsim_shellgame_labeled_dataset_fixed"
+        },
+        {
+          "dataset": "aposadasn/xarm7_beavrsim_shellgame_small_dataset"
+        },
+        {
+          "dataset": "arclabmit/xarm7_beavrsim_shellgame_dataset"
+        },
+        {
+          "dataset": "arclabmit/xarm7_beavrsim_vanishing_blueprint_dataset"
+        },
+        {
+          "dataset": "polaris314/ocbench_xarm7_mixed_randomized_success"
+        },
+        {
+          "dataset": "polaris314/teleop_combined_xarm_pick_place_cube"
+        },
+        {
+          "dataset": "polaris314/xarm7_pick_place"
+        },
+        {
+          "dataset": "zwonzis/xarm7-pick-orange-ball"
+        },
+        {
+          "dataset": "zwonzis/xarm7-pick-orange-ball-hq"
+        },
+        {
+          "dataset": "zwonzis/xarm7-pick-orange-ball-large"
+        }
+      ]
+    },
+    {
+      "id": "large-sh-03",
+      "category": "single_hop",
+      "parquet_query_description": "Which simulation assets describe the ALOHA robot, and what format is each asset? The reference answer for large-sh-03 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "asset": "agilex_piper",
+          "format": "MJCF"
+        },
+        {
+          "asset": "aloha",
+          "format": "MJCF"
+        },
+        {
+          "asset": "fiveages-sim/robot_descriptions",
+          "format": "URDF"
+        },
+        {
+          "asset": "robot-descriptions/awesome-robot-descriptions",
+          "format": "MJCF"
+        },
+        {
+          "asset": "robot-descriptions/robot_descriptions.py",
+          "format": "MJCF"
+        }
+      ]
+    },
+    {
+      "id": "large-sh-04",
+      "category": "single_hop",
+      "parquet_query_description": "Which simulation assets describe the UR5e robot, and what format is each asset? The reference answer for large-sh-04 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "asset": "Nackustb/ros2_moveit2_ur5e_grasp",
+          "format": "URDF"
+        },
+        {
+          "asset": "macmacal/robotiq_hande_description",
+          "format": "URDF"
+        },
+        {
+          "asset": "robot-descriptions/awesome-robot-descriptions",
+          "format": "MJCF"
+        },
+        {
+          "asset": "robot-descriptions/robot_descriptions.py",
+          "format": "MJCF"
+        },
+        {
+          "asset": "universal_robots_ur5e",
+          "format": "MJCF"
+        }
+      ]
+    },
+    {
+      "id": "large-sh-05",
+      "category": "single_hop",
+      "parquet_query_description": "Which simulation assets describe the Unitree-G1 robot, and what format is each asset? The reference answer for large-sh-05 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "asset": "YanjieZe/GMR",
+          "format": "MJCF"
+        },
+        {
+          "asset": "fiveages-sim/robot_descriptions",
+          "format": "URDF"
+        },
+        {
+          "asset": "robot-descriptions/awesome-robot-descriptions",
+          "format": "MJCF"
+        },
+        {
+          "asset": "robot-descriptions/robot_descriptions.py",
+          "format": "MJCF"
+        },
+        {
+          "asset": "unitree_g1",
+          "format": "MJCF"
+        }
+      ]
+    },
+    {
+      "id": "large-sh-06",
+      "category": "single_hop",
+      "parquet_query_description": "Which tasks are recorded for the dataset 0xNOY/so101_wn? The reference answer for large-sh-06 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "task": "task:03bde976ba85c34e",
+          "task_label": "Put 3 scoops of soybeans and 2 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:0f2a743dd20c6913",
+          "task_label": "Put 3 scoops of soybeans and 3 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:2327eb1466ba56db",
+          "task_label": "Put 10 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:3a328f2c2ac13bf8",
+          "task_label": "Put 1 scoops of soybeans and 1 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:6798759e5dda8cf9",
+          "task_label": "Put 2 scoops of soybeans and 3 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:7d718debae10c61b",
+          "task_label": "Put 2 scoops of soybeans and 2 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:9f5973d1c8011b39",
+          "task_label": "Put 2 scoops of soybeans and 1 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:a75d3d251e32a2f4",
+          "task_label": "Put 10 scoops of soybeans into the black bowl."
+        },
+        {
+          "task": "task:bdbbc53188f0a352",
+          "task_label": "Put 1 scoops of soybeans and 3 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:c4c9d0ffc17fe8fa",
+          "task_label": "Put 5 scoops of soybeans and 5 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:c9097cd1d3a5b9ff",
+          "task_label": "Put 3 scoops of soybeans and 1 scoops of red beans into the black bowl."
+        },
+        {
+          "task": "task:df29a22ec7ad9414",
+          "task_label": "Pick up the spoon."
+        },
+        {
+          "task": "task:fafbb6a10bb18878",
+          "task_label": "Put 1 scoops of soybeans and 2 scoops of red beans into the black bowl."
+        }
+      ]
+    },
+    {
+      "id": "large-sh-07",
+      "category": "single_hop",
+      "parquet_query_description": "Which models are derived from the dataset tatsuyaaaaaaa/so_arm101_grab_red_dice? The reference answer for large-sh-07 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "model": "tatsuyaaaaaaa/act_so_arm101_grab_red_dice_policy"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk16_action16"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk16_action8"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk32_action16"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk32_action32"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk50_action50"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk64_action64"
+        },
+        {
+          "model": "tatsuyaaaaaaa/smolvla_so_arm101_grab_red_dice_policy_40k_chunk80_action80"
+        }
+      ]
+    },
+    {
+      "id": "large-sh-08",
+      "category": "single_hop",
+      "parquet_query_description": "Which datasets use the Unitree-Go2 robot? The reference answer for large-sh-08 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "cagataydev/strands-isaaclab-go2-rough"
+        },
+        {
+          "dataset": "dancher00/go2_object_approach_v1"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task0"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task0_clean_smolvla"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task0_smolvla"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task0_task3_clean_smolvla"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task0_task3_smolvla"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task1"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task1_smolvla"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task2"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task2_smolvla"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task3"
+        },
+        {
+          "dataset": "nullPointerExcept1on/realworld_go2_task3_smolvla"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-01",
+      "category": "multi_hop",
+      "parquet_query_description": "Which models are derived from datasets that use the SO-101 robot, and which dataset is each model derived from? The reference answer for large-mh-01 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "model": "CreatorKanata/act-gum-pickup-so-arm101",
+          "dataset": "CreatorKanata/gum-pickup-so-arm101"
+        },
+        {
+          "model": "CursedRock17/so101_arms_usmsm_act",
+          "dataset": "CursedRock17/so101_arms_usmsm"
+        },
+        {
+          "model": "CursedRock17/so101_arms_usmsm_smolvla",
+          "dataset": "CursedRock17/so101_arms_usmsm"
+        },
+        {
+          "model": "DozenDucc/smolvla3",
+          "dataset": "youliangtan/so101-table-cleanup"
+        },
+        {
+          "model": "MikeChenYZ/smolvla-soarm-fmb",
+          "dataset": "MikeChenYZ/soarm-fmb-v2"
+        },
+        {
+          "model": "MikeChenYZ/smolvla-soarm-fmb-v2",
+          "dataset": "MikeChenYZ/merged-soarm-fmb"
+        },
+        {
+          "model": "MikeChenYZ/smolvla-soarm-fmb-v3",
+          "dataset": "MikeChenYZ/merged-soarm-fmb-v2"
+        },
+        {
+          "model": "jenyao/so101_act_policy",
+          "dataset": "jenyao/so101-pick-place-dataset"
+        },
+        {
+          "model": "omkarmayekar555/smolvla_training_brain_alohasetup_9Dec",
+          "dataset": "omkarmayekar555/brain_pickup_in_aloha_setup_9Dec"
+        },
+        {
+          "model": "omkarmayekar555/smolvla_training_marker_alohasetup_9Dec",
+          "dataset": "omkarmayekar555/marker_pickup_in_aloha_setup_9Dec"
+        },
+        {
+          "model": "omkarmayekar555/smolvla_training_markersorting_alohasetup_11Dec",
+          "dataset": "omkarmayekar555/marker_sorting_in_aloha_setup_9Dec"
+        },
+        {
+          "model": "oordonez/ACT_single_arm_so101_USB_anyskin",
+          "dataset": "oordonez/single_arm_so101_USB_anyskin"
+        },
+        {
+          "model": "pinokio7kayo/act-gym-soarm-pick-and-put-01-20251124",
+          "dataset": "pinokio7kayo/so101_01_test_20251124"
+        },
+        {
+          "model": "pinokio7kayo/act-gym-soarm-pick-and-put-20251222-01",
+          "dataset": "pinokio7kayo/so101_20251222_01"
+        },
+        {
+          "model": "qownscks/lekiwi",
+          "dataset": "Jungsy/fin_lekiwi"
+        },
+        {
+          "model": "qownscks/lekiwi_red",
+          "dataset": "Jungsy/lekiwi_red"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-02",
+      "category": "multi_hop",
+      "parquet_query_description": "What are the first 12 models in alphabetical id order that are derived from datasets using the ALOHA robot? The reference answer for large-mh-02 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "model": "1ys1/local_aloha_test",
+          "dataset": "lerobot/aloha_sim_transfer_cube_scripted_image"
+        },
+        {
+          "model": "BrunoM42/pi0_aloha_transfer_cube",
+          "dataset": "lerobot/aloha_sim_transfer_cube_scripted"
+        },
+        {
+          "model": "C6thunder/aloha_act_model",
+          "dataset": "lerobot/aloha_sim_transfer_cube_human"
+        },
+        {
+          "model": "ChadSaglam/act_aloha_sim_transfer_cube",
+          "dataset": "lerobot/aloha_sim_transfer_cube_human"
+        },
+        {
+          "model": "FTG64/act_aloha_transfer_cube",
+          "dataset": "lerobot/aloha_sim_transfer_cube_human"
+        },
+        {
+          "model": "J-joon/act_aloha_sim_insertion_human",
+          "dataset": "lerobot/aloha_sim_insertion_human"
+        },
+        {
+          "model": "J-joon/act_aloha_sim_transfer_cube_espada_final",
+          "dataset": "J-joon/aloha_sim_insertion_espada_final"
+        },
+        {
+          "model": "J-joon/act_aloha_sim_transfer_cube_human",
+          "dataset": "lerobot/aloha_sim_transfer_cube_human"
+        },
+        {
+          "model": "J-joon/dp_aloha_sim_insertion_espada_final",
+          "dataset": "noisyduck/alohasim_insertion_downsampled_ours_2_4_final"
+        },
+        {
+          "model": "J-joon/dp_aloha_sim_transfer_cube_espada_final",
+          "dataset": "J-joon/aloha_sim_insertion_espada_final"
+        },
+        {
+          "model": "KKSingh-IN/act_aloha_sim_transfer_cube_human",
+          "dataset": "lerobot/aloha_sim_transfer_cube_human"
+        },
+        {
+          "model": "Lemon-03/DP_Aloha_Insertion_test",
+          "dataset": "lerobot/aloha_sim_insertion_human"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-03",
+      "category": "multi_hop",
+      "parquet_query_description": "Which models are derived from datasets that use the Franka-Panda robot? The reference answer for large-mh-03 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "model": "Ameyapores/franka_haply_joint_absolute_pi05_base_fullft",
+          "dataset": "Ameyapores/franka_haply_joint_absolute"
+        },
+        {
+          "model": "DorianAtSchool/smolvla_franka_stack_100000",
+          "dataset": "DorianAtSchool/leisaac-franka-mimicgen-v3"
+        },
+        {
+          "model": "binsabit/xvla-franka-fr3",
+          "dataset": "binsabit/franka-fr3-manipulation"
+        },
+        {
+          "model": "escapebirdy/franka_peg_cam012_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_peg_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_peg_cam01_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_peg_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_peg_cam0_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_peg_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_peg_cam1_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_peg_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_peg_soft_rcm_cam012_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_peg_soft_rcm_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_peg_soft_rcm_cam01_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_peg_soft_rcm_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_rope_cam012_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_rope_cam012_baseframe"
+        },
+        {
+          "model": "escapebirdy/franka_rope_cam01_zero_state_mtdit_baseframe_policy",
+          "dataset": "escapebirdy/franka_rope_cam012_baseframe"
+        },
+        {
+          "model": "juzaizai/diffusion_franka_cube_stack_nocrop",
+          "dataset": "juzaizai/franka_cube_stack_isaacgym_pos_v20251113"
+        },
+        {
+          "model": "nsk11235/franka-stack-150e-256-smolvla-continued",
+          "dataset": "nsk11235/franka-stack-50e-256"
+        },
+        {
+          "model": "nsk11235/franka-stack-150e-pi05-20k",
+          "dataset": "nsk11235/franka-stack-50e-256"
+        },
+        {
+          "model": "nsk11235/franka-stack-300e-pi05-25k",
+          "dataset": "nsk11235/franka-stack-300e"
+        },
+        {
+          "model": "qualia-robotics/act-smolvla-liftcube-franka-200-422659ed",
+          "dataset": "Calvert0921/SmolVLA_LiftCube_Franka_200"
+        },
+        {
+          "model": "qualia-robotics/smolvla-smolvla-liftcube-franka-200-a0518875",
+          "dataset": "Calvert0921/SmolVLA_LiftCube_Franka_200"
+        },
+        {
+          "model": "qualiadev/act-smolvla-liftcube-franka-200-438ea1bc",
+          "dataset": "Calvert0921/SmolVLA_LiftCube_Franka_200"
+        },
+        {
+          "model": "qualiadev/pi0-smolvla-liftcube-franka-200-e4255caa",
+          "dataset": "Calvert0921/SmolVLA_LiftCube_Franka_200"
+        },
+        {
+          "model": "qualiadev/smolvla-smolvla-liftcube-franka-200-daf5c5d5",
+          "dataset": "Calvert0921/SmolVLA_LiftCube_Franka_200"
+        },
+        {
+          "model": "qualiadev/smolvla-smolvla-liftcube-franka-200-dce44274",
+          "dataset": "Calvert0921/SmolVLA_LiftCube_Franka_200"
+        },
+        {
+          "model": "umegan/urdf2vla-franka-gr00t-n1.7",
+          "dataset": "umegan/urdf2vla-franka-pickplace"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-04",
+      "category": "multi_hop",
+      "parquet_query_description": "Which models are derived from datasets that use the UFactory-xArm7 robot? The reference answer for large-mh-04 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "model": "arclabmit/xarm7_act_beavrsim_shellgame_model",
+          "dataset": "arclabmit/xarm7_beavrsim_shellgame_dataset"
+        },
+        {
+          "model": "arclabmit/xarm7_beavrsim_mact_flow_shell_game_model",
+          "dataset": "aposadasn/xarm7_beavrsim_shellgame_labeled_cartesian"
+        },
+        {
+          "model": "arclabmit/xarm7_beavrsim_mact_vq_shell_game_model",
+          "dataset": "arclabmit/xarm7_beavrsim_shellgame_dataset"
+        },
+        {
+          "model": "arclabmit/xarm7_diffusion_beavrsim_shellgame_model",
+          "dataset": "arclabmit/xarm7_beavrsim_shellgame_dataset"
+        },
+        {
+          "model": "arclabmit/xarm7_diffusion_beavrsim_vanishing_blueprint_model",
+          "dataset": "arclabmit/xarm7_beavrsim_vanishing_blueprint_dataset"
+        },
+        {
+          "model": "arclabmit/xarm7_mact_beavrsim_vanishing_blueprint_model",
+          "dataset": "arclabmit/xarm7_beavrsim_vanishing_blueprint_dataset"
+        },
+        {
+          "model": "zwonzis/smolvla-xarm7-pick-orange-ball",
+          "dataset": "zwonzis/xarm7-pick-orange-ball"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-05",
+      "category": "multi_hop",
+      "parquet_query_description": "What are the first 10 models in alphabetical id order that are derived from datasets using the LeKiwi robot? The reference answer for large-mh-05 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "model": "AndyZ2001/lekiwi-box-smolvla",
+          "dataset": "AndyZ2001/lekiwi-box"
+        },
+        {
+          "model": "Baptiste-le-Beaudry/act_lekiwi_go_to_lego",
+          "dataset": "Baptiste-le-Beaudry/lekiwi_go_to_lego"
+        },
+        {
+          "model": "Baptiste-le-Beaudry/act_lekiwi_roll_to_lego",
+          "dataset": "Baptiste-le-Beaudry/lekiwi_roll_to_lego"
+        },
+        {
+          "model": "DuyKhongCay/lekiwi_chess_smolvla",
+          "dataset": "DuyKhongCay/lekiwi_chess_v7"
+        },
+        {
+          "model": "HueyWoo/act_lekiwi06_pick_box_place_on_pallet_rgb_bbox_fullversion",
+          "dataset": "HueyWoo/lekiwi_pick_box_place_on_pallet"
+        },
+        {
+          "model": "HyeonseokE/smolvla_lekiwi_grasp",
+          "dataset": "Waffle0829/lekiwi_grasp_final"
+        },
+        {
+          "model": "HyeonseokE/smolvla_lekiwi_spin_cycle",
+          "dataset": "Waffle0829/lekiwi_spin_cycle"
+        },
+        {
+          "model": "SHINE676767/lekiwi-yolo",
+          "dataset": "jjjff/lekiwi-all"
+        },
+        {
+          "model": "Sounness/smolvla_lekiwi_60ep_10000",
+          "dataset": "Sounness/lekiwi_pick_and_place_v2_60ep"
+        },
+        {
+          "model": "Sounness/smolvla_lekiwi_60ep_20000",
+          "dataset": "Sounness/lekiwi_pick_and_place_v2_60ep"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-06",
+      "category": "multi_hop",
+      "parquet_query_description": "Which task is recorded in the dataset from which the model BrunoM42/pi0_aloha_transfer_cube is derived? The reference answer for large-mh-06 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "lerobot/aloha_sim_transfer_cube_scripted",
+          "task": "task:d41c4420e7b63f6c",
+          "task_label": "Pick up the cube with the right arm and transfer it to the left arm."
+        }
+      ]
+    },
+    {
+      "id": "large-mh-07",
+      "category": "multi_hop",
+      "parquet_query_description": "Which tasks are recorded in datasets that use the Unitree-H1 robot? The reference answer for large-mh-07 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "cagataydev/strands-isaaclab-h1-rough",
+          "task": "task:0629a7e735c35394",
+          "task_label": "walk over rough terrain following the commanded base velocity"
+        }
+      ]
+    },
+    {
+      "id": "large-mh-08",
+      "category": "multi_hop",
+      "parquet_query_description": "Which simulation assets describe a robot used by the dataset THULab/h1_humanoid_everyday? The reference answer for large-mh-08 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "asset": "robot-descriptions/awesome-robot-descriptions",
+          "format": "MJCF",
+          "robot": "Unitree-H1"
+        },
+        {
+          "asset": "robot-descriptions/robot_descriptions.py",
+          "format": "MJCF",
+          "robot": "Unitree-H1"
+        },
+        {
+          "asset": "unitree_h1",
+          "format": "MJCF",
+          "robot": "Unitree-H1"
+        }
+      ]
+    },
+    {
+      "id": "large-f-01",
+      "category": "filter",
+      "parquet_query_description": "Which datasets have more than 100000 total episodes? The reference answer for large-f-01 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "BitRobot/berkeley-frodobots-lerobot-7k",
+          "episodes": 185761
+        },
+        {
+          "dataset": "FedorX8/language_table_lerobot",
+          "episodes": 442226
+        },
+        {
+          "dataset": "Traly/Robotwin2.0-lerobot",
+          "episodes": 114001
+        },
+        {
+          "dataset": "chuanmew/kuka_lerobot",
+          "episodes": 209880
+        },
+        {
+          "dataset": "chuanmew/language_table_lerobot",
+          "episodes": 442226
+        },
+        {
+          "dataset": "dgrachev/droid_1.0.1",
+          "episodes": 106920
+        },
+        {
+          "dataset": "lerobot/abc_130k_v3_train",
+          "episodes": 129225
+        },
+        {
+          "dataset": "n3puiol/something_something_v2_lerobot",
+          "episodes": 220847
+        },
+        {
+          "dataset": "tailong-wu/language_table_lerobot_v30",
+          "episodes": 442226
+        },
+        {
+          "dataset": "ygtxr1997/language_table_lerobot",
+          "episodes": 442226
+        }
+      ]
+    },
+    {
+      "id": "large-f-02",
+      "category": "filter",
+      "parquet_query_description": "Which datasets were recorded at 80 frames per second? The reference answer for large-f-02 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "DorayakiLin/metaworld_mt50_lerobot21",
+          "fps": "80",
+          "episodes": 2500
+        },
+        {
+          "dataset": "RobotisSW/eval_act_koch_test_stop_80_fps",
+          "fps": "80",
+          "episodes": 10
+        },
+        {
+          "dataset": "SongMugeon/lerobot_metaworld_mt50_plus_Quantiles",
+          "fps": "80",
+          "episodes": 2500
+        },
+        {
+          "dataset": "lerobot/metaworld_mt50",
+          "fps": "80",
+          "episodes": 2500
+        },
+        {
+          "dataset": "lerobot/metaworld_mt50_push_v2_image",
+          "fps": "80",
+          "episodes": 100
+        },
+        {
+          "dataset": "shashuo0104/260412_aloha_cube_handover_v1",
+          "fps": "80",
+          "episodes": 51
+        },
+        {
+          "dataset": "shashuo0104/260413_aloha_cube_handover_v2",
+          "fps": "80",
+          "episodes": 51
+        },
+        {
+          "dataset": "shashuo0104/260428_aloha_cube_handover_80Hz_v2",
+          "fps": "80",
+          "episodes": 66
+        }
+      ]
+    },
+    {
+      "id": "large-f-03",
+      "category": "filter",
+      "parquet_query_description": "Which datasets use either the BSD-3-Clause or Unlicense license? The reference answer for large-f-03 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "edge-inference/cohab-lekiwi-floorsort-dataset",
+          "license": "BSD-3-Clause"
+        },
+        {
+          "dataset": "jdgxr9/so101_pickplace_v1",
+          "license": "Unlicense"
+        }
+      ]
+    },
+    {
+      "id": "large-f-04",
+      "category": "filter",
+      "parquet_query_description": "Which v3.0 datasets use the SO-101 robot and include depth in their camera keys? The reference answer for large-f-04 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "7alexzhang7/eval_so101-turn-quarter-lever-to-left-light-diffusion",
+          "cameras": "[\"observation.images.wrist_rgb\",\"observation.images.wrist_depth\",\"observation.images.exo_rgb\",\"observation.images.exo_depth\"]"
+        },
+        {
+          "dataset": "7alexzhang7/so101-turn-lever-right-to-left-max-fov",
+          "cameras": "[\"observation.images.wrist_rgb\",\"observation.images.wrist_depth\",\"observation.images.exo_rgb\",\"observation.images.exo_depth\"]"
+        },
+        {
+          "dataset": "7alexzhang7/so101-turn-steve-lever-right-to-left",
+          "cameras": "[\"observation.images.wrist_rgb\",\"observation.images.wrist_depth\",\"observation.images.exo_rgb\",\"observation.images.exo_depth\"]"
+        },
+        {
+          "dataset": "Aikwed/so101-vpa-10k",
+          "cameras": "[\"observation.images.front\",\"observation.images.depth\"]"
+        },
+        {
+          "dataset": "DmitryStrog/so101_blue_cube_to_black_box_wth_realsense",
+          "cameras": "[\"observation.images.wrist\",\"observation.images.up\",\"observation.images.general\",\"observation.images.general_depth\"]"
+        },
+        {
+          "dataset": "Towa25/so101_sim_cube_bowl_newton_motion_v1",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "Towa25/so101_sim_cube_bowl_newton_paired_high_release_v1",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "Towa25/so101_sim_cube_bowl_newton_paired_high_release_v2",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "Towa25/so101_sim_cube_bowl_newton_paired_recovery_v1",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "Towa25/so101_sim_cube_bowl_newton_wrist_depth80_v1",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "Towa25/so101_sim_cube_bowl_newton_wrist_view_v2",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "guanfengliu/so101_main_bin_3cameras_room_app",
+          "cameras": "[\"observation.images.front_depth\",\"observation.images.horizon\",\"observation.images.arm\"]"
+        },
+        {
+          "dataset": "purewater0901/so101_isaaclab_pick_and_place",
+          "cameras": "[\"observation.images.center\",\"observation.images.center_depth\",\"observation.images.wrist\",\"observation.images.wrist_depth\"]"
+        },
+        {
+          "dataset": "weiwenliu/lerobot-test-zed-camera",
+          "cameras": "[\"observation.images.wrist\",\"observation.images.head_depth\",\"observation.images.head_rgb\"]"
+        }
+      ]
+    },
+    {
+      "id": "large-f-05",
+      "category": "filter",
+      "parquet_query_description": "Which datasets have codebase_version exactly equal to 2.1? The reference answer for large-f-05 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "Fizzi789/humanoid-everyday",
+          "version": "2.1"
+        },
+        {
+          "dataset": "KIKIJUE/humanoid-everyday",
+          "version": "2.1"
+        },
+        {
+          "dataset": "SmallSmartPiggy/humanoid-everyday",
+          "version": "2.1"
+        },
+        {
+          "dataset": "USC-PSI-Lab/humanoid-everyday",
+          "version": "2.1"
+        },
+        {
+          "dataset": "UsanoCoCr/humanoid-everyday-stepit",
+          "version": "2.1"
+        },
+        {
+          "dataset": "bangskitchen/humanoid-everyday",
+          "version": "2.1"
+        },
+        {
+          "dataset": "sehoonha/humanoid_everyday",
+          "version": "2.1"
+        }
+      ]
+    },
+    {
+      "id": "large-f-06",
+      "category": "filter",
+      "parquet_query_description": "Which datasets include depth cameras, run at 30 frames per second, and have more than 1000 episodes? The reference answer for large-f-06 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "MoAIBo/so101_tb4_handover_sim_real_hil_v1",
+          "episodes": 3521
+        },
+        {
+          "dataset": "MoAIBo/so101_tb4_handover_teleop1k_hil_chunks_20261027",
+          "episodes": 1927
+        },
+        {
+          "dataset": "MoAIBo/so101_tb4_handover_teleop1k_hil_merged_20261016",
+          "episodes": 1617
+        },
+        {
+          "dataset": "MoAIBo/so101_tb4_handover_teleop1k_hil_merged_20261026",
+          "episodes": 2278
+        },
+        {
+          "dataset": "dadm022/determ_lerobot_rgb_depth_vla",
+          "episodes": 1458
+        },
+        {
+          "dataset": "sriramsk/libero_90_lerobot",
+          "episodes": 3900
+        }
+      ]
+    },
+    {
+      "id": "large-f-07",
+      "category": "filter",
+      "parquet_query_description": "Which so101_follower datasets have at least 10000 episodes? The reference answer for large-f-07 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "1006labs/so101-table-clean-mujoco",
+          "episodes": 14413
+        },
+        {
+          "dataset": "Aikwed/so101-vpa-10k",
+          "episodes": 10000
+        },
+        {
+          "dataset": "arash2060/so101-generalist-pretrain-v1",
+          "episodes": 13969
+        },
+        {
+          "dataset": "kevinrvaz/so101_chess_large",
+          "episodes": 22000
+        },
+        {
+          "dataset": "shuaishuaicdp/so101-expanded-v3-success-plus-unlabeled",
+          "episodes": 17745
+        }
+      ]
+    },
+    {
+      "id": "large-f-08",
+      "category": "filter",
+      "parquet_query_description": "Which datasets have gripper.pos in state_names and run at 50 frames per second? The reference answer for large-f-08 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "dataset": "Emadodin/so101_pickplace_manual_extra_v1",
+          "fps": "50"
+        },
+        {
+          "dataset": "Emadodin/so101_pickplace_manual_v1",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101-compressec-experiment-50hz-v0",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101-greenblack-cube-cup-pnp-50hz",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101-pick-and-place-cube-lerobot-50hz",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101-pnp-crosslane-showcase-60-50hz-v0",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101-pnp-microsanity-20-50hz-v0",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101-training-experiment-50hz-v0",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101_pickplace_auto_pi05_relative",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101_pickplace_auto_v1",
+          "fps": "50"
+        },
+        {
+          "dataset": "legalaspro/so101_pickplace_manual_v1",
+          "fps": "50"
+        },
+        {
+          "dataset": "maksimgorki/homerobotics-lerobot-50hz",
+          "fps": "50"
+        },
+        {
+          "dataset": "theconstruct-ai/so101_manual_pickplace_green_cube",
+          "fps": "50"
+        },
+        {
+          "dataset": "theconstruct-ai/so101_pickplace_auto_v1",
+          "fps": "50"
+        },
+        {
+          "dataset": "theconstruct-ai/so101_pickplace_manual_v1",
+          "fps": "50"
+        }
+      ]
+    },
+    {
+      "id": "large-ag-01",
+      "category": "aggregation",
+      "parquet_query_description": "How many datasets use each robot? The reference answer for large-ag-01 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "robot_id": "ALOHA",
+          "dataset_count": 535
+        },
+        {
+          "robot_id": "Franka-FR3",
+          "dataset_count": 34
+        },
+        {
+          "robot_id": "Franka-Panda",
+          "dataset_count": 902
+        },
+        {
+          "robot_id": "Hello-Stretch",
+          "dataset_count": 21
+        },
+        {
+          "robot_id": "Koch-v1.1",
+          "dataset_count": 350
+        },
+        {
+          "robot_id": "LeKiwi",
+          "dataset_count": 536
+        },
+        {
+          "robot_id": "SO-100",
+          "dataset_count": 219
+        },
+        {
+          "robot_id": "SO-101",
+          "dataset_count": 1820
+        },
+        {
+          "robot_id": "UFactory-xArm7",
+          "dataset_count": 18
+        },
+        {
+          "robot_id": "UR5e",
+          "dataset_count": 135
+        },
+        {
+          "robot_id": "Unitree-G1",
+          "dataset_count": 138
+        },
+        {
+          "robot_id": "Unitree-Go2",
+          "dataset_count": 13
+        },
+        {
+          "robot_id": "Unitree-H1",
+          "dataset_count": 2
+        }
+      ]
+    },
+    {
+      "id": "large-ag-02",
+      "category": "aggregation",
+      "parquet_query_description": "What is the sum of dataset episodes for each robot? The reference answer for large-ag-02 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "robot_id": "ALOHA",
+          "total_episodes": 55800
+        },
+        {
+          "robot_id": "Franka-FR3",
+          "total_episodes": 4226
+        },
+        {
+          "robot_id": "Franka-Panda",
+          "total_episodes": 1516193
+        },
+        {
+          "robot_id": "Hello-Stretch",
+          "total_episodes": 18025
+        },
+        {
+          "robot_id": "Koch-v1.1",
+          "total_episodes": 11977
+        },
+        {
+          "robot_id": "LeKiwi",
+          "total_episodes": 34138
+        },
+        {
+          "robot_id": "SO-100",
+          "total_episodes": 10036
+        },
+        {
+          "robot_id": "SO-101",
+          "total_episodes": 272936
+        },
+        {
+          "robot_id": "UFactory-xArm7",
+          "total_episodes": 1482
+        },
+        {
+          "robot_id": "UR5e",
+          "total_episodes": 59443
+        },
+        {
+          "robot_id": "Unitree-G1",
+          "total_episodes": 126624
+        },
+        {
+          "robot_id": "Unitree-Go2",
+          "total_episodes": 686
+        },
+        {
+          "robot_id": "Unitree-H1",
+          "total_episodes": 4895
+        }
+      ]
+    },
+    {
+      "id": "large-ag-03",
+      "category": "aggregation",
+      "parquet_query_description": "What is the average frames-per-second value for each codebase version? The reference answer for large-ag-03 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "codebase_version": "0.5.0",
+          "average_fps": 30.0
+        },
+        {
+          "codebase_version": "2.0",
+          "average_fps": 15.0
+        },
+        {
+          "codebase_version": "2.1",
+          "average_fps": 30.0
+        },
+        {
+          "codebase_version": "3.0",
+          "average_fps": 10.0
+        },
+        {
+          "codebase_version": "v2.0",
+          "average_fps": 28.521378199228312
+        },
+        {
+          "codebase_version": "v2.0-embeddings-sharded",
+          "average_fps": 15.0
+        },
+        {
+          "codebase_version": "v2.1",
+          "average_fps": 27.291779684288848
+        },
+        {
+          "codebase_version": "v2.1-embeddings-sharded",
+          "average_fps": 6.5
+        },
+        {
+          "codebase_version": "v3.0",
+          "average_fps": 28.408981973533397
+        }
+      ]
+    },
+    {
+      "id": "large-ag-04",
+      "category": "aggregation",
+      "parquet_query_description": "What is the maximum episode count for each codebase version? The reference answer for large-ag-04 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "codebase_version": "0.5.0",
+          "max_episodes": 400
+        },
+        {
+          "codebase_version": "2.0",
+          "max_episodes": 4
+        },
+        {
+          "codebase_version": "2.1",
+          "max_episodes": 8949
+        },
+        {
+          "codebase_version": "3.0",
+          "max_episodes": 1
+        },
+        {
+          "codebase_version": "v2.0",
+          "max_episodes": 209880
+        },
+        {
+          "codebase_version": "v2.0-embeddings-sharded",
+          "max_episodes": 49935
+        },
+        {
+          "codebase_version": "v2.1",
+          "max_episodes": 442226
+        },
+        {
+          "codebase_version": "v2.1-embeddings-sharded",
+          "max_episodes": 365
+        },
+        {
+          "codebase_version": "v3.0",
+          "max_episodes": 442226
+        }
+      ]
+    },
+    {
+      "id": "large-ag-05",
+      "category": "aggregation",
+      "parquet_query_description": "What is the minimum dataset episode count for each robot? The reference answer for large-ag-05 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "robot_id": "ALOHA",
+          "min_episodes": 1
+        },
+        {
+          "robot_id": "Franka-FR3",
+          "min_episodes": 5
+        },
+        {
+          "robot_id": "Franka-Panda",
+          "min_episodes": 0
+        },
+        {
+          "robot_id": "Hello-Stretch",
+          "min_episodes": 0
+        },
+        {
+          "robot_id": "Koch-v1.1",
+          "min_episodes": 0
+        },
+        {
+          "robot_id": "LeKiwi",
+          "min_episodes": 0
+        },
+        {
+          "robot_id": "SO-100",
+          "min_episodes": 0
+        },
+        {
+          "robot_id": "SO-101",
+          "min_episodes": 0
+        },
+        {
+          "robot_id": "UFactory-xArm7",
+          "min_episodes": 1
+        },
+        {
+          "robot_id": "UR5e",
+          "min_episodes": 1
+        },
+        {
+          "robot_id": "Unitree-G1",
+          "min_episodes": 13
+        },
+        {
+          "robot_id": "Unitree-Go2",
+          "min_episodes": 11
+        },
+        {
+          "robot_id": "Unitree-H1",
+          "min_episodes": 12
+        }
+      ]
+    },
+    {
+      "id": "large-ag-06",
+      "category": "aggregation",
+      "parquet_query_description": "How many task links do datasets using each robot have? The reference answer for large-ag-06 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "robot_id": "ALOHA",
+          "task_link_count": 746
+        },
+        {
+          "robot_id": "Franka-FR3",
+          "task_link_count": 58
+        },
+        {
+          "robot_id": "Franka-Panda",
+          "task_link_count": 3437
+        },
+        {
+          "robot_id": "Hello-Stretch",
+          "task_link_count": 23
+        },
+        {
+          "robot_id": "Koch-v1.1",
+          "task_link_count": 82
+        },
+        {
+          "robot_id": "LeKiwi",
+          "task_link_count": 333
+        },
+        {
+          "robot_id": "SO-100",
+          "task_link_count": 134
+        },
+        {
+          "robot_id": "SO-101",
+          "task_link_count": 1709
+        },
+        {
+          "robot_id": "UFactory-xArm7",
+          "task_link_count": 17
+        },
+        {
+          "robot_id": "UR5e",
+          "task_link_count": 524
+        },
+        {
+          "robot_id": "Unitree-G1",
+          "task_link_count": 269
+        },
+        {
+          "robot_id": "Unitree-Go2",
+          "task_link_count": 13
+        },
+        {
+          "robot_id": "Unitree-H1",
+          "task_link_count": 1
+        }
+      ]
+    },
+    {
+      "id": "large-ag-07",
+      "category": "aggregation",
+      "parquet_query_description": "How many models are derived from datasets using each robot? The reference answer for large-ag-07 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet",
+        "edges.parquet"
+      ],
+      "gold_rows": [
+        {
+          "robot_id": "ALOHA",
+          "model_count": 102
+        },
+        {
+          "robot_id": "Franka-FR3",
+          "model_count": 5
+        },
+        {
+          "robot_id": "Franka-Panda",
+          "model_count": 22
+        },
+        {
+          "robot_id": "Koch-v1.1",
+          "model_count": 21
+        },
+        {
+          "robot_id": "LeKiwi",
+          "model_count": 53
+        },
+        {
+          "robot_id": "SO-100",
+          "model_count": 6
+        },
+        {
+          "robot_id": "SO-101",
+          "model_count": 16
+        },
+        {
+          "robot_id": "UFactory-xArm7",
+          "model_count": 7
+        }
+      ]
+    },
+    {
+      "id": "large-ag-08",
+      "category": "aggregation",
+      "parquet_query_description": "How many simulation assets exist for each format, and what is the alphabetically first asset id in each format? The reference answer for large-ag-08 is computed by direct Parquet table scans, filters, joins, sorting, and aggregation without a graph query engine.",
+      "verified_tables": [
+        "nodes.parquet"
+      ],
+      "gold_rows": [
+        {
+          "format": "MJCF",
+          "asset_count": 48,
+          "first_asset_id": "ACDC4Robot/Fusion360"
+        },
+        {
+          "format": "URDF",
+          "asset_count": 34,
+          "first_asset_id": "Bakel-Bakel/aurora-task-4"
+        }
+      ]
+    }
+  ]
+}

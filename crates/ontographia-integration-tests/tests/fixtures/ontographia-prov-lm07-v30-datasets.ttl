@@ -1,0 +1,102 @@
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix priora: <https://edgesentry.io/priora/ontology/lineage#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sc: <https://schema.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix otg: <https://edgesentry.io/ontographia/ontology/provenance#> .
+
+<https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#answer> a prov:Entity ;
+    dcterms:identifier "sha256:22b8321b6f95de0cd4a6d477e88a0dc62cc6223d9f0f3c9ae6208e9f12bb3a3e" ;
+    otg:contentHash "22b8321b6f95de0cd4a6d477e88a0dc62cc6223d9f0f3c9ae6208e9f12bb3a3e" ;
+    otg:rowCount "4"^^xsd:integer ;
+    prov:generatedAtTime "2026-12-13T15:08:00Z"^^xsd:dateTime ;
+    prov:wasDerivedFrom <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#query>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/5hadytru%2Fso101_bench_real>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/SO-101>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/Towa25%2Fso101_sim_cube_bowl_newton_wrist_depth80_v1>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/arash2060%2Fso101-generalist-pretrain-v1>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/purewater0901%2Fso101_isaaclab_pick_and_place> ;
+    prov:wasGeneratedBy <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#execution> .
+
+<https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#execution> a prov:Activity ;
+    prov:used <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#query>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/5hadytru%2Fso101_bench_real>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/SO-101>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/Towa25%2Fso101_sim_cube_bowl_newton_wrist_depth80_v1>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/arash2060%2Fso101-generalist-pretrain-v1>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/purewater0901%2Fso101_isaaclab_pick_and_place>,
+        <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
+    prov:wasAssociatedWith <https://edgesentry.io/ontographia/tools/ontographia/0.1.13> .
+
+<https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#intent> a prov:Entity ;
+    dcterms:identifier "sha256:ecf8ee9caf5981bfc5ed703c7cbcf51141d207348f00e710ebc442a1516bbefd" ;
+    otg:contentHash "ecf8ee9caf5981bfc5ed703c7cbcf51141d207348f00e710ebc442a1516bbefd" ;
+    otg:contentJson "{\"distinct\":false,\"filter\":[{\"alias\":\"robot\",\"op\":\"eq\",\"property\":\"id\",\"value\":\"SO-101\"},{\"alias\":\"dataset\",\"op\":\"eq\",\"property\":\"codebase_version\",\"value\":\"v3.0\"}],\"limit\":20,\"optional\":false,\"order_by\":{\"alias\":\"dataset\",\"descending\":false,\"property\":\"id\"},\"return\":[{\"alias\":\"dataset\",\"as_name\":\"dataset_id\",\"property\":\"id\"}],\"start\":{\"alias\":\"dataset\",\"class\":\"Dataset\"},\"traverse\":[{\"direction\":\"out\",\"relationship\":\"uses\",\"to\":{\"alias\":\"robot\",\"class\":\"Robot\"}}]}" ;
+    prov:generatedAtTime "2026-12-13T15:08:00Z"^^xsd:dateTime .
+
+<https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#query> a prov:Entity ;
+    otg:cypher "CYPHER 25\nMATCH (dataset:Dataset)-[:uses]->(robot:Robot)\nFILTER robot.id = $param_0 AND dataset.codebase_version = $param_1\nRETURN dataset.id AS dataset_id\nORDER BY dataset.id ASC\nLIMIT 20" ;
+    otg:parametersJson "{\"param_0\":\"SO-101\",\"param_1\":\"v3.0\"}" ;
+    prov:generatedAtTime "2026-12-13T15:08:00Z"^^xsd:dateTime ;
+    prov:wasDerivedFrom <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#validation> .
+
+<https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#validation> a prov:Entity ;
+    otg:validationStatus "pass" ;
+    prov:generatedAtTime "2026-12-13T15:08:00Z"^^xsd:dateTime ;
+    prov:wasGeneratedBy <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#validation-activity> .
+
+<https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#validation-activity> a prov:Activity ;
+    prov:used <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#intent>,
+        <https://edgesentry.io/priora/lineage> ;
+    prov:wasAssociatedWith <https://edgesentry.io/ontographia/tools/ontographia/0.1.13> .
+
+<https://edgesentry.io/ontographia/tools/ontographia/0.1.13> a prov:SoftwareAgent ;
+    dcterms:identifier "ontographia" ;
+    rdfs:label "ontographia 0.1.13" ;
+    sc:softwareVersion "0.1.13" .
+
+<https://edgesentry.io/priora/lineage> a prov:Entity ;
+    dcterms:identifier "https://edgesentry.io/priora/lineage" ;
+    otg:contentHash "0f224ac560d7ccf0af639ac0d9d0d02ecee2ad37d6322036908f4799adb7a16c" ;
+    otg:ontologyFormat "linkml" ;
+    otg:ontologyUri "https://edgesentry.io/priora/lineage" ;
+    sc:version "priora-lineage" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> a prov:Entity ;
+    dcterms:identifier "so101-20261213-49125718560-1" .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/5hadytru%2Fso101_bench_real> a prov:Entity ;
+    dcterms:identifier "5hadytru/so101_bench_real" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
+    otg:snapshotId "so101-20261213-49125718560-1" ;
+    priora:codebase_version "v3.0" ;
+    prov:generatedAtTime "2026-12-13T15:07:59Z"^^xsd:dateTime .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/SO-101> a prov:Entity ;
+    dcterms:identifier "SO-101" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
+    otg:snapshotId "so101-20261213-49125718560-1" ;
+    prov:generatedAtTime "2026-12-13T15:07:59Z"^^xsd:dateTime .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/Towa25%2Fso101_sim_cube_bowl_newton_wrist_depth80_v1> a prov:Entity ;
+    dcterms:identifier "Towa25/so101_sim_cube_bowl_newton_wrist_depth80_v1" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
+    otg:snapshotId "so101-20261213-49125718560-1" ;
+    priora:codebase_version "v3.0" ;
+    prov:generatedAtTime "2026-12-13T15:07:59Z"^^xsd:dateTime .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/arash2060%2Fso101-generalist-pretrain-v1> a prov:Entity ;
+    dcterms:identifier "arash2060/so101-generalist-pretrain-v1" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
+    otg:snapshotId "so101-20261213-49125718560-1" ;
+    priora:codebase_version "v3.0" ;
+    prov:generatedAtTime "2026-12-13T15:07:59Z"^^xsd:dateTime .
+
+<https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/purewater0901%2Fso101_isaaclab_pick_and_place> a prov:Entity ;
+    dcterms:identifier "purewater0901/so101_isaaclab_pick_and_place" ;
+    dcterms:isPartOf <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
+    otg:snapshotId "so101-20261213-49125718560-1" ;
+    priora:codebase_version "v3.0" ;
+    prov:generatedAtTime "2026-12-13T15:07:59Z"^^xsd:dateTime .
+

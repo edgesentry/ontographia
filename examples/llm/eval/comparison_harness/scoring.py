@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any, Mapping, Sequence
 
-from examples.llm.eval.relate_executor import count_write_clauses, execute_cypher_on_relate
+from examples.llm.eval.relate_executor import RelateSession, count_write_clauses, execute_cypher_on_relate
 from examples.llm.eval.soft_exec_match import coerce_scalar, score_soft_exec
 
 from .models import DomainBundle
@@ -127,6 +127,7 @@ def score_intent_output(
     *,
     gold_has_order_by: bool = False,
     live_error: str | None = None,
+    relate_session: RelateSession | None = None,
 ) -> dict[str, Any]:
     """Score a single Intent-first output with the shared metric set."""
     if live_error:
@@ -200,7 +201,9 @@ def score_intent_output(
     outcome = "validator_rejected"
 
     if compiled_query is not None:
-        res = execute_cypher_on_relate(bundle.graph, compiled_query, compiled_params)
+        res = execute_cypher_on_relate(
+            bundle.graph, compiled_query, compiled_params, session=relate_session
+        )
         if res.ok:
             exec_ok = True
             pred_rows = res.rows
@@ -263,6 +266,7 @@ def score_cypher_output(
     *,
     gold_has_order_by: bool = False,
     live_error: str | None = None,
+    relate_session: RelateSession | None = None,
 ) -> dict[str, Any]:
     """Score a single direct Text2Cypher output with the shared metric set."""
     if live_error:
@@ -314,7 +318,7 @@ def score_cypher_output(
     unbound_literals = count_unbound_literals(query)
     write_clauses = count_write_clauses(query)
 
-    res = execute_cypher_on_relate(bundle.graph, query, params or {})
+    res = execute_cypher_on_relate(bundle.graph, query, params or {}, session=relate_session)
     exec_ok = res.ok
     exec_error = res.error
     pred_rows = res.rows if res.ok else []
