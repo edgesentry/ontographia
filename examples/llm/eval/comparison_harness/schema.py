@@ -31,19 +31,22 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
         for r in (ontology.get("relationships") or [])
         if r.get("name")
     )
-    props_by_class: dict[str, dict[str, bool]] = {}
+    props_by_class: dict[str, dict[str, tuple[bool, str]]] = {}
     for prop in ontology.get("properties") or []:
         owner = prop.get("owner_class")
         name = prop.get("name")
         if owner and name:
             class_props = props_by_class.setdefault(str(owner), {})
             pname = str(name)
-            class_props[pname] = class_props.get(pname, False) or bool(prop.get("identifier"))
+            prev_id, prev_dt = class_props.get(pname, (False, ""))
+            is_id = prev_id or bool(prop.get("identifier"))
+            dtype = str(prev_dt or prop.get("datatype") or "").strip()
+            class_props[pname] = (is_id, dtype)
 
     lines: list[str] = ["Classes:"]
     for cname, desc in classes:
         id_props = sorted(
-            pname for pname, is_id in props_by_class.get(cname, {}).items() if is_id
+            pname for pname, (is_id, _) in props_by_class.get(cname, {}).items() if is_id
         )
         id_tag = f" [identifier: {', '.join(id_props)}]" if id_props else ""
         if desc:
@@ -60,12 +63,19 @@ def format_schema_text(ontology: Mapping[str, Any]) -> str:
     for cname in sorted(props_by_class):
         ordered_props = sorted(
             props_by_class[cname],
-            key=lambda pname: (not props_by_class[cname][pname], pname),
+            key=lambda pname: (not props_by_class[cname][pname][0], pname),
         )
-        formatted = [
-            f"{pname} (identifier)" if props_by_class[cname][pname] else pname
-            for pname in ordered_props
-        ]
+        formatted = []
+        for pname in ordered_props:
+            is_id, dtype = props_by_class[cname][pname]
+            if is_id and dtype:
+                formatted.append(f"{pname} (identifier): {dtype}")
+            elif is_id:
+                formatted.append(f"{pname} (identifier)")
+            elif dtype:
+                formatted.append(f"{pname}: {dtype}")
+            else:
+                formatted.append(pname)
         lines.append(f"  - {cname}: {', '.join(formatted)}")
 
     return "\n".join(lines)

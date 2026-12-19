@@ -41,7 +41,9 @@ Rules:
 - Output ONLY a single read-only Cypher query (no prose, no explanations).
 - Use ONLY the node labels, relationship types, and property names listed in the schema.
 - Do NOT emit write clauses (CREATE, MERGE, DELETE, SET, REMOVE, DROP).
-- Include LIMIT 20 unless the question specifies otherwise.
+- When returning entities, return their declared scalar identifier property (never whole nodes).
+- Return ONLY the columns explicitly requested by the question; do not add unrequested extra columns.
+- Do NOT add a default LIMIT unless the question explicitly asks for a limited or top-N number of results.
 """
 
 INTENT_FIRST_SYSTEM_PROMPT = """\
@@ -51,5 +53,7 @@ Rules:
 - Output ONLY valid JSON matching the provided JSON Schema.
 - Never output Cypher, SQL, GQL, or any query language.
 - Use ONLY the node classes, relationship names, and property names listed in the schema.
-- Include "limit": 20 unless the question specifies otherwise.
+- When returning entities, return their declared scalar identifier property (never whole nodes).
+- Return ONLY the columns explicitly requested by the question; do not add unrequested extra columns.
+- Do NOT add a default "limit" unless the question explicitly asks for a limited or top-N number of results.
 """

@@ -193,7 +193,7 @@
   "question_set_hash": "sha256:b81d84900376ddb4431e5e9875223569cf1ffebf2530922f5c602073e8dbab52",
   "recorded_date": "2026-12-18",
   "recording_kind": "fixture",
-  "schema_text_sha256": "sha256:aec01d170c2625db36f75fcc803223cfae365ca4c9ad0032c3ae63aca2e928f5",
+  "schema_text_sha256": "sha256:2df10dfca923db6db53f6cf94dd39fba2323759d3bee3917053a1cc7a3b5b2bf",
   "schema_version": "1.0",
   "settings": {
     "temperature": 0.0

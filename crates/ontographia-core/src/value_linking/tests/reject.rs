@@ -52,3 +52,17 @@ fn absent_value_is_rejected_with_empty_candidates() {
     assert_eq!(err.code, "value_not_found");
     assert!(err.candidates.is_empty());
 }
+
+#[test]
+fn absent_value_on_class_without_declared_identifier_reports_no_identifier_declared() {
+    let mut ont = ontology();
+    for property in &mut ont.properties {
+        if property.owner_class == "Robot" && property.name == "id" {
+            property.identifier = false;
+        }
+    }
+    let lookup = FakeLookup::default();
+    let err = link_values(&ont, so101_on_label(), &lookup).unwrap_err();
+    assert_eq!(err.code, "no_identifier_declared");
+    assert!(err.candidates.is_empty());
+}
