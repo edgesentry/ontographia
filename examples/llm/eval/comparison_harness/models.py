@@ -19,7 +19,9 @@ class FairnessMismatchError(ValueError):
 class EvalQuestion:
     id: str
     question: str
-    intent: dict[str, Any]
+    intent: dict[str, Any] | None = None
+    expected_rejection: bool = False
+    category: str = ""
 
 
 @dataclass(frozen=True)

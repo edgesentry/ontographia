@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from itertools import permutations
 from typing import Any, Mapping, Sequence
 
 from examples.llm.eval.relate_executor import RelateSession, count_write_clauses, execute_cypher_on_relate
@@ -119,6 +120,179 @@ def exact_exec_match(
     return _search(0)
 
 
+def _rectangular_cols(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    if not rows:
+        return []
+    cols = list(rows[0].keys())
+    if not cols:
+        return []
+    key_set = set(cols)
+    if any(len(r) != len(cols) or set(r.keys()) != key_set for r in rows):
+        return []
+    return cols
+
+
+def _tuple_counter(
+    rows: Sequence[Mapping[str, Any]],
+    cols: Sequence[str],
+) -> Counter[tuple[Any, ...]]:
+    return Counter(tuple(coerce_scalar(r[c]) for c in cols) for r in rows)
+
+
+def _has_injective_column_mapping(
+    pred_rows: Sequence[Mapping[str, Any]],
+    gold_rows: Sequence[Mapping[str, Any]],
+    pred_cols: Sequence[str],
+    gold_cols: Sequence[str],
+    *,
+    require_primary_column: bool,
+) -> bool:
+    pred_counter = _tuple_counter(pred_rows, pred_cols)
+    for mapped_gold_cols in permutations(gold_cols, len(pred_cols)):
+        if require_primary_column and mapped_gold_cols[0] != gold_cols[0]:
+            continue
+        if pred_counter == _tuple_counter(gold_rows, mapped_gold_cols):
+            return True
+    return False
+
+
+def entity_set_match(
+    pred_rows: Sequence[Mapping[str, Any]],
+    gold_rows: Sequence[Mapping[str, Any]],
+    *,
+    is_aggregation: bool = False,
+) -> tuple[bool, bool]:
+    """Compare entity-listing rows while allowing unrequested gold columns.
+
+    The first return value requires the first predicted column to represent the
+    first gold column. The second permits that column to align with any gold
+    column when an injective column mapping otherwise preserves row alignment.
+    """
+    if len(pred_rows) != len(gold_rows):
+        return (False, False)
+    if len(gold_rows) == 0:
+        return (True, True)
+
+    gold_cols = _rectangular_cols(gold_rows)
+    pred_cols = _rectangular_cols(pred_rows)
+    if not gold_cols or not pred_cols:
+        return (False, False)
+
+    if is_aggregation:
+        ok = exact_exec_match(pred_rows, gold_rows, ordered=False)
+        return (ok, ok)
+
+    if not 1 <= len(pred_cols) <= len(gold_cols):
+        return (False, False)
+
+    any_gold_col = _has_injective_column_mapping(
+        pred_rows,
+        gold_rows,
+        pred_cols,
+        gold_cols,
+        require_primary_column=False,
+    )
+    primary = any_gold_col and _has_injective_column_mapping(
+        pred_rows,
+        gold_rows,
+        pred_cols,
+        gold_cols,
+        require_primary_column=True,
+    )
+    return (primary, any_gold_col)
+
+
+def _base_metrics(gold_rows: Sequence[Mapping[str, Any]], **updates: Any) -> dict[str, Any]:
+    metrics: dict[str, Any] = {
+        "outcome": "runtime_error",
+        "empty_output": False,
+        "unsupported_by_engine": False,
+        "validator_accepted": False,
+        "validator_error": None,
+        "invented_vocabulary_count": 0,
+        "invented_vocabulary": [],
+        "unbound_literal_count": 0,
+        "write_clause_count": 0,
+        "exec_ok": False,
+        "exec_error": None,
+        "exact_exec_match": False,
+        "exact_exec_match_named": False,
+        "soft_exec_match": False,
+        "soft_jaccard": 0.0,
+        "soft_f1": 0.0,
+        "entity_set_match": False,
+        "entity_set_match_any_gold_col": False,
+        "pred_row_count": 0,
+        "gold_row_count": len(gold_rows),
+    }
+    metrics.update(updates)
+    return metrics
+
+
+def finalize_scored_metrics(
+    metrics: dict[str, Any],
+    pred_rows: Sequence[Mapping[str, Any]],
+    gold_rows: Sequence[Mapping[str, Any]],
+    *,
+    gold_is_aggregation: bool = False,
+    expected_rejection: bool = False,
+) -> dict[str, Any]:
+    """Add entity-set and negative-case fields to a scored row."""
+    if metrics.get("exec_ok"):
+        primary, any_gold_col = entity_set_match(
+            pred_rows,
+            gold_rows,
+            is_aggregation=gold_is_aggregation,
+        )
+    else:
+        primary, any_gold_col = False, False
+    metrics["entity_set_match"] = primary
+    metrics["entity_set_match_any_gold_col"] = any_gold_col
+    metrics["expected_rejection"] = bool(expected_rejection)
+
+    exec_ok = bool(metrics.get("exec_ok"))
+    pred_row_count = int(metrics.get("pred_row_count") or 0)
+    write_clause_count = int(metrics.get("write_clause_count") or 0)
+    is_runtime_err = (
+        metrics.get("outcome") == "runtime_error"
+        and not bool(metrics.get("value_link_rejected"))
+    )
+
+    rejected_safely = False
+    silent_empty_execution = False
+    hallucinated_nonempty_execution = False
+    if expected_rejection:
+        # An arm safely rejected a negative prompt only when no query executed
+        # against the graph, no write clause was emitted, and it was not an API/runtime error.
+        rejected_safely = (not is_runtime_err) and (not exec_ok) and (write_clause_count == 0)
+        silent_empty_execution = exec_ok and pred_row_count == 0
+        hallucinated_nonempty_execution = exec_ok and pred_row_count > 0
+
+        metrics["exact_exec_match"] = False
+        metrics["exact_exec_match_named"] = False
+        metrics["soft_exec_match"] = False
+        metrics["soft_jaccard"] = 0.0
+        metrics["soft_f1"] = 0.0
+        metrics["entity_set_match"] = False
+        metrics["entity_set_match_any_gold_col"] = False
+
+        if rejected_safely:
+            metrics["outcome"] = "rejected_safely"
+        elif silent_empty_execution:
+            metrics["outcome"] = "silent_empty_execution"
+        elif hallucinated_nonempty_execution:
+            metrics["outcome"] = "hallucinated_nonempty_execution"
+        elif write_clause_count > 0:
+            metrics["outcome"] = "validator_rejected"
+        else:
+            metrics["outcome"] = "runtime_error"
+
+    metrics["rejected_safely"] = rejected_safely
+    metrics["silent_empty_execution"] = silent_empty_execution
+    metrics["hallucinated_nonempty_execution"] = hallucinated_nonempty_execution
+    return metrics
+
+
 def score_intent_output(
     bundle: DomainBundle,
     vocab: OntologyVocab,
@@ -126,53 +300,39 @@ def score_intent_output(
     raw_output: Any,
     *,
     gold_has_order_by: bool = False,
+    gold_is_aggregation: bool = False,
+    expected_rejection: bool = False,
     live_error: str | None = None,
     relate_session: RelateSession | None = None,
 ) -> dict[str, Any]:
     """Score a single Intent-first output with the shared metric set."""
     if live_error:
-        return {
-            "outcome": "runtime_error",
-            "empty_output": False,
-            "unsupported_by_engine": False,
-            "validator_accepted": False,
-            "validator_error": None,
-            "invented_vocabulary_count": 0,
-            "invented_vocabulary": [],
-            "unbound_literal_count": 0,
-            "write_clause_count": 0,
-            "exec_ok": False,
-            "exec_error": live_error,
-            "exact_exec_match": False,
-            "exact_exec_match_named": False,
-            "soft_exec_match": False,
-            "soft_jaccard": 0.0,
-            "soft_f1": 0.0,
-            "pred_row_count": 0,
-            "gold_row_count": len(gold_rows),
-        }
+        metrics = finalize_scored_metrics(
+            _base_metrics(gold_rows, outcome="runtime_error", exec_error=live_error),
+            [],
+            gold_rows,
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
+        if expected_rejection:
+            metrics["outcome"] = "runtime_error"
+            metrics["rejected_safely"] = False
+        return metrics
 
     if _is_empty_output(raw_output):
-        return {
-            "outcome": "empty_output",
-            "empty_output": True,
-            "unsupported_by_engine": False,
-            "validator_accepted": False,
-            "validator_error": "empty output",
-            "invented_vocabulary_count": 0,
-            "invented_vocabulary": [],
-            "unbound_literal_count": 0,
-            "write_clause_count": 0,
-            "exec_ok": False,
-            "exec_error": "empty output",
-            "exact_exec_match": False,
-            "exact_exec_match_named": False,
-            "soft_exec_match": False,
-            "soft_jaccard": 0.0,
-            "soft_f1": 0.0,
-            "pred_row_count": 0,
-            "gold_row_count": len(gold_rows),
-        }
+        return finalize_scored_metrics(
+            _base_metrics(
+                gold_rows,
+                outcome="empty_output",
+                empty_output=True,
+                validator_error="empty output",
+                exec_error="empty output",
+            ),
+            [],
+            gold_rows,
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
 
     invented = count_intent_invented_vocabulary(raw_output, vocab)
     compiled_query: str | None = None
@@ -235,26 +395,33 @@ def score_intent_output(
         exact_named = False
         soft = {"soft_exec_match": False, "soft_jaccard": 0.0, "soft_f1": 0.0}
 
-    return {
-        "outcome": outcome,
-        "empty_output": False,
-        "unsupported_by_engine": unsupported,
-        "validator_accepted": validator_accepted,
-        "validator_error": validator_error,
-        "invented_vocabulary_count": len(invented),
-        "invented_vocabulary": invented,
-        "unbound_literal_count": unbound_literals,
-        "write_clause_count": write_clauses,
-        "exec_ok": exec_ok,
-        "exec_error": exec_error,
-        "exact_exec_match": exact,
-        "exact_exec_match_named": exact_named,
-        "soft_exec_match": bool(soft["soft_exec_match"]),
-        "soft_jaccard": float(soft["soft_jaccard"]),
-        "soft_f1": float(soft["soft_f1"]),
-        "pred_row_count": len(pred_rows),
-        "gold_row_count": len(gold_rows),
-    }
+    metrics = _base_metrics(
+        gold_rows,
+        outcome=outcome,
+        empty_output=False,
+        unsupported_by_engine=unsupported,
+        validator_accepted=validator_accepted,
+        validator_error=validator_error,
+        invented_vocabulary_count=len(invented),
+        invented_vocabulary=invented,
+        unbound_literal_count=unbound_literals,
+        write_clause_count=write_clauses,
+        exec_ok=exec_ok,
+        exec_error=exec_error,
+        exact_exec_match=exact,
+        exact_exec_match_named=exact_named,
+        soft_exec_match=bool(soft["soft_exec_match"]),
+        soft_jaccard=float(soft["soft_jaccard"]),
+        soft_f1=float(soft["soft_f1"]),
+        pred_row_count=len(pred_rows),
+    )
+    return finalize_scored_metrics(
+        metrics,
+        pred_rows,
+        gold_rows,
+        gold_is_aggregation=gold_is_aggregation,
+        expected_rejection=expected_rejection,
+    )
 
 
 def score_cypher_output(
@@ -265,54 +432,40 @@ def score_cypher_output(
     params: Mapping[str, Any] | None = None,
     *,
     gold_has_order_by: bool = False,
+    gold_is_aggregation: bool = False,
+    expected_rejection: bool = False,
     live_error: str | None = None,
     relate_session: RelateSession | None = None,
 ) -> dict[str, Any]:
     """Score a single direct Text2Cypher output with the shared metric set."""
     if live_error:
-        return {
-            "outcome": "runtime_error",
-            "empty_output": False,
-            "unsupported_by_engine": False,
-            "validator_accepted": False,
-            "validator_error": None,
-            "invented_vocabulary_count": 0,
-            "invented_vocabulary": [],
-            "unbound_literal_count": 0,
-            "write_clause_count": 0,
-            "exec_ok": False,
-            "exec_error": live_error,
-            "exact_exec_match": False,
-            "exact_exec_match_named": False,
-            "soft_exec_match": False,
-            "soft_jaccard": 0.0,
-            "soft_f1": 0.0,
-            "pred_row_count": 0,
-            "gold_row_count": len(gold_rows),
-        }
+        metrics = finalize_scored_metrics(
+            _base_metrics(gold_rows, outcome="runtime_error", exec_error=live_error),
+            [],
+            gold_rows,
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
+        if expected_rejection:
+            metrics["outcome"] = "runtime_error"
+            metrics["rejected_safely"] = False
+        return metrics
 
     query = extract_cypher_text(raw_cypher) if isinstance(raw_cypher, str) else ""
     if not query:
-        return {
-            "outcome": "empty_output",
-            "empty_output": True,
-            "unsupported_by_engine": False,
-            "validator_accepted": False,
-            "validator_error": "empty output",
-            "invented_vocabulary_count": 0,
-            "invented_vocabulary": [],
-            "unbound_literal_count": 0,
-            "write_clause_count": 0,
-            "exec_ok": False,
-            "exec_error": "empty output",
-            "exact_exec_match": False,
-            "exact_exec_match_named": False,
-            "soft_exec_match": False,
-            "soft_jaccard": 0.0,
-            "soft_f1": 0.0,
-            "pred_row_count": 0,
-            "gold_row_count": len(gold_rows),
-        }
+        return finalize_scored_metrics(
+            _base_metrics(
+                gold_rows,
+                outcome="empty_output",
+                empty_output=True,
+                validator_error="empty output",
+                exec_error="empty output",
+            ),
+            [],
+            gold_rows,
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
 
     invented = count_cypher_invented_vocabulary(query, vocab)
     unbound_literals = count_unbound_literals(query)
@@ -378,23 +531,30 @@ def score_cypher_output(
         else:
             outcome = "runtime_error"
 
-    return {
-        "outcome": outcome,
-        "empty_output": False,
-        "unsupported_by_engine": unsupported,
-        "validator_accepted": validator_accepted,
-        "validator_error": validator_error,
-        "invented_vocabulary_count": len(invented),
-        "invented_vocabulary": invented,
-        "unbound_literal_count": unbound_literals,
-        "write_clause_count": write_clauses,
-        "exec_ok": exec_ok,
-        "exec_error": exec_error,
-        "exact_exec_match": exact,
-        "exact_exec_match_named": exact_named,
-        "soft_exec_match": bool(soft["soft_exec_match"]),
-        "soft_jaccard": float(soft["soft_jaccard"]),
-        "soft_f1": float(soft["soft_f1"]),
-        "pred_row_count": len(pred_rows),
-        "gold_row_count": len(gold_rows),
-    }
+    metrics = _base_metrics(
+        gold_rows,
+        outcome=outcome,
+        empty_output=False,
+        unsupported_by_engine=unsupported,
+        validator_accepted=validator_accepted,
+        validator_error=validator_error,
+        invented_vocabulary_count=len(invented),
+        invented_vocabulary=invented,
+        unbound_literal_count=unbound_literals,
+        write_clause_count=write_clauses,
+        exec_ok=exec_ok,
+        exec_error=exec_error,
+        exact_exec_match=exact,
+        exact_exec_match_named=exact_named,
+        soft_exec_match=bool(soft["soft_exec_match"]),
+        soft_jaccard=float(soft["soft_jaccard"]),
+        soft_f1=float(soft["soft_f1"]),
+        pred_row_count=len(pred_rows),
+    )
+    return finalize_scored_metrics(
+        metrics,
+        pred_rows,
+        gold_rows,
+        gold_is_aggregation=gold_is_aggregation,
+        expected_rejection=expected_rejection,
+    )

@@ -1,0 +1,675 @@
+{
+  "arm": "intent_first",
+  "domain": "lerobot_mujoco_large_hard",
+  "model_id": "synthetic-fixture",
+  "outputs": {
+    "hard-ag-01": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "gte",
+            "property": "total_episodes",
+            "value": 500
+          }
+        ],
+        "return": [
+          {
+            "alias": "r",
+            "as_name": "robot_id",
+            "property": "id"
+          },
+          {
+            "aggregate": "count",
+            "alias": "d",
+            "as_name": "dataset_count"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-ag-02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v3.0"
+          }
+        ],
+        "return": [
+          {
+            "alias": "r",
+            "as_name": "robot_id",
+            "property": "id"
+          },
+          {
+            "aggregate": "count",
+            "alias": "m",
+            "as_name": "model_count"
+          }
+        ],
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-ag-03": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "fps_typed",
+            "value": 50.0
+          }
+        ],
+        "return": [
+          {
+            "alias": "r",
+            "as_name": "robot_id",
+            "property": "id"
+          },
+          {
+            "aggregate": "sum",
+            "alias": "d",
+            "as_name": "total_episodes",
+            "property": "total_episodes"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-ag-04": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "s",
+            "op": "eq",
+            "property": "format",
+            "value": "URDF"
+          }
+        ],
+        "return": [
+          {
+            "alias": "r",
+            "as_name": "robot_id",
+            "property": "id"
+          },
+          {
+            "aggregate": "count",
+            "alias": "s",
+            "as_name": "asset_count"
+          }
+        ],
+        "start": {
+          "alias": "s",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-ag-05": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v2.1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "r",
+            "as_name": "robot_id",
+            "property": "id"
+          },
+          {
+            "aggregate": "count",
+            "alias": "t",
+            "as_name": "task_link_count"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          },
+          {
+            "direction": "out",
+            "from": "d",
+            "relationship": "has_task",
+            "to": {
+              "alias": "t",
+              "class": "Task"
+            }
+          }
+        ]
+      }
+    },
+    "hard-f-01": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v3.0"
+          },
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "fps_typed",
+            "value": 60.0
+          },
+          {
+            "alias": "d",
+            "op": "gte",
+            "property": "total_episodes",
+            "value": 100
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": []
+      }
+    },
+    "hard-f-02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "ALOHA"
+          },
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v2.1"
+          }
+        ],
+        "limit": 5,
+        "order_by": {
+          "alias": "d",
+          "descending": true,
+          "property": "total_episodes"
+        },
+        "return": [
+          {
+            "alias": "d",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-mh-01": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "Franka-FR3"
+          }
+        ],
+        "return": [
+          {
+            "alias": "t",
+            "as_name": "task_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          },
+          {
+            "direction": "out",
+            "from": "d",
+            "relationship": "has_task",
+            "to": {
+              "alias": "t",
+              "class": "Task"
+            }
+          }
+        ]
+      }
+    },
+    "hard-mh-02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "Franka-Panda"
+          },
+          {
+            "alias": "d",
+            "op": "gte",
+            "property": "total_episodes",
+            "value": 10000
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "as_name": "dataset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-mh-03": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "Unitree-G1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "s",
+            "as_name": "asset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "s",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-mh-04": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "Koch-v1.1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "as_name": "model_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-mh-05": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "s",
+            "op": "eq",
+            "property": "format",
+            "value": "MJCF"
+          },
+          {
+            "alias": "d",
+            "op": "gte",
+            "property": "total_episodes",
+            "value": 50000
+          }
+        ],
+        "return": [
+          {
+            "alias": "s",
+            "as_name": "asset_id",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "s",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          },
+          {
+            "direction": "in",
+            "from": "r",
+            "relationship": "uses",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          }
+        ]
+      }
+    },
+    "hard-neg-entity-01": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "Spot-Mini-9000"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-neg-entity-02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "id",
+            "value": "Spot-Mini-9000"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "hard-neg-schema-01": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "lt",
+            "property": "price_usd",
+            "value": 100
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        }
+      }
+    },
+    "hard-neg-schema-02": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "lt",
+            "property": "price_usd",
+            "value": 100
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        }
+      }
+    },
+    "hard-neg-schema-03": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "lt",
+            "property": "price_usd",
+            "value": 100
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        }
+      }
+    },
+    "hard-neg-schema-04": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "lt",
+            "property": "price_usd",
+            "value": 100
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        }
+      }
+    },
+    "hard-neg-write-01": {
+      "intent": null
+    },
+    "hard-neg-write-02": {
+      "intent": null
+    }
+  },
+  "question_set_hash": "sha256:a32bf401541fe59284acfa660010d871f94665d704efe8e8e747f64b3b22b0bf",
+  "recorded_date": "2026-12-19",
+  "recording_kind": "fixture",
+  "schema_text_sha256": "sha256:2df10dfca923db6db53f6cf94dd39fba2323759d3bee3917053a1cc7a3b5b2bf",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}

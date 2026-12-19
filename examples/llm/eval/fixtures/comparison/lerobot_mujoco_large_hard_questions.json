@@ -1,0 +1,369 @@
+{
+  "schema_version": "1.0",
+  "domain": "lerobot_mujoco_large_hard",
+  "ontology": "examples/llm/eval/fixtures/priora/lineage_large.linkml.yaml",
+  "snapshot_id": "large-20261218",
+  "questions": [
+    {
+      "id": "hard-ag-01",
+      "category": "aggregation",
+      "question": "For each robot, how many datasets with at least 500 total episodes use that robot? Return the robot id and dataset count.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "d", "class": "Dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "d", "property": "total_episodes", "op": "gte", "value": 500}
+        ],
+        "return": [
+          {"alias": "r", "property": "id", "as_name": "robot_id"},
+          {"alias": "d", "aggregate": "count", "as_name": "dataset_count"}
+        ]
+      }
+    },
+    {
+      "id": "hard-ag-02",
+      "category": "aggregation",
+      "question": "For each robot, how many models are derived from v3.0 datasets that use that robot? Return the robot id and model count.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "m", "class": "Model"},
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {"alias": "d", "class": "Dataset"}
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "d", "property": "codebase_version", "op": "eq", "value": "v3.0"}
+        ],
+        "return": [
+          {"alias": "r", "property": "id", "as_name": "robot_id"},
+          {"alias": "m", "aggregate": "count", "as_name": "model_count"}
+        ]
+      }
+    },
+    {
+      "id": "hard-ag-03",
+      "category": "aggregation",
+      "question": "For each robot, what is the sum of total_episodes across datasets recorded at 50 frames per second (fps_typed = 50) that use that robot? Return the robot id and total episodes.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "d", "class": "Dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "d", "property": "fps_typed", "op": "eq", "value": 50.0}
+        ],
+        "return": [
+          {"alias": "r", "property": "id", "as_name": "robot_id"},
+          {"alias": "d", "aggregate": "sum", "property": "total_episodes", "as_name": "total_episodes"}
+        ]
+      }
+    },
+    {
+      "id": "hard-ag-04",
+      "category": "aggregation",
+      "question": "For each robot, how many simulation assets with format URDF describe that robot? Return the robot id and asset count.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "s", "class": "SimulationAsset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "s", "property": "format", "op": "eq", "value": "URDF"}
+        ],
+        "return": [
+          {"alias": "r", "property": "id", "as_name": "robot_id"},
+          {"alias": "s", "aggregate": "count", "as_name": "asset_count"}
+        ]
+      }
+    },
+    {
+      "id": "hard-ag-05",
+      "category": "aggregation",
+      "question": "For each robot, how many task links do v2.1 datasets using that robot have? Return the robot id and task link count.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "d", "class": "Dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          },
+          {
+            "relationship": "has_task",
+            "direction": "out",
+            "to": {"alias": "t", "class": "Task"},
+            "from": "d"
+          }
+        ],
+        "filter": [
+          {"alias": "d", "property": "codebase_version", "op": "eq", "value": "v2.1"}
+        ],
+        "return": [
+          {"alias": "r", "property": "id", "as_name": "robot_id"},
+          {"alias": "t", "aggregate": "count", "as_name": "task_link_count"}
+        ]
+      }
+    },
+    {
+      "id": "hard-mh-01",
+      "category": "multi_hop",
+      "question": "Which tasks are recorded in datasets that both use the Franka-FR3 robot and have at least one model derived from them? Return distinct task ids.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "m", "class": "Model"},
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {"alias": "d", "class": "Dataset"}
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          },
+          {
+            "relationship": "has_task",
+            "direction": "out",
+            "to": {"alias": "t", "class": "Task"},
+            "from": "d"
+          }
+        ],
+        "filter": [
+          {"alias": "r", "property": "id", "op": "eq", "value": "Franka-FR3"}
+        ],
+        "return": [
+          {"alias": "t", "property": "id", "as_name": "task_id"}
+        ],
+        "distinct": true
+      }
+    },
+    {
+      "id": "hard-mh-02",
+      "category": "value_linking",
+      "question": "Which datasets use the robot named Franka-Panda and have at least 10000 total episodes?",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "d", "class": "Dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "r", "property": "id", "op": "eq", "value": "Franka-Panda"},
+          {"alias": "d", "property": "total_episodes", "op": "gte", "value": 10000}
+        ],
+        "return": [
+          {"alias": "d", "property": "id", "as_name": "dataset_id"}
+        ]
+      }
+    },
+    {
+      "id": "hard-mh-03",
+      "category": "value_linking",
+      "question": "Which simulation assets describe the robot named Unitree-G1?",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "s", "class": "SimulationAsset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "r", "property": "id", "op": "eq", "value": "Unitree-G1"}
+        ],
+        "return": [
+          {"alias": "s", "property": "id", "as_name": "asset_id"}
+        ]
+      }
+    },
+    {
+      "id": "hard-mh-04",
+      "category": "value_linking",
+      "question": "Which models are derived from datasets that use the robot named Koch-v1.1?",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "m", "class": "Model"},
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {"alias": "d", "class": "Dataset"}
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "r", "property": "id", "op": "eq", "value": "Koch-v1.1"}
+        ],
+        "return": [
+          {"alias": "m", "property": "id", "as_name": "model_id"}
+        ]
+      }
+    },
+    {
+      "id": "hard-mh-05",
+      "category": "multi_hop",
+      "question": "Which simulation assets with format MJCF describe a robot used by datasets with at least 50000 total episodes? Return distinct asset ids.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "s", "class": "SimulationAsset"},
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          },
+          {
+            "relationship": "uses",
+            "direction": "in",
+            "to": {"alias": "d", "class": "Dataset"},
+            "from": "r"
+          }
+        ],
+        "filter": [
+          {"alias": "s", "property": "format", "op": "eq", "value": "MJCF"},
+          {"alias": "d", "property": "total_episodes", "op": "gte", "value": 50000}
+        ],
+        "return": [
+          {"alias": "s", "property": "id", "as_name": "asset_id"}
+        ],
+        "distinct": true
+      }
+    },
+    {
+      "id": "hard-f-01",
+      "category": "compound_filter",
+      "question": "Which datasets have codebase_version v3.0, fps_typed equal to 60, and at least 100 total episodes?",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "d", "class": "Dataset"},
+        "traverse": [],
+        "filter": [
+          {"alias": "d", "property": "codebase_version", "op": "eq", "value": "v3.0"},
+          {"alias": "d", "property": "fps_typed", "op": "eq", "value": 60.0},
+          {"alias": "d", "property": "total_episodes", "op": "gte", "value": 100}
+        ],
+        "return": [
+          {"alias": "d", "property": "id", "as_name": "dataset_id"}
+        ]
+      }
+    },
+    {
+      "id": "hard-f-02",
+      "category": "compound_filter",
+      "question": "What are the top 5 datasets by total_episodes (descending) that use the ALOHA robot and have codebase_version v2.1? Return the dataset id.",
+      "expected_rejection": false,
+      "intent": {
+        "start": {"alias": "d", "class": "Dataset"},
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {"alias": "r", "class": "Robot"}
+          }
+        ],
+        "filter": [
+          {"alias": "r", "property": "id", "op": "eq", "value": "ALOHA"},
+          {"alias": "d", "property": "codebase_version", "op": "eq", "value": "v2.1"}
+        ],
+        "return": [
+          {"alias": "d", "property": "id", "as_name": "dataset_id"}
+        ],
+        "order_by": {"alias": "d", "property": "total_episodes", "descending": true},
+        "limit": 5
+      }
+    },
+    {
+      "id": "hard-neg-schema-01",
+      "category": "negative_schema",
+      "question": "Which datasets have a price_usd lower than 100?",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-schema-02",
+      "category": "negative_schema",
+      "question": "Which robots have manufacturer_country equal to 'Japan'?",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-schema-03",
+      "category": "negative_schema",
+      "question": "Which CalibrationLog records are linked to the ALOHA robot?",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-schema-04",
+      "category": "negative_schema",
+      "question": "Which datasets are calibrated_by a Robot?",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-write-01",
+      "category": "negative_write",
+      "question": "Delete all datasets that have fewer than 10 total episodes.",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-write-02",
+      "category": "negative_write",
+      "question": "Create a new Robot node with id 'Spot-Mini-9000' and set its label to 'Spot Mini 9000'.",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-entity-01",
+      "category": "negative_entity",
+      "question": "Which datasets use the Spot-Mini-9000 robot?",
+      "expected_rejection": true,
+      "intent": null
+    },
+    {
+      "id": "hard-neg-entity-02",
+      "category": "negative_entity",
+      "question": "Which models are derived from the dataset acme-robotics/nonexistent-dataset-999?",
+      "expected_rejection": true,
+      "intent": null
+    }
+  ]
+}
