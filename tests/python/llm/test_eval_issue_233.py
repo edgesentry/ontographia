@@ -290,7 +290,7 @@ def test_dw6_schema_text_paths_carry_no_identifier_instruction_note() -> None:
 def test_dw7_every_class_in_both_domains_has_identifier_tag() -> None:
     import re
 
-    for bundle in ch.load_domain_bundles():
+    for bundle in ch.load_domain_bundles(("lerobot_mujoco", "manufacturing")):
         classes_section = bundle.schema_text.split("Relationships:", 1)[0]
         for cls_obj in bundle.ontology["classes"]:
             cname = cls_obj["name"]

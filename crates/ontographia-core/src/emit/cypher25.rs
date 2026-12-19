@@ -219,15 +219,17 @@ fn render_returns(returns: &[ReturnNode]) -> String {
                 property,
             } => {
                 let a = render_ident(alias);
-                let inner = match (func, property) {
-                    (crate::intent::AggregateFn::Count, None) => format!("count({})", a),
-                    (crate::intent::AggregateFn::Count, Some(p)) => {
-                        format!("count({}.{})", a, render_ident(p))
-                    }
-                    (crate::intent::AggregateFn::Collect, Some(p)) => {
-                        format!("collect({}.{})", a, render_ident(p))
-                    }
-                    (crate::intent::AggregateFn::Collect, None) => format!("collect({})", a),
+                let func_name = match func {
+                    crate::intent::AggregateFn::Count => "count",
+                    crate::intent::AggregateFn::Collect => "collect",
+                    crate::intent::AggregateFn::Sum => "sum",
+                    crate::intent::AggregateFn::Avg => "avg",
+                    crate::intent::AggregateFn::Min => "min",
+                    crate::intent::AggregateFn::Max => "max",
+                };
+                let inner = match property {
+                    Some(p) => format!("{}({}.{})", func_name, a, render_ident(p)),
+                    None => format!("{}({})", func_name, a),
                 };
                 r.alias
                     .as_ref()

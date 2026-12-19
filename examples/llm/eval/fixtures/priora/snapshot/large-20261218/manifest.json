@@ -1,0 +1,29 @@
+{
+  "format": "priora-static-bundle",
+  "format_version": "1",
+  "snapshot_id": "large-20261218",
+  "node_counts": {
+    "Dataset": 15866,
+    "Model": 1072,
+    "Robot": 22,
+    "SimulationAsset": 82,
+    "Task": 7927
+  },
+  "edge_counts": {
+    "derived_from": 353,
+    "describes": 56,
+    "has_task": 19823,
+    "uses": 4723
+  },
+  "tables": {
+    "nodes.parquet": {
+      "rows": 24969
+    },
+    "edges.parquet": {
+      "rows": 24955
+    },
+    "conflicts.parquet": {
+      "rows": 208
+    }
+  }
+}

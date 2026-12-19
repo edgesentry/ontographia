@@ -1,0 +1,1469 @@
+{
+  "schema_version": "1.0",
+  "domain": "lerobot_mujoco_large",
+  "ontology": "examples/llm/eval/fixtures/priora/lineage_large.linkml.yaml",
+  "snapshot_id": "large-20261218",
+  "questions": [
+    {
+      "id": "large-sh-01",
+      "category": "single_hop",
+      "question": "Which datasets use the Unitree-H1 robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "Unitree-H1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-02",
+      "category": "single_hop",
+      "question": "Which datasets use the UFactory-xArm7 robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "UFactory-xArm7"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-03",
+      "category": "single_hop",
+      "question": "Which simulation assets describe the ALOHA robot, and what format is each asset?",
+      "intent": {
+        "start": {
+          "alias": "a",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "ALOHA"
+          }
+        ],
+        "return": [
+          {
+            "alias": "a",
+            "property": "id",
+            "as_name": "asset"
+          },
+          {
+            "alias": "a",
+            "property": "format",
+            "as_name": "format"
+          }
+        ],
+        "order_by": {
+          "alias": "a",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-04",
+      "category": "single_hop",
+      "question": "Which simulation assets describe the UR5e robot, and what format is each asset?",
+      "intent": {
+        "start": {
+          "alias": "a",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "UR5e"
+          }
+        ],
+        "return": [
+          {
+            "alias": "a",
+            "property": "id",
+            "as_name": "asset"
+          },
+          {
+            "alias": "a",
+            "property": "format",
+            "as_name": "format"
+          }
+        ],
+        "order_by": {
+          "alias": "a",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-05",
+      "category": "single_hop",
+      "question": "Which simulation assets describe the Unitree-G1 robot, and what format is each asset?",
+      "intent": {
+        "start": {
+          "alias": "a",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "Unitree-G1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "a",
+            "property": "id",
+            "as_name": "asset"
+          },
+          {
+            "alias": "a",
+            "property": "format",
+            "as_name": "format"
+          }
+        ],
+        "order_by": {
+          "alias": "a",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-06",
+      "category": "single_hop",
+      "question": "Which tasks are recorded for the dataset 0xNOY/so101_wn?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "has_task",
+            "direction": "out",
+            "to": {
+              "alias": "t",
+              "class": "Task"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "id",
+            "op": "eq",
+            "value": "0xNOY/so101_wn"
+          }
+        ],
+        "return": [
+          {
+            "alias": "t",
+            "property": "id",
+            "as_name": "task"
+          },
+          {
+            "alias": "t",
+            "property": "label",
+            "as_name": "task_label"
+          }
+        ],
+        "order_by": {
+          "alias": "t",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-07",
+      "category": "single_hop",
+      "question": "Which models are derived from the dataset tatsuyaaaaaaa/so_arm101_grab_red_dice?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "id",
+            "op": "eq",
+            "value": "tatsuyaaaaaaa/so_arm101_grab_red_dice"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "property": "id",
+            "as_name": "model"
+          }
+        ],
+        "order_by": {
+          "alias": "m",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-sh-08",
+      "category": "single_hop",
+      "question": "Which datasets use the Unitree-Go2 robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "Unitree-Go2"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-mh-01",
+      "category": "multi_hop",
+      "question": "Which models are derived from datasets that use the SO-101 robot, and which dataset is each model derived from?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "SO-101"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "property": "id",
+            "as_name": "model"
+          },
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "m",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-mh-02",
+      "category": "multi_hop",
+      "question": "What are the first 12 models in alphabetical id order that are derived from datasets using the ALOHA robot?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "ALOHA"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "property": "id",
+            "as_name": "model"
+          },
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "m",
+          "property": "id",
+          "descending": false
+        },
+        "limit": 12
+      }
+    },
+    {
+      "id": "large-mh-03",
+      "category": "multi_hop",
+      "question": "Which models are derived from datasets that use the Franka-Panda robot?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "Franka-Panda"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "property": "id",
+            "as_name": "model"
+          },
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "m",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-mh-04",
+      "category": "multi_hop",
+      "question": "Which models are derived from datasets that use the UFactory-xArm7 robot?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "UFactory-xArm7"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "property": "id",
+            "as_name": "model"
+          },
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "m",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-mh-05",
+      "category": "multi_hop",
+      "question": "What are the first 10 models in alphabetical id order that are derived from datasets using the LeKiwi robot?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "LeKiwi"
+          }
+        ],
+        "return": [
+          {
+            "alias": "m",
+            "property": "id",
+            "as_name": "model"
+          },
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          }
+        ],
+        "order_by": {
+          "alias": "m",
+          "property": "id",
+          "descending": false
+        },
+        "limit": 10
+      }
+    },
+    {
+      "id": "large-mh-06",
+      "category": "multi_hop",
+      "question": "Which task is recorded in the dataset from which the model BrunoM42/pi0_aloha_transfer_cube is derived?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "has_task",
+            "direction": "out",
+            "to": {
+              "alias": "t",
+              "class": "Task"
+            },
+            "from": "d"
+          }
+        ],
+        "filter": [
+          {
+            "alias": "m",
+            "property": "id",
+            "op": "eq",
+            "value": "BrunoM42/pi0_aloha_transfer_cube"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "t",
+            "property": "id",
+            "as_name": "task"
+          },
+          {
+            "alias": "t",
+            "property": "label",
+            "as_name": "task_label"
+          }
+        ],
+        "order_by": {
+          "alias": "t",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-mh-07",
+      "category": "multi_hop",
+      "question": "Which tasks are recorded in datasets that use the Unitree-H1 robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          },
+          {
+            "relationship": "has_task",
+            "direction": "out",
+            "to": {
+              "alias": "t",
+              "class": "Task"
+            },
+            "from": "d"
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "Unitree-H1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "t",
+            "property": "id",
+            "as_name": "task"
+          },
+          {
+            "alias": "t",
+            "property": "label",
+            "as_name": "task_label"
+          }
+        ],
+        "order_by": {
+          "alias": "t",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-mh-08",
+      "category": "multi_hop",
+      "question": "Which simulation assets describe a robot used by the dataset THULab/h1_humanoid_everyday?",
+      "intent": {
+        "start": {
+          "alias": "a",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "relationship": "describes",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "in",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            },
+            "from": "r"
+          }
+        ],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "id",
+            "op": "eq",
+            "value": "THULab/h1_humanoid_everyday"
+          }
+        ],
+        "return": [
+          {
+            "alias": "a",
+            "property": "id",
+            "as_name": "asset"
+          },
+          {
+            "alias": "a",
+            "property": "format",
+            "as_name": "format"
+          },
+          {
+            "alias": "r",
+            "property": "id",
+            "as_name": "robot"
+          }
+        ],
+        "order_by": {
+          "alias": "a",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-01",
+      "category": "filter",
+      "question": "Which datasets have more than 100000 total episodes?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "op": "gt",
+            "value": 100000
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "as_name": "episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-02",
+      "category": "filter",
+      "question": "Which datasets were recorded at 80 frames per second?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "fps_typed",
+            "op": "eq",
+            "value": 80.0
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "fps",
+            "as_name": "fps"
+          },
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "as_name": "episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-03",
+      "category": "filter",
+      "question": "Which datasets use either the BSD-3-Clause or Unlicense license?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "license",
+            "op": "in",
+            "value": [
+              "BSD-3-Clause",
+              "Unlicense"
+            ]
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "license",
+            "as_name": "license"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-04",
+      "category": "filter",
+      "question": "Which v3.0 datasets use the SO-101 robot and include depth in their camera keys?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [
+          {
+            "alias": "r",
+            "property": "id",
+            "op": "eq",
+            "value": "SO-101"
+          },
+          {
+            "alias": "d",
+            "property": "camera_keys",
+            "op": "contains",
+            "value": "depth"
+          },
+          {
+            "alias": "d",
+            "property": "codebase_version",
+            "op": "eq",
+            "value": "v3.0"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "camera_keys",
+            "as_name": "cameras"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-05",
+      "category": "filter",
+      "question": "Which datasets have codebase_version exactly equal to 2.1?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "codebase_version",
+            "op": "eq",
+            "value": "2.1"
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "codebase_version",
+            "as_name": "version"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-06",
+      "category": "filter",
+      "question": "Which datasets include depth cameras, run at 30 frames per second, and have more than 1000 episodes?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "camera_keys",
+            "op": "contains",
+            "value": "depth"
+          },
+          {
+            "alias": "d",
+            "property": "fps_typed",
+            "op": "eq",
+            "value": 30.0
+          },
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "op": "gt",
+            "value": 1000
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "as_name": "episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-07",
+      "category": "filter",
+      "question": "Which so101_follower datasets have at least 10000 episodes?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "robot_type",
+            "op": "eq",
+            "value": "so101_follower"
+          },
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "op": "gte",
+            "value": 10000
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "total_episodes",
+            "as_name": "episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-f-08",
+      "category": "filter",
+      "question": "Which datasets have gripper.pos in state_names and run at 50 frames per second?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [
+          {
+            "alias": "d",
+            "property": "state_names",
+            "op": "contains",
+            "value": "gripper.pos"
+          },
+          {
+            "alias": "d",
+            "property": "fps_typed",
+            "op": "eq",
+            "value": 50.0
+          }
+        ],
+        "return": [
+          {
+            "alias": "d",
+            "property": "id",
+            "as_name": "dataset"
+          },
+          {
+            "alias": "d",
+            "property": "fps",
+            "as_name": "fps"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-01",
+      "category": "aggregation",
+      "question": "How many datasets use each robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [],
+        "return": [
+          {
+            "alias": "r",
+            "property": "id",
+            "as_name": "robot_id"
+          },
+          {
+            "alias": "d",
+            "aggregate": "count",
+            "as_name": "dataset_count"
+          }
+        ],
+        "order_by": {
+          "alias": "r",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-02",
+      "category": "aggregation",
+      "question": "What is the sum of dataset episodes for each robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [],
+        "return": [
+          {
+            "alias": "r",
+            "property": "id",
+            "as_name": "robot_id"
+          },
+          {
+            "alias": "d",
+            "aggregate": "sum",
+            "as_name": "total_episodes",
+            "property": "total_episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "r",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-03",
+      "category": "aggregation",
+      "question": "What is the average frames-per-second value for each codebase version?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [],
+        "return": [
+          {
+            "alias": "d",
+            "property": "codebase_version",
+            "as_name": "codebase_version"
+          },
+          {
+            "alias": "d",
+            "aggregate": "avg",
+            "as_name": "average_fps",
+            "property": "fps_typed"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "codebase_version",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-04",
+      "category": "aggregation",
+      "question": "What is the maximum episode count for each codebase version?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [],
+        "filter": [],
+        "return": [
+          {
+            "alias": "d",
+            "property": "codebase_version",
+            "as_name": "codebase_version"
+          },
+          {
+            "alias": "d",
+            "aggregate": "max",
+            "as_name": "max_episodes",
+            "property": "total_episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "d",
+          "property": "codebase_version",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-05",
+      "category": "aggregation",
+      "question": "What is the minimum dataset episode count for each robot?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [],
+        "return": [
+          {
+            "alias": "r",
+            "property": "id",
+            "as_name": "robot_id"
+          },
+          {
+            "alias": "d",
+            "aggregate": "min",
+            "as_name": "min_episodes",
+            "property": "total_episodes"
+          }
+        ],
+        "order_by": {
+          "alias": "r",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-06",
+      "category": "aggregation",
+      "question": "How many task links do datasets using each robot have?",
+      "intent": {
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          },
+          {
+            "relationship": "has_task",
+            "direction": "out",
+            "to": {
+              "alias": "t",
+              "class": "Task"
+            },
+            "from": "d"
+          }
+        ],
+        "filter": [],
+        "return": [
+          {
+            "alias": "r",
+            "property": "id",
+            "as_name": "robot_id"
+          },
+          {
+            "alias": "t",
+            "aggregate": "count",
+            "as_name": "task_link_count"
+          }
+        ],
+        "order_by": {
+          "alias": "r",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-07",
+      "category": "aggregation",
+      "question": "How many models are derived from datasets using each robot?",
+      "intent": {
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "relationship": "derived_from",
+            "direction": "out",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "relationship": "uses",
+            "direction": "out",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ],
+        "filter": [],
+        "return": [
+          {
+            "alias": "r",
+            "property": "id",
+            "as_name": "robot_id"
+          },
+          {
+            "alias": "m",
+            "aggregate": "count",
+            "as_name": "model_count"
+          }
+        ],
+        "order_by": {
+          "alias": "r",
+          "property": "id",
+          "descending": false
+        }
+      }
+    },
+    {
+      "id": "large-ag-08",
+      "category": "aggregation",
+      "question": "How many simulation assets exist for each format, and what is the alphabetically first asset id in each format?",
+      "intent": {
+        "start": {
+          "alias": "a",
+          "class": "SimulationAsset"
+        },
+        "traverse": [],
+        "filter": [],
+        "return": [
+          {
+            "alias": "a",
+            "property": "format",
+            "as_name": "format"
+          },
+          {
+            "alias": "a",
+            "aggregate": "count",
+            "as_name": "asset_count"
+          },
+          {
+            "alias": "a",
+            "aggregate": "min",
+            "as_name": "first_asset_id",
+            "property": "id"
+          }
+        ],
+        "order_by": {
+          "alias": "a",
+          "property": "format",
+          "descending": false
+        }
+      }
+    }
+  ]
+}

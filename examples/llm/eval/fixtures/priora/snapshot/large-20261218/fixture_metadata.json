@@ -1,0 +1,59 @@
+{
+  "attribution": "Published priora large LeRobot/MuJoCo lineage snapshot large-20261218 (edgesentry/priora@7531e84, Apache-2.0; upstream catalog attributions in attribution.json). Pinned for offline deterministic evaluation in edgesentry/ontographia issue #230.",
+  "counts": {
+    "conflicts": 208,
+    "edge_counts": {
+      "derived_from": 353,
+      "describes": 56,
+      "has_task": 19823,
+      "uses": 4723
+    },
+    "edges": 24955,
+    "node_counts": {
+      "Dataset": 15866,
+      "Model": 1072,
+      "Robot": 22,
+      "SimulationAsset": 82,
+      "Task": 7927
+    },
+    "nodes": 24969,
+    "robots": 22,
+    "skipped": 14831
+  },
+  "files": {
+    "attribution.json": {
+      "bytes": 4181870,
+      "sha256": "fe57668b217132e48c399ef1fdb7366beac7d0e50c7ec7045e404fced42883bf"
+    },
+    "conflicts.parquet": {
+      "bytes": 45434,
+      "rows": 208,
+      "sha256": "7cf6ce872719ee578fe6513c347f2856d80208e758e18ea774c7fe2ae70d5561"
+    },
+    "edges.parquet": {
+      "bytes": 3479336,
+      "rows": 24955,
+      "sha256": "ba05e6ea36dab449aec64a2dbd57b4ad9df51284fbe16b187754d7225ef8fef7"
+    },
+    "manifest.json": {
+      "bytes": 505,
+      "sha256": "e7609650f228be3e388ee87c6d733cdb924f2e0134e2fcb1fbd0be6d1c6f400f"
+    },
+    "nodes.parquet": {
+      "bytes": 8765285,
+      "rows": 24969,
+      "sha256": "20c12f8ee2a3c01f317c7c36aaae73225cc14b3567bf977a2c465a33e8011b5e"
+    },
+    "skipped.parquet": {
+      "bytes": 2426340,
+      "rows": 14831,
+      "sha256": "7aa8534c3b7fe9ae32b1e899648a1268bca3347f0cd18df4bcc9aa30efd715c5"
+    }
+  },
+  "ontology_file": "examples/llm/eval/fixtures/priora/lineage_large.linkml.yaml",
+  "ontology_sha256": "dcbfb7b38221e2dee78609b3ad532368c6793186f40ef5cb905967b8baadf90a",
+  "schema_version": "schema-sha256:85f0b97b08e528ba6f13af56c972f06b0a207c708db52e609c0bfc6f55c07cdb",
+  "snapshot_id": "large-20261218",
+  "source_commit": "7531e84decc3e14429b501a744402e93021707c792128673400c53dfe3f69e9b",
+  "source_repository": "https://github.com/edgesentry/priora"
+}

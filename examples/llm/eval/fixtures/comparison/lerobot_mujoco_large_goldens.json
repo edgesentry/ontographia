@@ -1,0 +1,189 @@
+{
+  "cases": {
+    "large-sh-01": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN d.id AS dataset\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "Unitree-H1"
+      }
+    },
+    "large-sh-02": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN d.id AS dataset\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "UFactory-xArm7"
+      }
+    },
+    "large-sh-03": {
+      "query": "CYPHER 25\nMATCH (a:SimulationAsset)-[:describes]->(r:Robot)\nFILTER r.id = $param_0\nRETURN a.id AS asset, a.format AS format\nORDER BY a.id ASC",
+      "params": {
+        "param_0": "ALOHA"
+      }
+    },
+    "large-sh-04": {
+      "query": "CYPHER 25\nMATCH (a:SimulationAsset)-[:describes]->(r:Robot)\nFILTER r.id = $param_0\nRETURN a.id AS asset, a.format AS format\nORDER BY a.id ASC",
+      "params": {
+        "param_0": "UR5e"
+      }
+    },
+    "large-sh-05": {
+      "query": "CYPHER 25\nMATCH (a:SimulationAsset)-[:describes]->(r:Robot)\nFILTER r.id = $param_0\nRETURN a.id AS asset, a.format AS format\nORDER BY a.id ASC",
+      "params": {
+        "param_0": "Unitree-G1"
+      }
+    },
+    "large-sh-06": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:has_task]->(t:Task)\nFILTER d.id = $param_0\nRETURN t.id AS task, t.label AS task_label\nORDER BY t.id ASC",
+      "params": {
+        "param_0": "0xNOY/so101_wn"
+      }
+    },
+    "large-sh-07": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)\nFILTER d.id = $param_0\nRETURN m.id AS model\nORDER BY m.id ASC",
+      "params": {
+        "param_0": "tatsuyaaaaaaa/so_arm101_grab_red_dice"
+      }
+    },
+    "large-sh-08": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN d.id AS dataset\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "Unitree-Go2"
+      }
+    },
+    "large-mh-01": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN m.id AS model, d.id AS dataset\nORDER BY m.id ASC",
+      "params": {
+        "param_0": "SO-101"
+      }
+    },
+    "large-mh-02": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN m.id AS model, d.id AS dataset\nORDER BY m.id ASC\nLIMIT 12",
+      "params": {
+        "param_0": "ALOHA"
+      }
+    },
+    "large-mh-03": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN m.id AS model, d.id AS dataset\nORDER BY m.id ASC",
+      "params": {
+        "param_0": "Franka-Panda"
+      }
+    },
+    "large-mh-04": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN m.id AS model, d.id AS dataset\nORDER BY m.id ASC",
+      "params": {
+        "param_0": "UFactory-xArm7"
+      }
+    },
+    "large-mh-05": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN m.id AS model, d.id AS dataset\nORDER BY m.id ASC\nLIMIT 10",
+      "params": {
+        "param_0": "LeKiwi"
+      }
+    },
+    "large-mh-06": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:has_task]->(t:Task)\nFILTER m.id = $param_0\nRETURN d.id AS dataset, t.id AS task, t.label AS task_label\nORDER BY t.id ASC",
+      "params": {
+        "param_0": "BrunoM42/pi0_aloha_transfer_cube"
+      }
+    },
+    "large-mh-07": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot), (d)-[:has_task]->(t:Task)\nFILTER r.id = $param_0\nRETURN d.id AS dataset, t.id AS task, t.label AS task_label\nORDER BY t.id ASC",
+      "params": {
+        "param_0": "Unitree-H1"
+      }
+    },
+    "large-mh-08": {
+      "query": "CYPHER 25\nMATCH (a:SimulationAsset)-[:describes]->(r:Robot)<-[:uses]-(d:Dataset)\nFILTER d.id = $param_0\nRETURN a.id AS asset, a.format AS format, r.id AS robot\nORDER BY a.id ASC",
+      "params": {
+        "param_0": "THULab/h1_humanoid_everyday"
+      }
+    },
+    "large-f-01": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.total_episodes > $param_0\nRETURN d.id AS dataset, d.total_episodes AS episodes\nORDER BY d.id ASC",
+      "params": {
+        "param_0": 100000
+      }
+    },
+    "large-f-02": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.fps_typed = $param_0\nRETURN d.id AS dataset, d.fps AS fps, d.total_episodes AS episodes\nORDER BY d.id ASC",
+      "params": {
+        "param_0": 80.0
+      }
+    },
+    "large-f-03": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.license IN $param_0\nRETURN d.id AS dataset, d.license AS license\nORDER BY d.id ASC",
+      "params": {
+        "param_0": [
+          "BSD-3-Clause",
+          "Unlicense"
+        ]
+      }
+    },
+    "large-f-04": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0 AND d.camera_keys CONTAINS $param_1 AND d.codebase_version = $param_2\nRETURN d.id AS dataset, d.camera_keys AS cameras\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "SO-101",
+        "param_1": "depth",
+        "param_2": "v3.0"
+      }
+    },
+    "large-f-05": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.codebase_version = $param_0\nRETURN d.id AS dataset, d.codebase_version AS version\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "2.1"
+      }
+    },
+    "large-f-06": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.camera_keys CONTAINS $param_0 AND d.fps_typed = $param_1 AND d.total_episodes > $param_2\nRETURN d.id AS dataset, d.total_episodes AS episodes\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "depth",
+        "param_1": 30.0,
+        "param_2": 1000
+      }
+    },
+    "large-f-07": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.robot_type = $param_0 AND d.total_episodes >= $param_1\nRETURN d.id AS dataset, d.total_episodes AS episodes\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "so101_follower",
+        "param_1": 10000
+      }
+    },
+    "large-f-08": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.state_names CONTAINS $param_0 AND d.fps_typed = $param_1\nRETURN d.id AS dataset, d.fps AS fps\nORDER BY d.id ASC",
+      "params": {
+        "param_0": "gripper.pos",
+        "param_1": 50.0
+      }
+    },
+    "large-ag-01": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nRETURN r.id AS robot_id, count(d) AS dataset_count\nORDER BY r.id ASC",
+      "params": {}
+    },
+    "large-ag-02": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nRETURN r.id AS robot_id, sum(d.total_episodes) AS total_episodes\nORDER BY r.id ASC",
+      "params": {}
+    },
+    "large-ag-03": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nRETURN d.codebase_version AS codebase_version, avg(d.fps_typed) AS average_fps\nORDER BY d.codebase_version ASC",
+      "params": {}
+    },
+    "large-ag-04": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)\nRETURN d.codebase_version AS codebase_version, max(d.total_episodes) AS max_episodes\nORDER BY d.codebase_version ASC",
+      "params": {}
+    },
+    "large-ag-05": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nRETURN r.id AS robot_id, min(d.total_episodes) AS min_episodes\nORDER BY r.id ASC",
+      "params": {}
+    },
+    "large-ag-06": {
+      "query": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot), (d)-[:has_task]->(t:Task)\nRETURN r.id AS robot_id, count(t) AS task_link_count\nORDER BY r.id ASC",
+      "params": {}
+    },
+    "large-ag-07": {
+      "query": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nRETURN r.id AS robot_id, count(m) AS model_count\nORDER BY r.id ASC",
+      "params": {}
+    },
+    "large-ag-08": {
+      "query": "CYPHER 25\nMATCH (a:SimulationAsset)\nRETURN a.format AS format, count(a) AS asset_count, min(a.id) AS first_asset_id\nORDER BY a.format ASC",
+      "params": {}
+    }
+  }
+}

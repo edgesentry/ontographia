@@ -299,7 +299,7 @@ def test_dw3_direct_text2cypher_prompt_and_fairness_settings() -> None:
     assert fairness["same_model_across_arms"] is True
     assert fairness["same_settings_across_arms"] is True
     assert fairness["same_schema_text_across_arms"] is True
-    for dom in ("lerobot_mujoco", "manufacturing"):
+    for dom in ("lerobot_mujoco", "lerobot_mujoco_large", "manufacturing"):
         d = fairness["domains"][dom]
         assert d["same_model"] is True
         assert d["same_settings"] is True
@@ -551,7 +551,7 @@ def test_dw7_one_command_cli_determinism_and_run_all_arm(tmp_path: Path) -> None
 
     d1 = json.loads(out1.read_text(encoding="utf-8"))
     d2 = json.loads(out2.read_text(encoding="utf-8"))
-    assert len(d1["per_question"]) == (12 + 8) * 3
+    assert len(d1["per_question"]) == (12 + 32 + 8) * 3
     d1["generated_at"] = "FIXED"
     d2["generated_at"] = "FIXED"
     assert json.dumps(d1, indent=2, sort_keys=True) == json.dumps(d2, indent=2, sort_keys=True)
