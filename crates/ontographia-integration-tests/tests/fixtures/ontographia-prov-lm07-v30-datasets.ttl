@@ -27,7 +27,7 @@
         <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/arash2060%2Fso101-generalist-pretrain-v1>,
         <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1/nodes/purewater0901%2Fso101_isaaclab_pick_and_place>,
         <https://edgesentry.io/priora/ontology/lineage/snapshots/so101-20261213-49125718560-1> ;
-    prov:wasAssociatedWith <https://edgesentry.io/ontographia/tools/ontographia/0.1.13> .
+    prov:wasAssociatedWith <https://edgesentry.io/ontographia/tools/ontographia/0.2.0> .
 
 <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#intent> a prov:Entity ;
     dcterms:identifier "sha256:ecf8ee9caf5981bfc5ed703c7cbcf51141d207348f00e710ebc442a1516bbefd" ;
@@ -49,12 +49,12 @@
 <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#validation-activity> a prov:Activity ;
     prov:used <https://edgesentry.io/ontographia/provenance/queries/issue-231-v30-datasets#intent>,
         <https://edgesentry.io/priora/lineage> ;
-    prov:wasAssociatedWith <https://edgesentry.io/ontographia/tools/ontographia/0.1.13> .
+    prov:wasAssociatedWith <https://edgesentry.io/ontographia/tools/ontographia/0.2.0> .
 
-<https://edgesentry.io/ontographia/tools/ontographia/0.1.13> a prov:SoftwareAgent ;
+<https://edgesentry.io/ontographia/tools/ontographia/0.2.0> a prov:SoftwareAgent ;
     dcterms:identifier "ontographia" ;
-    rdfs:label "ontographia 0.1.13" ;
-    sc:softwareVersion "0.1.13" .
+    rdfs:label "ontographia 0.2.0" ;
+    sc:softwareVersion "0.2.0" .
 
 <https://edgesentry.io/priora/lineage> a prov:Entity ;
     dcterms:identifier "https://edgesentry.io/priora/lineage" ;
