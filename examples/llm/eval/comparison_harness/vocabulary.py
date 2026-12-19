@@ -239,6 +239,16 @@ def count_unbound_literals(query: str) -> int:
     return count
 
 
+def intent_has_aggregation(intent: Mapping[str, Any] | None) -> bool:
+    """Return True when any projected item uses an aggregate function."""
+    if not isinstance(intent, Mapping):
+        return False
+    return any(
+        isinstance(item, Mapping) and bool(item.get("aggregate"))
+        for item in (intent.get("return") or [])
+    )
+
+
 def gold_query_has_order_by(query: str) -> bool:
     """Return True when a compiled gold Cypher query contains an ORDER BY clause."""
     if not query or not query.strip():

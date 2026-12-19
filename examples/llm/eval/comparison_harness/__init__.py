@@ -21,6 +21,7 @@ from .bundles import (
     load_domain_bundles,
     load_lerobot_mujoco_bundle,
     load_lerobot_mujoco_large_bundle,
+    load_lerobot_mujoco_large_hard_bundle,
     load_manufacturing_bundle,
 )
 from .constants import (
@@ -32,6 +33,7 @@ from .constants import (
     LEROBOT_GOLDENS_PATH,
     LEROBOT_LARGE_GOLD_CHECKS_PATH,
     LEROBOT_LARGE_GOLDENS_PATH,
+    LEROBOT_LARGE_HARD_QUESTIONS_PATH,
     LEROBOT_LARGE_QUESTIONS_PATH,
     LEROBOT_QUESTIONS_PATH,
     MANUFACTURING_GRAPH_PATH,
@@ -57,7 +59,13 @@ from .recordings import default_recording_path, load_and_verify_recording
 from .reporting import _kind_badge, _mean, _rate, aggregate_rows, render_markdown_table
 from .runner import run_comparison
 from .schema import compute_question_set_hash, format_schema_text, sha256_text
-from .scoring import exact_exec_match, exact_exec_match_with_names, score_cypher_output, score_intent_output
+from .scoring import (
+    entity_set_match,
+    exact_exec_match,
+    exact_exec_match_with_names,
+    score_cypher_output,
+    score_intent_output,
+)
 from .value_linking import make_relate_value_lookup, score_value_linked_intent_output
 from .vocabulary import (
     OntologyVocab,
@@ -66,6 +74,7 @@ from .vocabulary import (
     count_unbound_literals,
     extract_ontology_vocab,
     gold_query_has_order_by,
+    intent_has_aggregation,
 )
 
 __all__ = [
@@ -80,6 +89,7 @@ __all__ = [
     "LEROBOT_GOLDENS_PATH",
     "LEROBOT_LARGE_GOLD_CHECKS_PATH",
     "LEROBOT_LARGE_GOLDENS_PATH",
+    "LEROBOT_LARGE_HARD_QUESTIONS_PATH",
     "LEROBOT_LARGE_QUESTIONS_PATH",
     "LEROBOT_QUESTIONS_PATH",
     "MANUFACTURING_GRAPH_PATH",
@@ -107,6 +117,7 @@ __all__ = [
     "count_intent_invented_vocabulary",
     "count_unbound_literals",
     "default_recording_path",
+    "entity_set_match",
     "exact_exec_match",
     "exact_exec_match_with_names",
     "extract_cypher_text",
@@ -114,10 +125,12 @@ __all__ = [
     "execute_cypher_on_relate",
     "format_schema_text",
     "gold_query_has_order_by",
+    "intent_has_aggregation",
     "load_and_verify_recording",
     "load_domain_bundles",
     "load_lerobot_mujoco_bundle",
     "load_lerobot_mujoco_large_bundle",
+    "load_lerobot_mujoco_large_hard_bundle",
     "load_manufacturing_bundle",
     "make_relate_value_lookup",
     "render_markdown_table",

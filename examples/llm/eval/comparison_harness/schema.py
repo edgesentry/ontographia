@@ -86,9 +86,11 @@ def sha256_text(text: str) -> str:
 
 
 def compute_question_set_hash(questions: Sequence[EvalQuestion]) -> str:
-    payload = [
-        {"id": q.id, "question": q.question, "intent": q.intent}
-        for q in questions
-    ]
+    payload: list[dict[str, Any]] = []
+    for q in questions:
+        item: dict[str, Any] = {"id": q.id, "question": q.question, "intent": q.intent}
+        if q.expected_rejection:
+            item["expected_rejection"] = True
+        payload.append(item)
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return sha256_text(canonical)

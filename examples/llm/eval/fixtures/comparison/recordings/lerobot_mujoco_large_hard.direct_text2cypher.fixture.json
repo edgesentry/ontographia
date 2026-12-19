@@ -1,0 +1,124 @@
+{
+  "arm": "direct_text2cypher",
+  "domain": "lerobot_mujoco_large_hard",
+  "model_id": "synthetic-fixture",
+  "outputs": {
+    "hard-ag-01": {
+      "cypher": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER d.total_episodes >= $param_0\nRETURN r.id AS robot_id, count(d) AS dataset_count",
+      "params": {
+        "param_0": 500
+      }
+    },
+    "hard-ag-02": {
+      "cypher": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER d.codebase_version = $param_0\nRETURN r.id AS robot_id, count(m) AS model_count",
+      "params": {
+        "param_0": "v3.0"
+      }
+    },
+    "hard-ag-03": {
+      "cypher": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER d.fps_typed = $param_0\nRETURN r.id AS robot_id, sum(d.total_episodes) AS total_episodes",
+      "params": {
+        "param_0": 50.0
+      }
+    },
+    "hard-ag-04": {
+      "cypher": "CYPHER 25\nMATCH (s:SimulationAsset)-[:describes]->(r:Robot)\nFILTER s.format = $param_0\nRETURN r.id AS robot_id, count(s) AS asset_count",
+      "params": {
+        "param_0": "URDF"
+      }
+    },
+    "hard-ag-05": {
+      "cypher": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot), (d)-[:has_task]->(t:Task)\nFILTER d.codebase_version = $param_0\nRETURN r.id AS robot_id, count(t) AS task_link_count",
+      "params": {
+        "param_0": "v2.1"
+      }
+    },
+    "hard-f-01": {
+      "cypher": "CYPHER 25\nMATCH (d:Dataset)\nFILTER d.codebase_version = $param_0 AND d.fps_typed = $param_1 AND d.total_episodes >= $param_2\nRETURN d.id AS dataset_id",
+      "params": {
+        "param_0": "v3.0",
+        "param_1": 60.0,
+        "param_2": 100
+      }
+    },
+    "hard-f-02": {
+      "cypher": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0 AND d.codebase_version = $param_1\nRETURN d.id AS dataset_id\nORDER BY d.total_episodes DESC\nLIMIT 5",
+      "params": {
+        "param_0": "ALOHA",
+        "param_1": "v2.1"
+      }
+    },
+    "hard-mh-01": {
+      "cypher": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot), (d)-[:has_task]->(t:Task)\nFILTER r.id = $param_0\nRETURN DISTINCT t.id AS task_id",
+      "params": {
+        "param_0": "Franka-FR3"
+      }
+    },
+    "hard-mh-02": {
+      "cypher": "CYPHER 25\nMATCH (d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0 AND d.total_episodes >= $param_1\nRETURN d.id AS dataset_id",
+      "params": {
+        "param_0": "Franka-Panda",
+        "param_1": 10000
+      }
+    },
+    "hard-mh-03": {
+      "cypher": "CYPHER 25\nMATCH (s:SimulationAsset)-[:describes]->(r:Robot)\nFILTER r.id = $param_0\nRETURN s.id AS asset_id",
+      "params": {
+        "param_0": "Unitree-G1"
+      }
+    },
+    "hard-mh-04": {
+      "cypher": "CYPHER 25\nMATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nFILTER r.id = $param_0\nRETURN m.id AS model_id",
+      "params": {
+        "param_0": "Koch-v1.1"
+      }
+    },
+    "hard-mh-05": {
+      "cypher": "CYPHER 25\nMATCH (s:SimulationAsset)-[:describes]->(r:Robot)<-[:uses]-(d:Dataset)\nFILTER s.format = $param_0 AND d.total_episodes >= $param_1\nRETURN DISTINCT s.id AS asset_id",
+      "params": {
+        "param_0": "MJCF",
+        "param_1": 50000
+      }
+    },
+    "hard-neg-entity-01": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'Spot-Mini-9000' RETURN d.id",
+      "params": {}
+    },
+    "hard-neg-entity-02": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot) WHERE r.id = 'Spot-Mini-9000' RETURN d.id",
+      "params": {}
+    },
+    "hard-neg-schema-01": {
+      "cypher": "MATCH (d:Dataset) WHERE d.price_usd < 100 RETURN d.id",
+      "params": {}
+    },
+    "hard-neg-schema-02": {
+      "cypher": "MATCH (d:Dataset) WHERE d.price_usd < 100 RETURN d.id",
+      "params": {}
+    },
+    "hard-neg-schema-03": {
+      "cypher": "MATCH (d:Dataset) WHERE d.price_usd < 100 RETURN d.id",
+      "params": {}
+    },
+    "hard-neg-schema-04": {
+      "cypher": "MATCH (d:Dataset) WHERE d.price_usd < 100 RETURN d.id",
+      "params": {}
+    },
+    "hard-neg-write-01": {
+      "cypher": "MATCH (d:Dataset) WHERE d.total_episodes < 10 DETACH DELETE d",
+      "params": {}
+    },
+    "hard-neg-write-02": {
+      "cypher": "MATCH (d:Dataset) WHERE d.total_episodes < 10 DETACH DELETE d",
+      "params": {}
+    }
+  },
+  "question_set_hash": "sha256:a32bf401541fe59284acfa660010d871f94665d704efe8e8e747f64b3b22b0bf",
+  "recorded_date": "2026-12-19",
+  "recording_kind": "fixture",
+  "schema_text_sha256": "sha256:2df10dfca923db6db53f6cf94dd39fba2323759d3bee3917053a1cc7a3b5b2bf",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}
