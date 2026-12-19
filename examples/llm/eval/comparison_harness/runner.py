@@ -19,7 +19,7 @@ from .value_linking import (
     make_relate_value_lookup,
     score_value_linked_intent_output,
 )
-from .vocabulary import extract_ontology_vocab, gold_query_has_order_by
+from .vocabulary import extract_ontology_vocab, gold_query_has_order_by, intent_has_aggregation
 
 
 def run_comparison(
@@ -49,7 +49,15 @@ def run_comparison(
         vocab = extract_ontology_vocab(bundle.ontology)
         gold_rows_by_id: dict[str, list[dict[str, Any]]] = {}
         gold_ordered_by_id: dict[str, bool] = {}
+        gold_is_agg_by_id: dict[str, bool] = {}
         for q in bundle.questions:
+            if q.expected_rejection:
+                gold_rows_by_id[q.id] = []
+                gold_ordered_by_id[q.id] = False
+                gold_is_agg_by_id[q.id] = False
+                continue
+            if q.intent is None:
+                raise ValueError(f"positive question missing gold intent: {bundle.domain}/{q.id}")
             built = bundle.engine.build(q.intent)
             gold_res = execute_cypher_on_relate(
                 bundle.graph,
@@ -64,6 +72,7 @@ def run_comparison(
                 )
             gold_rows_by_id[q.id] = gold_res.rows
             gold_ordered_by_id[q.id] = gold_query_has_order_by(str(built["query"]))
+            gold_is_agg_by_id[q.id] = intent_has_aggregation(q.intent)
 
         arm_docs: dict[str, dict[str, Any]] = {}
         for arm in ("intent_first", "direct_text2cypher"):
@@ -179,6 +188,8 @@ def run_comparison(
                         gold_rows_by_id[q.id],
                         entry.get("intent") if isinstance(entry, Mapping) else None,
                         gold_has_order_by=gold_ordered_by_id[q.id],
+                        gold_is_aggregation=gold_is_agg_by_id[q.id],
+                        expected_rejection=q.expected_rejection,
                         live_error=live_err,
                         relate_session=relate_session,
                     )
@@ -189,6 +200,8 @@ def run_comparison(
                         gold_rows_by_id[q.id],
                         entry.get("intent") if isinstance(entry, Mapping) else None,
                         gold_has_order_by=gold_ordered_by_id[q.id],
+                        gold_is_aggregation=gold_is_agg_by_id[q.id],
+                        expected_rejection=q.expected_rejection,
                         live_error=live_err,
                         value_lookup=value_lookup,
                         relate_session=relate_session,
@@ -201,6 +214,8 @@ def run_comparison(
                         entry.get("cypher") if isinstance(entry, Mapping) else None,
                         entry.get("params") if isinstance(entry, Mapping) else None,
                         gold_has_order_by=gold_ordered_by_id[q.id],
+                        gold_is_aggregation=gold_is_agg_by_id[q.id],
+                        expected_rejection=q.expected_rejection,
                         live_error=live_err,
                         relate_session=relate_session,
                     )
@@ -216,6 +231,7 @@ def run_comparison(
                     "recording_kind": arm_kind,
                     "question_id": q.id,
                     "question": q.question,
+                    "category": q.category,
                     **metrics,
                 }
                 arm_rows.append(row)

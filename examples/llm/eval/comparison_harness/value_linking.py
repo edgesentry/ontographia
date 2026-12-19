@@ -9,7 +9,7 @@ from examples.llm.eval.relate_executor import RelateSession, execute_cypher_on_r
 
 from .models import DomainBundle
 from .prompts import _is_empty_output
-from .scoring import score_intent_output
+from .scoring import finalize_scored_metrics, score_intent_output
 from .vocabulary import OntologyVocab, count_intent_invented_vocabulary
 
 
@@ -60,10 +60,13 @@ def _value_link_rejection_metrics(
     vocab: OntologyVocab,
     gold_rows: list[dict[str, Any]],
     error: dict[str, Any],
+    *,
+    gold_is_aggregation: bool = False,
+    expected_rejection: bool = False,
 ) -> dict[str, Any]:
     invented = count_intent_invented_vocabulary(raw_output, vocab)
     error_text = json.dumps(error, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return {
+    metrics = {
         "outcome": "value_link_rejected",
         "empty_output": False,
         "unsupported_by_engine": False,
@@ -86,6 +89,13 @@ def _value_link_rejection_metrics(
         "value_link_rejected": True,
         "value_link_error": error,
     }
+    return finalize_scored_metrics(
+        metrics,
+        [],
+        gold_rows,
+        gold_is_aggregation=gold_is_aggregation,
+        expected_rejection=expected_rejection,
+    )
 
 
 def score_value_linked_intent_output(
@@ -95,6 +105,8 @@ def score_value_linked_intent_output(
     raw_output: Any,
     *,
     gold_has_order_by: bool = False,
+    gold_is_aggregation: bool = False,
+    expected_rejection: bool = False,
     live_error: str | None = None,
     value_lookup: Any = None,
     relate_session: RelateSession | None = None,
@@ -112,6 +124,8 @@ def score_value_linked_intent_output(
             gold_rows,
             raw_output,
             gold_has_order_by=gold_has_order_by,
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
             live_error=live_error,
             relate_session=relate_session,
         )
@@ -132,16 +146,35 @@ def score_value_linked_intent_output(
                 gold_rows,
                 raw_output,
                 gold_has_order_by=gold_has_order_by,
+                gold_is_aggregation=gold_is_aggregation,
+                expected_rejection=expected_rejection,
                 relate_session=relate_session,
             )
             return _add_value_link_fields(metrics, error=error)
         if error.get("code") == "lookup_error":
-            metrics = _value_link_rejection_metrics(raw_output, vocab, gold_rows, error)
+            metrics = _value_link_rejection_metrics(
+                raw_output,
+                vocab,
+                gold_rows,
+                error,
+                gold_is_aggregation=gold_is_aggregation,
+                expected_rejection=expected_rejection,
+            )
             metrics["outcome"] = "runtime_error"
             metrics["exec_error"] = str(error.get("message") or "value lookup failed")
             metrics["value_link_rejected"] = False
+            metrics["rejected_safely"] = False
+            metrics["silent_empty_execution"] = False
+            metrics["hallucinated_nonempty_execution"] = False
             return metrics
-        return _value_link_rejection_metrics(raw_output, vocab, gold_rows, error)
+        return _value_link_rejection_metrics(
+            raw_output,
+            vocab,
+            gold_rows,
+            error,
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
 
     repairs = list(linked.get("repairs") or [])
     metrics = score_intent_output(
@@ -150,6 +183,8 @@ def score_value_linked_intent_output(
         gold_rows,
         linked.get("intent"),
         gold_has_order_by=gold_has_order_by,
+        gold_is_aggregation=gold_is_aggregation,
+        expected_rejection=expected_rejection,
         relate_session=relate_session,
     )
     return _add_value_link_fields(metrics, repairs=repairs)

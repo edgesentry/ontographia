@@ -294,3 +294,25 @@ def test_offline_cli_twice_is_deterministic_and_makes_no_network_calls(
         "intent_first+value_linking": 32,
     }
     assert {row["outcome"] for row in large_rows} == {"exact_match"}
+
+
+def test_large_schema_exposes_identifiers_types_and_shared_output_contract() -> None:
+    bundle = ch.load_lerobot_mujoco_large_bundle()
+    classes_section, props_section = bundle.schema_text.split("Properties per class:", 1)
+    for cls in bundle.ontology["classes"]:
+        cname = cls["name"]
+        assert f"- {cname} [identifier: id]" in classes_section, f"missing identifier tag for {cname}"
+        assert f"- {cname}: id (identifier): string" in props_section, f"missing typed id for {cname}"
+
+    dataset_line = next(
+        line for line in props_section.splitlines() if line.strip().startswith("- Dataset:")
+    )
+    assert "fps: string" in dataset_line
+    assert "fps_typed: float" in dataset_line
+    assert "total_episodes: integer" in dataset_line
+
+    for prompt in (ch.DIRECT_CYPHER_SYSTEM_PROMPT, ch.INTENT_FIRST_SYSTEM_PROMPT):
+        assert "LIMIT 20" not in prompt
+        assert '"limit": 20' not in prompt
+        assert "declared scalar identifier property" in prompt
+        assert "Return ONLY the columns explicitly requested" in prompt

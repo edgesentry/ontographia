@@ -93,6 +93,13 @@ pub(super) fn resolve_filter(
         }));
     }
 
+    if identifier_properties.is_empty() {
+        return Err(Box::new(ValueLinkError::no_identifier_declared(
+            link_filter,
+            candidates,
+        )));
+    }
+
     let ambiguous = identifier_count > 1 || (identifier_count == 1 && non_identifier_positive);
     if ambiguous {
         return Err(Box::new(ValueLinkError::value_ambiguous(

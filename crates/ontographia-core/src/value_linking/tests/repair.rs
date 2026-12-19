@@ -38,7 +38,7 @@ fn class_without_declared_identifier_cannot_be_repaired() {
     }
     let lookup = FakeLookup::default().with_count("Robot", "id", 1);
     let err = link_values(&ontology, so101_on_label(), &lookup).unwrap_err();
-    assert_eq!(err.code, "value_not_found");
+    assert_eq!(err.code, "no_identifier_declared");
     assert_eq!(
         err.candidates,
         vec![ValueCandidate {

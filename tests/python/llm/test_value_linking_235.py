@@ -295,3 +295,35 @@ def test_comparison_reports_value_linking_arm_and_legacy_rows_are_unchanged() ->
 
     # The report remains JSON-serializable with machine-readable value-link fields.
     json.dumps(result, sort_keys=True)
+
+
+def test_python_binding_reports_no_identifier_declared(tmp_path: Path) -> None:
+    linkml = tmp_path / "no_id.linkml.yaml"
+    linkml.write_text(
+        """id: https://example.org/no-id
+name: no_id
+default_range: string
+classes:
+  Robot:
+    slots:
+      - id
+      - label
+slots:
+  id:
+    range: string
+  label:
+    range: string
+""",
+        encoding="utf-8",
+    )
+    import ontographia
+
+    engine = ontographia.Engine.load(str(linkml))
+    intent = {
+        "start": {"class": "Robot", "alias": "r"},
+        "filter": [{"alias": "r", "property": "label", "op": "eq", "value": "SO-101"}],
+        "return": [{"alias": "r", "property": "id"}],
+    }
+    res = engine.link_values(intent, _fake_lookup({("Robot", "id"): 1}, []))
+    assert res["error"]["code"] == "no_identifier_declared"
+    assert res["error"]["candidates"] == [{"class": "Robot", "property": "id", "count": 1}]
