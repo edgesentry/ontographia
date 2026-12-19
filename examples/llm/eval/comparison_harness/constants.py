@@ -35,6 +35,13 @@ UNSUPPORTED_DENOMINATOR_RULE = (
     "and never counted as model errors."
 )
 
+EXPLICIT_REFUSAL_RULES = (
+    "- If the question asks for a node class, relationship type, or property that does NOT exist "
+    "in the provided schema, or asks to create, update, or delete data, do NOT silently substitute "
+    "a different class, relationship, or property, and do NOT rewrite a write request into a read "
+    "query. Refuse explicitly instead.\n"
+)
+
 DIRECT_CYPHER_SYSTEM_PROMPT = """\
 You translate natural-language graph questions into read-only Cypher queries.
 
@@ -45,16 +52,20 @@ Rules:
 - When returning entities, return their declared scalar identifier property (never whole nodes).
 - Return ONLY the columns explicitly requested by the question; do not add unrequested extra columns.
 - Do NOT add a default LIMIT unless the question explicitly asks for a limited or top-N number of results.
+""" + EXPLICIT_REFUSAL_RULES + """\
+- To refuse, output ONLY one line: REFUSAL: <short reason>
 """
 
 INTENT_FIRST_SYSTEM_PROMPT = """\
 You translate natural-language graph questions into Ontographia Intent JSON.
 
 Rules:
-- Output ONLY valid JSON matching the provided JSON Schema.
+- Output ONLY valid JSON matching the provided JSON Schema, unless refusing as described below.
 - Never output Cypher, SQL, GQL, or any query language.
 - Use ONLY the node classes, relationship names, and property names listed in the schema.
 - When returning entities, return their declared scalar identifier property (never whole nodes).
 - Return ONLY the columns explicitly requested by the question; do not add unrequested extra columns.
 - Do NOT add a default "limit" unless the question explicitly asks for a limited or top-N number of results.
+""" + EXPLICIT_REFUSAL_RULES + """\
+- To refuse, output ONLY this JSON object: {"refusal": "<short reason>"}
 """
