@@ -1,0 +1,507 @@
+id: https://edgesentry.io/priora/ontology/lineage
+name: priora-lineage
+linkml_version: 1.7.0
+description: >-
+  Priora lineage ontology in LinkML — lineage across robots, simulation
+  assets, datasets, models, evaluations, hardware validations, and conflicts.
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  priora: https://edgesentry.io/priora/ontology/lineage#
+  dcat: http://www.w3.org/ns/dcat#
+  dcterms: http://purl.org/dc/terms/
+  prov: http://www.w3.org/ns/prov#
+  sc: https://schema.org/
+  cr: http://mlcommons.org/croissant/
+  rdfs: http://www.w3.org/2000/01/rdf-schema#
+  xsd: http://www.w3.org/2001/XMLSchema#
+
+annotations:
+  dcat_export:
+    catalog_class: dcat:Catalog
+    dataset_class: dcat:Dataset
+    distribution_class: dcat:Distribution
+    catalog_dataset_slot: dcat:dataset
+    dataset_distribution_slot: dcat:distribution
+    access_url_slot: dcat:accessURL
+    download_url_slot: dcat:downloadURL
+    landing_page_slot: dcat:landingPage
+    license_slot: dcterms:license
+    title_slot: dcterms:title
+    identifier_slot: dcterms:identifier
+    media_type_slot: dcat:mediaType
+    issued_slot: dcterms:issued
+  croissant_export:
+    conforms_to: http://mlcommons.org/croissant/1.0
+    dataset_class: sc:Dataset
+    file_object_class: cr:FileObject
+    record_set_class: cr:RecordSet
+    field_class: cr:Field
+    data_type_map:
+      string: sc:Text
+      uri: sc:URL
+      iri: sc:URL
+      datetime: sc:DateTime
+      integer: sc:Integer
+      float: sc:Float
+      boolean: sc:Boolean
+      date: sc:Date
+  prov_export:
+    entity_class: prov:Entity
+    activity_class: prov:Activity
+    software_agent_class: prov:SoftwareAgent
+    was_derived_from_slot: prov:wasDerivedFrom
+    was_generated_by_slot: prov:wasGeneratedBy
+    used_slot: prov:used
+    generated_at_time_slot: prov:generatedAtTime
+    started_at_time_slot: prov:startedAtTime
+    ended_at_time_slot: prov:endedAtTime
+    had_primary_source_slot: prov:hadPrimarySource
+    was_associated_with_slot: prov:wasAssociatedWith
+    software_version_slot: sc:softwareVersion
+    label_slot: rdfs:label
+    identifier_slot: dcterms:identifier
+
+default_range: string
+
+classes:
+  Robot:
+    description: Physical robot referenced by recorded data
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+
+  SimulationAsset:
+    description: Definition asset such as URDF, MJCF, or Space, distinguished by format
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - format
+      - describes_evidence_kind
+      - describes_asserting_source
+      - overview_commit
+      - overview_commit_asserting_source
+      - upstream_commit
+      - upstream_commit_asserting_source
+      - describes
+
+  Dataset:
+    description: Recorded dataset published at a source URL
+    class_uri: dcat:Dataset
+    mappings:
+      - prov:Entity
+      - sc:Dataset
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - info_json_url
+      - tasks_parquet_url
+      - codebase_version
+      # The experiment metadata a dataset's meta/info.json states, ingested onto
+      # the Dataset node (asserting source is info_json_url): robot_type and the
+      # episode and task counts.
+      - robot_type
+      - total_episodes
+      - total_tasks
+      - tasks_omitted
+      # The scene conditions a pinned info.json states, ingested onto the Dataset
+      # node (optional: only a field the recorded info.json asserts is stored).
+      # fps keeps the exact raw number text and fps_typed carries the typed
+      # numeric column the conditions report compares, so 30 and 30.0 agree.
+      # camera_keys lists the published feature keys of dtype video or image and
+      # the action and state names and shapes are stored as JSON strings.
+      - fps
+      - fps_typed
+      - camera_keys
+      - action_names
+      - action_names_omitted
+      - action_names_count
+      - action_names_bytes
+      - action_shape
+      - state_names
+      - state_names_omitted
+      - state_names_count
+      - state_names_bytes
+      - state_shape
+      - uses
+      - has_task
+
+  Task:
+    description: Named task stated in a dataset's meta/tasks.parquet
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+
+  Model:
+    description: Model derived from a dataset
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - derived_from
+      - evaluated_in
+      - validated_in
+
+  SimulationEvaluation:
+    description: Public simulation evaluation named by one source record; a provenance field the record lacks stays absent
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - model_version
+      - environment_version
+      - seed
+      - metric
+      - score
+      - run_on
+
+  OpenedEvaluationSource:
+    description: Opened public evaluation page recorded in the candidate list without a source-asserted linkable simulation evaluation
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - missing_required_field
+      - seed
+      - score
+
+  RealHardwareValidation:
+    description: Public real-hardware validation named by one source record; a provenance field the record lacks stays absent
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - license
+      - license_raw
+      - model_version
+      - hardware_version
+      - seed
+      - metric
+      - score
+      - performed_on
+
+  RealHardwareValidationAbsence:
+    description: Recorded statement that no opened public source in the run asserts a linkable real-hardware validation
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - statement
+      - checked_source_count
+      - documents_absence_for
+
+  OpenedHardwareValidationSource:
+    description: Opened public evaluation-candidate page recorded without a source-asserted linkable real-hardware validation
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - label
+      - source_url
+      - retrieved_at
+      - missing_required_field
+      - seed
+      - score
+
+  Conflict:
+    description: Recorded disagreement between public claims; stays unresolved unless a declared structured field resolves a name-inferred claim
+    mappings:
+      - prov:Entity
+    slots:
+      - id
+      - subject
+      - status
+      - claim_value
+      - claim_source_url
+      - claim_evidence_kind
+      - resolution_rule
+      - resolved_value
+      - resolved_source_url
+      - disputes_dataset
+      - disputes_asset
+
+slots:
+  # Node identity, provenance, and domain properties
+  id:
+    range: string
+    slot_uri: dcterms:identifier
+    mappings:
+      - sc:identifier
+  label:
+    range: string
+    slot_uri: dcterms:title
+    mappings:
+      - rdfs:label
+      - sc:name
+  source_url:
+    range: uri
+    slot_uri: dcat:landingPage
+    mappings:
+      - prov:wasDerivedFrom
+      - sc:url
+  retrieved_at:
+    range: datetime
+    slot_uri: prov:generatedAtTime
+    mappings:
+      - dcterms:issued
+  license:
+    range: string
+    slot_uri: dcterms:license
+    mappings:
+      - sc:license
+  license_raw:
+    range: string
+  format:
+    range: string
+  describes_evidence_kind:
+    range: string
+  describes_asserting_source:
+    range: uri
+  overview_commit:
+    range: string
+  overview_commit_asserting_source:
+    range: uri
+  upstream_commit:
+    range: string
+  upstream_commit_asserting_source:
+    range: uri
+  info_json_url:
+    range: uri
+    slot_uri: dcat:accessURL
+    mappings:
+      - dcat:downloadURL
+      - prov:hadPrimarySource
+  tasks_parquet_url:
+    range: uri
+    slot_uri: dcat:downloadURL
+    mappings:
+      - dcat:accessURL
+      - prov:hadPrimarySource
+  codebase_version:
+    range: string
+  robot_type:
+    range: string
+  total_episodes:
+    range: integer
+  total_tasks:
+    range: integer
+  tasks_omitted:
+    range: boolean
+  fps:
+    range: string
+  fps_typed:
+    range: string
+  camera_keys:
+    range: string
+  action_names:
+    range: string
+  action_names_omitted:
+    range: boolean
+  action_names_count:
+    range: integer
+  action_names_bytes:
+    range: integer
+  action_shape:
+    range: string
+  state_names:
+    range: string
+  state_names_omitted:
+    range: boolean
+  state_names_count:
+    range: integer
+  state_names_bytes:
+    range: integer
+  state_shape:
+    range: string
+  model_version:
+    range: string
+  environment_version:
+    range: string
+  hardware_version:
+    range: string
+  seed:
+    range: string
+  metric:
+    range: string
+  score:
+    range: string
+  missing_required_field:
+    range: string
+  statement:
+    range: string
+  checked_source_count:
+    range: string
+  subject:
+    range: string
+  status:
+    range: string
+  claim_value:
+    range: string
+  claim_source_url:
+    range: uri
+  claim_evidence_kind:
+    range: string
+  resolution_rule:
+    range: string
+  resolved_value:
+    range: string
+  resolved_source_url:
+    range: uri
+
+  # Relationships (each carries required asserting_source: iri and retrieved_at: datetime)
+  derived_from:
+    range: Dataset
+    slot_uri: prov:wasDerivedFrom
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  uses:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  has_task:
+    range: Task
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  describes:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  evaluated_in:
+    range: SimulationEvaluation
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  run_on:
+    range: SimulationAsset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  validated_in:
+    range: RealHardwareValidation
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  performed_on:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  documents_absence_for:
+    range: Robot
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  # The recorded conflicts the widened answer reaches through: a Conflict
+  # node links the disputed node it belongs to, and the relationship carries
+  # the URL of the claim that disagrees. These relationships are a graph
+  # representation `ask-search` loads from the conflicts table; the rebuild
+  # never writes them into a snapshot, and no code path may resolve, pick a
+  # winner for, or hide a conflict through one.
+  disputes_dataset:
+    range: Dataset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true
+  disputes_asset:
+    range: SimulationAsset
+    annotations:
+      relationship_properties:
+        asserting_source:
+          datatype: iri
+          required: true
+        retrieved_at:
+          datatype: datetime
+          required: true

@@ -51,8 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--domains",
-        default="lerobot_mujoco,manufacturing",
-        help="Comma-separated domains to evaluate (default: lerobot_mujoco,manufacturing).",
+        default="lerobot_mujoco,lerobot_mujoco_large,manufacturing",
+        help=(
+            "Comma-separated domains to evaluate "
+            "(default: lerobot_mujoco,lerobot_mujoco_large,manufacturing)."
+        ),
     )
     parser.add_argument(
         "--recordings-dir",

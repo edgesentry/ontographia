@@ -133,6 +133,10 @@ pub struct ReturnItem {
 pub enum AggregateFn {
     Count,
     Collect,
+    Sum,
+    Avg,
+    Min,
+    Max,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

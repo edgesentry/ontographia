@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
-from examples.llm.eval.relate_executor import execute_cypher_on_relate
+from examples.llm.eval.relate_executor import RelateSession, execute_cypher_on_relate
 
 from .models import DomainBundle
 from .prompts import _is_empty_output
@@ -13,7 +13,10 @@ from .scoring import score_intent_output
 from .vocabulary import OntologyVocab, count_intent_invented_vocabulary
 
 
-def make_relate_value_lookup(bundle: DomainBundle):
+def make_relate_value_lookup(
+    bundle: DomainBundle,
+    relate_session: RelateSession | None = None,
+):
     """Return a deterministic value lookup backed by embedded Relate.
 
     The callable matches the Python binding's `lookup(cypher, params) -> int`
@@ -28,7 +31,7 @@ def make_relate_value_lookup(bundle: DomainBundle):
             json.dumps(dict(params), sort_keys=True, separators=(",", ":"), ensure_ascii=False),
         )
         if key not in cache:
-            res = execute_cypher_on_relate(bundle.graph, cypher, params)
+            res = execute_cypher_on_relate(bundle.graph, cypher, params, session=relate_session)
             if not res.ok:
                 raise RuntimeError(res.error or f"value lookup failed: {res.error_kind}")
             if not res.rows or "c" not in res.rows[0]:
@@ -94,6 +97,7 @@ def score_value_linked_intent_output(
     gold_has_order_by: bool = False,
     live_error: str | None = None,
     value_lookup: Any = None,
+    relate_session: RelateSession | None = None,
 ) -> dict[str, Any]:
     """Score the opt-in Intent-first + deterministic value-linking arm.
 
@@ -109,10 +113,15 @@ def score_value_linked_intent_output(
             raw_output,
             gold_has_order_by=gold_has_order_by,
             live_error=live_error,
+            relate_session=relate_session,
         )
         return _add_value_link_fields(metrics)
 
-    lookup = value_lookup if value_lookup is not None else make_relate_value_lookup(bundle)
+    lookup = (
+        value_lookup
+        if value_lookup is not None
+        else make_relate_value_lookup(bundle, relate_session)
+    )
     linked = bundle.engine.link_values(dict(raw_output), lookup)
     if "error" in linked:
         error = dict(linked["error"])
@@ -123,6 +132,7 @@ def score_value_linked_intent_output(
                 gold_rows,
                 raw_output,
                 gold_has_order_by=gold_has_order_by,
+                relate_session=relate_session,
             )
             return _add_value_link_fields(metrics, error=error)
         if error.get("code") == "lookup_error":
@@ -140,5 +150,6 @@ def score_value_linked_intent_output(
         gold_rows,
         linked.get("intent"),
         gold_has_order_by=gold_has_order_by,
+        relate_session=relate_session,
     )
     return _add_value_link_fields(metrics, repairs=repairs)

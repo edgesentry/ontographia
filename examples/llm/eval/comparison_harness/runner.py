@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from examples.llm.eval.relate_executor import execute_cypher_on_relate
+from examples.llm.eval.relate_executor import RelateSession, execute_cypher_on_relate
 
 from .bundles import load_domain_bundles
 from .constants import CAVEAT_TEXT, RECORDINGS_DIR, UNSUPPORTED_DENOMINATOR_RULE
@@ -24,7 +24,7 @@ from .vocabulary import extract_ontology_vocab, gold_query_has_order_by
 
 def run_comparison(
     *,
-    domains: Sequence[str] = ("lerobot_mujoco", "manufacturing"),
+    domains: Sequence[str] = ("lerobot_mujoco", "lerobot_mujoco_large", "manufacturing"),
     recordings_dir: Path = RECORDINGS_DIR,
     recording_kind: str = "fixture",
     live: bool = False,
@@ -45,13 +45,17 @@ def run_comparison(
     recorded_kinds: set[str] = set()
 
     for bundle in bundles:
+        relate_session = RelateSession(bundle.graph).__enter__()
         vocab = extract_ontology_vocab(bundle.ontology)
         gold_rows_by_id: dict[str, list[dict[str, Any]]] = {}
         gold_ordered_by_id: dict[str, bool] = {}
         for q in bundle.questions:
             built = bundle.engine.build(q.intent)
             gold_res = execute_cypher_on_relate(
-                bundle.graph, built["query"], built.get("params") or {}
+                bundle.graph,
+                built["query"],
+                built.get("params") or {},
+                session=relate_session,
             )
             if not gold_res.ok:
                 raise RuntimeError(
@@ -159,7 +163,7 @@ def run_comparison(
                 f"fairness mismatch in domain {bundle.domain!r}: " + "; ".join(fairness_failures)
             )
 
-        value_lookup = make_relate_value_lookup(bundle)
+        value_lookup = make_relate_value_lookup(bundle, relate_session)
         for arm in ("intent_first", "direct_text2cypher", "intent_first+value_linking"):
             source_arm = "intent_first" if arm == "intent_first+value_linking" else arm
             doc = arm_docs[source_arm]
@@ -176,6 +180,7 @@ def run_comparison(
                         entry.get("intent") if isinstance(entry, Mapping) else None,
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
+                        relate_session=relate_session,
                     )
                 elif arm == "intent_first+value_linking":
                     metrics = score_value_linked_intent_output(
@@ -186,6 +191,7 @@ def run_comparison(
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
                         value_lookup=value_lookup,
+                        relate_session=relate_session,
                     )
                 else:
                     metrics = score_cypher_output(
@@ -196,6 +202,7 @@ def run_comparison(
                         entry.get("params") if isinstance(entry, Mapping) else None,
                         gold_has_order_by=gold_ordered_by_id[q.id],
                         live_error=live_err,
+                        relate_session=relate_session,
                     )
                 metrics = _add_value_link_fields(
                     metrics,
@@ -223,6 +230,7 @@ def run_comparison(
                     **aggregate_rows(arm_rows),
                 }
             )
+        relate_session.close()
 
     ts = generated_at if generated_at is not None else datetime.now(timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ"

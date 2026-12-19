@@ -151,18 +151,23 @@ fn read_parquet_rows(path: &Path) -> Result<Vec<ParquetRow>, String> {
     Ok(rows)
 }
 
-/// Load a pinned priora Parquet snapshot directory into in-memory Relate.
-pub fn load_priora_snapshot(dir: &Path) -> Result<Connection, String> {
-    let nodes = read_parquet_rows(&dir.join("nodes.parquet"))?;
-    let edges = read_parquet_rows(&dir.join("edges.parquet"))?;
+const LOAD_BATCH_SIZE: usize = 1_000;
 
-    let db = Database::open(":memory:")
-        .map_err(|err| format!("failed to open in-memory Relate database: {err}"))?;
-    let mut conn = db
-        .connect()
-        .map_err(|err| format!("failed to connect to in-memory Relate database: {err}"))?;
+struct PrioraNodeRow {
+    kind: Option<String>,
+    props: BTreeMap<String, Value>,
+}
 
-    for (idx, row) in nodes.iter().enumerate() {
+struct PrioraEdgeRow {
+    from: String,
+    to: String,
+    relation: String,
+    props: BTreeMap<String, Value>,
+}
+
+fn parse_priora_nodes(rows: &[ParquetRow]) -> Result<Vec<PrioraNodeRow>, String> {
+    let mut out = Vec::with_capacity(rows.len());
+    for (idx, row) in rows.iter().enumerate() {
         let mut props: BTreeMap<String, Value> = BTreeMap::new();
         let mut kind: Option<String> = None;
         for (col, val) in row {
@@ -180,16 +185,14 @@ pub fn load_priora_snapshot(dir: &Path) -> Result<Connection, String> {
                 idx + 1
             ));
         }
-        let query = match &kind {
-            Some(label) => format!("CREATE (n:{} $props)", cypher_ident(label)),
-            None => "CREATE (n $props)".to_owned(),
-        };
-        let params = BTreeMap::from([("props".to_owned(), Value::Map(props.into()))]);
-        conn.query_with_params(&query, params)
-            .map_err(|err| format!("failed to load node #{}: {err}", idx + 1))?;
+        out.push(PrioraNodeRow { kind, props });
     }
+    Ok(out)
+}
 
-    for (idx, row) in edges.iter().enumerate() {
+fn parse_priora_edges(rows: &[ParquetRow]) -> Result<Vec<PrioraEdgeRow>, String> {
+    let mut out = Vec::with_capacity(rows.len());
+    for (idx, row) in rows.iter().enumerate() {
         let mut from: Option<String> = None;
         let mut to: Option<String> = None;
         let mut relation: Option<String> = None;
@@ -205,21 +208,112 @@ pub fn load_priora_snapshot(dir: &Path) -> Result<Connection, String> {
                 (_, None) => {}
             }
         }
-        let from = from.ok_or_else(|| format!("edge row #{} missing 'from'", idx + 1))?;
-        let to = to.ok_or_else(|| format!("edge row #{} missing 'to'", idx + 1))?;
-        let relation =
-            relation.ok_or_else(|| format!("edge row #{} missing 'relation'", idx + 1))?;
+        out.push(PrioraEdgeRow {
+            from: from.ok_or_else(|| format!("edge row #{} missing 'from'", idx + 1))?,
+            to: to.ok_or_else(|| format!("edge row #{} missing 'to'", idx + 1))?,
+            relation: relation
+                .ok_or_else(|| format!("edge row #{} missing 'relation'", idx + 1))?,
+            props,
+        });
+    }
+    Ok(out)
+}
+
+fn relate_map(props: BTreeMap<String, Value>) -> Value {
+    Value::Map(props.into())
+}
+
+fn run_batch(
+    conn: &mut Connection,
+    query: &str,
+    rows: Vec<Value>,
+    what: &str,
+) -> Result<(), String> {
+    for chunk in rows.chunks(LOAD_BATCH_SIZE) {
+        let params = BTreeMap::from([("rows".to_owned(), Value::List(chunk.to_vec().into()))]);
+        conn.query_with_params(query, params)
+            .map_err(|err| format!("failed to load {what} batch: {err}"))?;
+    }
+    Ok(())
+}
+
+fn node_match_pattern(alias: &str, kind: Option<&str>, id_field: &str) -> String {
+    match kind {
+        Some(label) => format!(
+            "({alias}:{} {{id: row.{id_field}}})",
+            cypher_ident(label)
+        ),
+        None => format!("({alias} {{id: row.{id_field}}})"),
+    }
+}
+
+/// Load a pinned priora Parquet snapshot directory into in-memory Relate.
+pub fn load_priora_snapshot(dir: &Path) -> Result<Connection, String> {
+    let node_rows = read_parquet_rows(&dir.join("nodes.parquet"))?;
+    let edge_rows = read_parquet_rows(&dir.join("edges.parquet"))?;
+    let nodes = parse_priora_nodes(&node_rows)?;
+    let edges = parse_priora_edges(&edge_rows)?;
+
+    let db = Database::open(":memory:")
+        .map_err(|err| format!("failed to open in-memory Relate database: {err}"))?;
+    let mut conn = db
+        .connect()
+        .map_err(|err| format!("failed to connect to in-memory Relate database: {err}"))?;
+
+    let mut nodes_by_kind: BTreeMap<Option<String>, Vec<Value>> = BTreeMap::new();
+    let mut kind_by_id: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for node in nodes {
+        if let Some(Value::String(id)) = node.props.get("id") {
+            kind_by_id.insert(id.to_string(), node.kind.clone());
+        }
+        nodes_by_kind
+            .entry(node.kind.clone())
+            .or_default()
+            .push(relate_map(node.props));
+    }
+
+    for kind in nodes_by_kind.keys().flatten() {
+        let index_name = cypher_ident(&format!("priora_{kind}_id"));
         let query = format!(
-            "MATCH (a {{id: $from}}), (b {{id: $to}}) CREATE (a)-[:{} $props]->(b)",
+            "CREATE INDEX {index_name} IF NOT EXISTS FOR (n:{}) ON (n.id)",
+            cypher_ident(kind)
+        );
+        conn.query(&query)
+            .map_err(|err| format!("failed to create priora {kind} id index: {err}"))?;
+    }
+
+    for (kind, rows) in nodes_by_kind {
+        let query = match &kind {
+            Some(label) => format!("UNWIND $rows AS props CREATE (n:{}) SET n = props", cypher_ident(label)),
+            None => "UNWIND $rows AS props CREATE (n) SET n = props".to_owned(),
+        };
+        run_batch(&mut conn, &query, rows, "node")?;
+    }
+
+    type EdgeGroupKey = (String, Option<String>, Option<String>);
+    let mut edges_by_group: BTreeMap<EdgeGroupKey, Vec<Value>> = BTreeMap::new();
+    for edge in edges {
+        let from_kind = kind_by_id.get(&edge.from).cloned().flatten();
+        let to_kind = kind_by_id.get(&edge.to).cloned().flatten();
+        let row = relate_map(BTreeMap::from([
+            ("from".to_owned(), Value::String(edge.from.into())),
+            ("to".to_owned(), Value::String(edge.to.into())),
+            ("props".to_owned(), relate_map(edge.props)),
+        ]));
+        edges_by_group
+            .entry((edge.relation, from_kind, to_kind))
+            .or_default()
+            .push(row);
+    }
+
+    for ((relation, from_kind, to_kind), rows) in edges_by_group {
+        let left = node_match_pattern("a", from_kind.as_deref(), "from");
+        let right = node_match_pattern("b", to_kind.as_deref(), "to");
+        let query = format!(
+            "UNWIND $rows AS row MATCH {left}, {right} CREATE (a)-[r:{}]->(b) SET r = row.props",
             cypher_ident(&relation)
         );
-        let params = BTreeMap::from([
-            ("from".to_owned(), Value::String(from.into())),
-            ("to".to_owned(), Value::String(to.into())),
-            ("props".to_owned(), Value::Map(props.into())),
-        ]);
-        conn.query_with_params(&query, params)
-            .map_err(|err| format!("failed to load edge #{}: {err}", idx + 1))?;
+        run_batch(&mut conn, &query, rows, "edge")?;
     }
 
     Ok(conn)

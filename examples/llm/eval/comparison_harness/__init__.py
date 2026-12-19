@@ -17,7 +17,12 @@ from __future__ import annotations
 
 from examples.llm.eval.relate_executor import execute_cypher_on_relate
 
-from .bundles import load_domain_bundles, load_lerobot_mujoco_bundle, load_manufacturing_bundle
+from .bundles import (
+    load_domain_bundles,
+    load_lerobot_mujoco_bundle,
+    load_lerobot_mujoco_large_bundle,
+    load_manufacturing_bundle,
+)
 from .constants import (
     CAVEAT_TEXT,
     COMPARISON_FIXTURES_DIR,
@@ -25,9 +30,14 @@ from .constants import (
     FIXTURES_DIR,
     INTENT_FIRST_SYSTEM_PROMPT,
     LEROBOT_GOLDENS_PATH,
+    LEROBOT_LARGE_GOLD_CHECKS_PATH,
+    LEROBOT_LARGE_GOLDENS_PATH,
+    LEROBOT_LARGE_QUESTIONS_PATH,
     LEROBOT_QUESTIONS_PATH,
     MANUFACTURING_GRAPH_PATH,
     MANUFACTURING_ONTOLOGY_PATH,
+    PRIORA_LARGE_ONTOLOGY_PATH,
+    PRIORA_LARGE_SNAPSHOT_DIR,
     PRIORA_ONTOLOGY_PATH,
     PRIORA_SNAPSHOT_DIR,
     RECORDINGS_DIR,
@@ -68,10 +78,15 @@ __all__ = [
     "FairnessMismatchError",
     "INTENT_FIRST_SYSTEM_PROMPT",
     "LEROBOT_GOLDENS_PATH",
+    "LEROBOT_LARGE_GOLD_CHECKS_PATH",
+    "LEROBOT_LARGE_GOLDENS_PATH",
+    "LEROBOT_LARGE_QUESTIONS_PATH",
     "LEROBOT_QUESTIONS_PATH",
     "MANUFACTURING_GRAPH_PATH",
     "MANUFACTURING_ONTOLOGY_PATH",
     "OntologyVocab",
+    "PRIORA_LARGE_ONTOLOGY_PATH",
+    "PRIORA_LARGE_SNAPSHOT_DIR",
     "PRIORA_ONTOLOGY_PATH",
     "PRIORA_SNAPSHOT_DIR",
     "RECORDINGS_DIR",
@@ -102,6 +117,7 @@ __all__ = [
     "load_and_verify_recording",
     "load_domain_bundles",
     "load_lerobot_mujoco_bundle",
+    "load_lerobot_mujoco_large_bundle",
     "load_manufacturing_bundle",
     "make_relate_value_lookup",
     "render_markdown_table",
