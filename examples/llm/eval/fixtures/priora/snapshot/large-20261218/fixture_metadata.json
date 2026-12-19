@@ -51,7 +51,7 @@
     }
   },
   "ontology_file": "examples/llm/eval/fixtures/priora/lineage_large.linkml.yaml",
-  "ontology_sha256": "dcbfb7b38221e2dee78609b3ad532368c6793186f40ef5cb905967b8baadf90a",
+  "ontology_sha256": "93055d82d3dc5964379444c61a57f296bb6ffb701dfa9166431aea0eca478240",
   "schema_version": "schema-sha256:85f0b97b08e528ba6f13af56c972f06b0a207c708db52e609c0bfc6f55c07cdb",
   "snapshot_id": "large-20261218",
   "source_commit": "7531e84decc3e14429b501a744402e93021707c792128673400c53dfe3f69e9b",

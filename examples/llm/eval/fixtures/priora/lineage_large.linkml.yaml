@@ -263,6 +263,7 @@ slots:
   # Node identity, provenance, and domain properties
   id:
     range: string
+    identifier: true
     slot_uri: dcterms:identifier
     mappings:
       - sc:identifier
@@ -329,7 +330,7 @@ slots:
   fps:
     range: string
   fps_typed:
-    range: string
+    range: float
   camera_keys:
     range: string
   action_names:

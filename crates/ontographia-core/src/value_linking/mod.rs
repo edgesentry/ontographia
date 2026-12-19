@@ -75,6 +75,18 @@ impl ValueLinkError {
         }
     }
 
+    fn no_identifier_declared(filter: ValueLinkFilter, candidates: Vec<ValueCandidate>) -> Self {
+        Self {
+            code: "no_identifier_declared".to_string(),
+            message: format!(
+                "class '{}' declares no string identifier property; cannot link value {:?}",
+                filter.class, filter.value
+            ),
+            filter: Some(filter),
+            candidates,
+        }
+    }
+
     fn value_not_found(filter: ValueLinkFilter, candidates: Vec<ValueCandidate>) -> Self {
         Self {
             code: "value_not_found".to_string(),
