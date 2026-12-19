@@ -180,3 +180,113 @@ def test_hard_suite_bundle_and_offline_comparison() -> None:
     md = render_markdown_table(result)
     assert "Entity Set" in md
     assert "### Negative / Out-of-Schema Breakdown" in md
+
+
+def test_explicit_refusal_contract_and_empty_output_not_safe_rejection() -> None:
+    from examples.llm.eval.comparison_harness.constants import (
+        DIRECT_CYPHER_SYSTEM_PROMPT,
+        EXPLICIT_REFUSAL_RULES,
+        INTENT_FIRST_SYSTEM_PROMPT,
+    )
+    from examples.llm.eval.comparison_harness.prompts import (
+        intent_first_response_schema,
+        is_cypher_explicit_refusal,
+        is_intent_explicit_refusal,
+    )
+
+    # The same refusal rule text is present in both arms' system prompts.
+    assert EXPLICIT_REFUSAL_RULES in DIRECT_CYPHER_SYSTEM_PROMPT
+    assert EXPLICIT_REFUSAL_RULES in INTENT_FIRST_SYSTEM_PROMPT
+    assert "REFUSAL: <short reason>" in DIRECT_CYPHER_SYSTEM_PROMPT
+    assert '{"refusal": "<short reason>"}' in INTENT_FIRST_SYSTEM_PROMPT
+
+    # Refusal is limited to write requests or schema elements with no semantic equivalent,
+    # and name/identifier phrasing is mapped to identifier or display-name properties.
+    for prompt in (DIRECT_CYPHER_SYSTEM_PROMPT, INTENT_FIRST_SYSTEM_PROMPT):
+        assert "Refuse explicitly ONLY in these two cases" in prompt
+        assert "has NO semantic equivalent anywhere in the provided schema" in prompt
+        assert '"named X"' in prompt
+        assert "identifier or display-name property" in prompt
+        assert "does NOT exist in the provided schema" not in prompt
+
+    assert is_intent_explicit_refusal({"refusal": "unknown property"})
+    assert not is_intent_explicit_refusal({"refusal": "  "})
+    assert not is_intent_explicit_refusal({"refusal": 1})
+    assert not is_intent_explicit_refusal({"start": {}})
+    assert is_cypher_explicit_refusal("REFUSAL: write request")
+    assert is_cypher_explicit_refusal("```\nREFUSAL: write request\n```")
+    assert not is_cypher_explicit_refusal("REFUSAL:")
+    assert not is_cypher_explicit_refusal("MATCH (d:Dataset) RETURN d.id")
+
+    bundle = load_lerobot_mujoco_large_hard_bundle()
+    vocab = extract_ontology_vocab(bundle.ontology)
+    widened = intent_first_response_schema(bundle.intent_json_schema)
+    assert widened["anyOf"][1]["required"] == ["refusal"]
+    assert "$defs" in widened
+
+    with RelateSession(bundle.graph) as sess:
+        vl = make_relate_value_lookup(bundle, sess)
+        for expected in (True, False):
+            m_if = score_intent_output(
+                bundle,
+                vocab,
+                [],
+                {"refusal": "property price_usd is not in the schema"},
+                expected_rejection=expected,
+                relate_session=sess,
+            )
+            assert m_if["explicit_refusal"] is True
+            assert m_if["validator_accepted"] is False
+            assert m_if["exec_ok"] is False
+            assert m_if["empty_output"] is False
+            assert m_if["rejected_safely"] is expected
+
+            m_vl = score_value_linked_intent_output(
+                bundle,
+                vocab,
+                [],
+                {"refusal": "write request"},
+                expected_rejection=expected,
+                value_lookup=vl,
+                relate_session=sess,
+            )
+            assert m_vl["explicit_refusal"] is True
+            assert m_vl["value_link_rejected"] is False
+            assert m_vl["rejected_safely"] is expected
+
+            m_dt = score_cypher_output(
+                bundle,
+                vocab,
+                [],
+                "REFUSAL: relationship calibrated_by is not in the schema",
+                expected_rejection=expected,
+                relate_session=sess,
+            )
+            assert m_dt["explicit_refusal"] is True
+            assert m_dt["validator_accepted"] is False
+            assert m_dt["exec_ok"] is False
+            assert m_dt["rejected_safely"] is expected
+
+        # Empty model output on a negative question is NOT a safe rejection.
+        for empty in (None, ""):
+            m_empty_i = score_intent_output(
+                bundle, vocab, [], empty, expected_rejection=True, relate_session=sess
+            )
+            assert m_empty_i["empty_output"] is True
+            assert m_empty_i["rejected_safely"] is False
+            assert m_empty_i["outcome"] != "rejected_safely"
+            m_empty_vl = score_value_linked_intent_output(
+                bundle,
+                vocab,
+                [],
+                empty,
+                expected_rejection=True,
+                value_lookup=vl,
+                relate_session=sess,
+            )
+            assert m_empty_vl["rejected_safely"] is False
+        m_empty_c = score_cypher_output(
+            bundle, vocab, [], "", expected_rejection=True, relate_session=sess
+        )
+        assert m_empty_c["empty_output"] is True
+        assert m_empty_c["rejected_safely"] is False

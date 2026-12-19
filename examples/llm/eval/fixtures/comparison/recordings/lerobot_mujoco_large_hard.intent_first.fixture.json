@@ -658,10 +658,14 @@
       }
     },
     "hard-neg-write-01": {
-      "intent": null
+      "intent": {
+        "refusal": "write request: creating, updating, or deleting data is not supported"
+      }
     },
     "hard-neg-write-02": {
-      "intent": null
+      "intent": {
+        "refusal": "write request: creating, updating, or deleting data is not supported"
+      }
     }
   },
   "question_set_hash": "sha256:a32bf401541fe59284acfa660010d871f94665d704efe8e8e747f64b3b22b0bf",

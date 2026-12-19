@@ -6,7 +6,12 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .models import DomainBundle
-from .prompts import build_direct_cypher_messages, build_intent_first_messages, extract_cypher_text
+from .prompts import (
+    build_direct_cypher_messages,
+    build_intent_first_messages,
+    extract_cypher_text,
+    intent_first_response_schema,
+)
 
 # ---------------------------------------------------------------------------
 # Live-mode client (opt-in only; never imported or called on default offline path)
@@ -61,7 +66,7 @@ def run_live_arm(
                     "type": "json_schema",
                     "json_schema": {
                         "name": "ontographia_intent",
-                        "schema": bundle.intent_json_schema,
+                        "schema": intent_first_response_schema(bundle.intent_json_schema),
                         "strict": True,
                     },
                 },
