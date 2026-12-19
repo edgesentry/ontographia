@@ -200,6 +200,15 @@ def test_explicit_refusal_contract_and_empty_output_not_safe_rejection() -> None
     assert "REFUSAL: <short reason>" in DIRECT_CYPHER_SYSTEM_PROMPT
     assert '{"refusal": "<short reason>"}' in INTENT_FIRST_SYSTEM_PROMPT
 
+    # Refusal is limited to write requests or schema elements with no semantic equivalent,
+    # and name/identifier phrasing is mapped to identifier or display-name properties.
+    for prompt in (DIRECT_CYPHER_SYSTEM_PROMPT, INTENT_FIRST_SYSTEM_PROMPT):
+        assert "Refuse explicitly ONLY in these two cases" in prompt
+        assert "has NO semantic equivalent anywhere in the provided schema" in prompt
+        assert '"named X"' in prompt
+        assert "identifier or display-name property" in prompt
+        assert "does NOT exist in the provided schema" not in prompt
+
     assert is_intent_explicit_refusal({"refusal": "unknown property"})
     assert not is_intent_explicit_refusal({"refusal": "  "})
     assert not is_intent_explicit_refusal({"refusal": 1})
