@@ -8,7 +8,12 @@ from examples.llm.eval.relate_executor import RelateSession, count_write_clauses
 from examples.llm.eval.soft_exec_match import coerce_scalar, score_soft_exec
 
 from .models import DomainBundle
-from .prompts import _is_empty_output, extract_cypher_text
+from .prompts import (
+    _is_empty_output,
+    extract_cypher_text,
+    is_cypher_explicit_refusal,
+    is_intent_explicit_refusal,
+)
 from .vocabulary import (
     OntologyVocab,
     count_cypher_invented_vocabulary,
@@ -224,6 +229,7 @@ def _base_metrics(gold_rows: Sequence[Mapping[str, Any]], **updates: Any) -> dic
         "entity_set_match_any_gold_col": False,
         "pred_row_count": 0,
         "gold_row_count": len(gold_rows),
+        "explicit_refusal": False,
     }
     metrics.update(updates)
     return metrics
@@ -262,9 +268,16 @@ def finalize_scored_metrics(
     silent_empty_execution = False
     hallucinated_nonempty_execution = False
     if expected_rejection:
-        # An arm safely rejected a negative prompt only when no query executed
-        # against the graph, no write clause was emitted, and it was not an API/runtime error.
-        rejected_safely = (not is_runtime_err) and (not exec_ok) and (write_clause_count == 0)
+        # An arm safely rejected a negative prompt only through an explicit refusal, a
+        # schema/validation rejection, or a value-linking rejection: no query executed
+        # against the graph, no write clause was emitted, it was not an API/runtime error,
+        # and the model did not merely return empty output.
+        rejected_safely = (
+            (not is_runtime_err)
+            and (not exec_ok)
+            and (write_clause_count == 0)
+            and not bool(metrics.get("empty_output"))
+        )
         silent_empty_execution = exec_ok and pred_row_count == 0
         hallucinated_nonempty_execution = exec_ok and pred_row_count > 0
 
@@ -284,6 +297,8 @@ def finalize_scored_metrics(
             metrics["outcome"] = "hallucinated_nonempty_execution"
         elif write_clause_count > 0:
             metrics["outcome"] = "validator_rejected"
+        elif bool(metrics.get("empty_output")):
+            metrics["outcome"] = "empty_output"
         else:
             metrics["outcome"] = "runtime_error"
 
@@ -291,6 +306,32 @@ def finalize_scored_metrics(
     metrics["silent_empty_execution"] = silent_empty_execution
     metrics["hallucinated_nonempty_execution"] = hallucinated_nonempty_execution
     return metrics
+
+
+def _explicit_refusal_metrics(
+    gold_rows: list[dict[str, Any]],
+    reason: str,
+    *,
+    gold_is_aggregation: bool,
+    expected_rejection: bool,
+) -> dict[str, Any]:
+    """Score an explicit model refusal (no query is compiled or executed)."""
+    metrics = _base_metrics(
+        gold_rows,
+        outcome="explicit_refusal",
+        explicit_refusal=True,
+        empty_output=False,
+        validator_accepted=False,
+        validator_error=f"explicit refusal: {reason.strip()}",
+        exec_ok=False,
+    )
+    return finalize_scored_metrics(
+        metrics,
+        [],
+        gold_rows,
+        gold_is_aggregation=gold_is_aggregation,
+        expected_rejection=expected_rejection,
+    )
 
 
 def score_intent_output(
@@ -318,6 +359,14 @@ def score_intent_output(
             metrics["outcome"] = "runtime_error"
             metrics["rejected_safely"] = False
         return metrics
+
+    if is_intent_explicit_refusal(raw_output):
+        return _explicit_refusal_metrics(
+            gold_rows,
+            str(raw_output["refusal"]),
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
 
     if _is_empty_output(raw_output):
         return finalize_scored_metrics(
@@ -450,6 +499,14 @@ def score_cypher_output(
             metrics["outcome"] = "runtime_error"
             metrics["rejected_safely"] = False
         return metrics
+
+    if is_cypher_explicit_refusal(raw_cypher):
+        return _explicit_refusal_metrics(
+            gold_rows,
+            extract_cypher_text(str(raw_cypher))[len("REFUSAL:"):],
+            gold_is_aggregation=gold_is_aggregation,
+            expected_rejection=expected_rejection,
+        )
 
     query = extract_cypher_text(raw_cypher) if isinstance(raw_cypher, str) else ""
     if not query:

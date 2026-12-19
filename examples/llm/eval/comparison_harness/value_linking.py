@@ -8,7 +8,7 @@ from typing import Any, Mapping
 from examples.llm.eval.relate_executor import RelateSession, execute_cypher_on_relate
 
 from .models import DomainBundle
-from .prompts import _is_empty_output
+from .prompts import _is_empty_output, is_intent_explicit_refusal
 from .scoring import finalize_scored_metrics, score_intent_output
 from .vocabulary import OntologyVocab, count_intent_invented_vocabulary
 
@@ -117,7 +117,12 @@ def score_value_linked_intent_output(
     successfully linked Intent is built and executed; a value-linking rejection
     never compiles or executes the user query.
     """
-    if live_error or _is_empty_output(raw_output) or not isinstance(raw_output, Mapping):
+    if (
+        live_error
+        or _is_empty_output(raw_output)
+        or not isinstance(raw_output, Mapping)
+        or is_intent_explicit_refusal(raw_output)
+    ):
         metrics = score_intent_output(
             bundle,
             vocab,
