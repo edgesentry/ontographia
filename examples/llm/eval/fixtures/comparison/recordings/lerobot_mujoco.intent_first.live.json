@@ -1,0 +1,463 @@
+{
+  "arm": "intent_first",
+  "domain": "lerobot_mujoco",
+  "model_id": "gemini-3.8-flash",
+  "outputs": {
+    "lm_01_datasets_using_so101": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "d",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_02_sim_assets_describing_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_03_mjcf_assets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "asset",
+            "op": "eq",
+            "property": "format",
+            "value": "MJCF"
+          },
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_04_urdf_assets_for_so101": {
+      "intent": {
+        "distinct": false,
+        "filter": [
+          {
+            "alias": "asset",
+            "op": "eq",
+            "property": "format",
+            "value": "URDF"
+          },
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_05_apache_sim_assets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "asset",
+            "op": "eq",
+            "property": "license",
+            "value": "Apache-2.0"
+          },
+          {
+            "alias": "robot",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "asset",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "asset",
+          "class": "SimulationAsset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "describes",
+            "to": {
+              "alias": "robot",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_06_v21_datasets_for_so101": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v2.1"
+          },
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_07_v30_datasets_for_so101": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "codebase_version",
+            "value": "v3.0"
+          },
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_08_apache_datasets_for_so101": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "d",
+            "op": "eq",
+            "property": "license",
+            "value": "Apache-2.0"
+          },
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "d",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_09_models_derived_from_datasets": {
+      "intent": {
+        "limit": 20,
+        "return": [
+          {
+            "alias": "model",
+            "property": "id"
+          },
+          {
+            "alias": "dataset",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "model",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "dataset",
+              "class": "Dataset"
+            }
+          }
+        ]
+      }
+    },
+    "lm_10_models_derived_from_so101_datasets": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "m",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          },
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    },
+    "lm_11_dataset_for_smolvla3": {
+      "intent": {
+        "filter": [
+          {
+            "alias": "m",
+            "op": "eq",
+            "property": "id",
+            "value": "DozenDucc/smolvla3"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "d",
+            "property": "id"
+          }
+        ],
+        "start": {
+          "alias": "m",
+          "class": "Model"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "derived_from",
+            "to": {
+              "alias": "d",
+              "class": "Dataset"
+            }
+          }
+        ]
+      }
+    },
+    "lm_12_depth_camera_datasets_for_so101": {
+      "intent": {
+        "distinct": true,
+        "filter": [
+          {
+            "alias": "r",
+            "op": "eq",
+            "property": "label",
+            "value": "SO-101"
+          },
+          {
+            "alias": "d",
+            "op": "contains",
+            "property": "camera_keys",
+            "value": "depth"
+          }
+        ],
+        "limit": 20,
+        "return": [
+          {
+            "alias": "d",
+            "property": "label"
+          }
+        ],
+        "start": {
+          "alias": "d",
+          "class": "Dataset"
+        },
+        "traverse": [
+          {
+            "direction": "out",
+            "relationship": "uses",
+            "to": {
+              "alias": "r",
+              "class": "Robot"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "question_set_hash": "sha256:2f1819a3fbbfbf0839c833b541d522cb697ef4a88b811ee57e9cd539ca057aff",
+  "recorded_date": "2026-12-15",
+  "recording_kind": "live",
+  "schema_text_sha256": "sha256:cd1fd4aa6f3a7a51771ad0c26e2496a97df21abfcff62c15f8c05be0e0690854",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}

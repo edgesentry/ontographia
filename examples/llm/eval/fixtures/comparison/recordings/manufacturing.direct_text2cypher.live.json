@@ -1,0 +1,47 @@
+{
+  "arm": "direct_text2cypher",
+  "domain": "manufacturing",
+  "model_id": "gemini-3.8-flash",
+  "outputs": {
+    "bom_suppliers_02": {
+      "cypher": "MATCH (p:Product {sku: 'SPX-300'})-[:has_part]->(part:Part)-[:supplied_by]->(s:Supplier)\nRETURN DISTINCT s\nLIMIT 20",
+      "params": {}
+    },
+    "bom_suppliers_05": {
+      "cypher": "MATCH (p:Product {sku: 'SPX-600'})-[:has_part]->(part:Part)-[:supplied_by]->(s:Supplier)\nRETURN DISTINCT s.name\nLIMIT 20",
+      "params": {}
+    },
+    "line_plant_00": {
+      "cypher": "MATCH (l:Line {name: 'Line-1'})-[:located_at]->(p:Plant)\nRETURN p.name\nLIMIT 20",
+      "params": {}
+    },
+    "line_plant_02": {
+      "cypher": "MATCH (l:Line {name: 'Line-3'})-[:located_at]->(p:Plant)\nRETURN p.name\nLIMIT 20",
+      "params": {}
+    },
+    "lot_defect_01": {
+      "cypher": "MATCH (l:Lot)-[:has_defect]->(d:DefectType)\nWHERE l.status = 'released'\nRETURN DISTINCT d.code\nLIMIT 20",
+      "params": {}
+    },
+    "lot_defect_07": {
+      "cypher": "MATCH (l:Lot)-[:has_defect]->(d:DefectType)\nWHERE toLower(l.status) = 'rework'\nRETURN DISTINCT d.code\nLIMIT 20",
+      "params": {}
+    },
+    "lot_line_00": {
+      "cypher": "MATCH (l:Lot {lot_id: 'LOT-0001'})-[:produced_on]->(line:Line)\nRETURN line.name\nLIMIT 20",
+      "params": {}
+    },
+    "lot_line_01": {
+      "cypher": "MATCH (lot:Lot {lot_id: 'LOT-0002'})-[:produced_on]->(line:Line)\nRETURN line.name\nLIMIT 20",
+      "params": {}
+    }
+  },
+  "question_set_hash": "sha256:7864c4d028b0b32d65dd8d9a4cda1d9c1f483c0beb3b6ffcc6802c9f3ea84c00",
+  "recorded_date": "2026-12-15",
+  "recording_kind": "live",
+  "schema_text_sha256": "sha256:541274e86a9f582b2fadea74154e0e21ec0ad658689b57488716fbba3d456d3a",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}
