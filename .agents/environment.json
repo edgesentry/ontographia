@@ -1,0 +1,3 @@
+{
+  "install": "cargo fetch --locked && uv sync --group dev"
+}
