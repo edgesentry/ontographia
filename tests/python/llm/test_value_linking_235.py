@@ -6,7 +6,10 @@ import copy
 import json
 import re
 import shutil
+import socket
 from typing import Any, Mapping
+
+import pytest
 
 from examples.llm.eval import comparison_harness as ch
 
@@ -295,6 +298,84 @@ def test_comparison_reports_value_linking_arm_and_legacy_rows_are_unchanged() ->
 
     # The report remains JSON-serializable with machine-readable value-link fields.
     json.dumps(result, sort_keys=True)
+
+
+def test_offline_replay_of_recorded_2026_12_15_intents_through_value_linking_arm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Replay the recorded 2026-12-15 Intent outputs through the new arm offline."""
+
+    def _forbid_network(*args, **kwargs):
+        raise AssertionError("network/client call is forbidden in offline replay")
+
+    monkeypatch.setattr(ch, "_create_openai_client", _forbid_network)
+    monkeypatch.setattr(socket, "create_connection", _forbid_network)
+
+    kwargs = {
+        "domains": ("lerobot_mujoco", "manufacturing"),
+        "recording_kind": "live",
+        "live": False,
+        "generated_at": "2026-12-15T00:00:00Z",
+    }
+    first = ch.run_comparison(**kwargs)
+    second = ch.run_comparison(**kwargs)
+    assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
+
+    assert first["mode"] == "offline_replay"
+    assert first["recording_kind"] == "live"
+    for domain in ("lerobot_mujoco", "manufacturing"):
+        fairness = first["fairness"]["domains"][domain]
+        assert fairness["intent_first_recorded_date"] == "2026-12-15"
+        assert fairness["direct_text2cypher_recorded_date"] == "2026-12-15"
+        assert fairness["intent_first_model_id"] == "gemini-3.8-flash"
+        assert fairness["direct_text2cypher_model_id"] == "gemini-3.8-flash"
+        assert fairness["same_schema_text"] is True
+
+    by_key = {(row["domain"], row["arm"]): row for row in first["summary"]}
+    expected_keys = {
+        (domain, arm)
+        for domain in ("lerobot_mujoco", "manufacturing")
+        for arm in ("intent_first", "direct_text2cypher", "intent_first+value_linking")
+    }
+    assert set(by_key) == expected_keys
+    for row in by_key.values():
+        assert row["recording_kind"] == "live"
+        assert row["model_id"] == "gemini-3.8-flash"
+
+    linked_lerobot = by_key[("lerobot_mujoco", "intent_first+value_linking")]
+    assert linked_lerobot["value_link_repair_count"] == 10
+    assert linked_lerobot["value_link_rejected_count"] == 0
+    assert linked_lerobot["exact_exec_match_count"] == 3
+    assert by_key[("lerobot_mujoco", "intent_first")]["exact_exec_match_count"] == 1
+    assert by_key[("lerobot_mujoco", "intent_first")]["value_link_repair_count"] == 0
+    assert by_key[("lerobot_mujoco", "intent_first")]["value_link_rejected_count"] == 0
+    linked_manufacturing = by_key[("manufacturing", "intent_first+value_linking")]
+    assert linked_manufacturing["value_link_repair_count"] == 0
+    assert linked_manufacturing["value_link_rejected_count"] == 0
+
+    rows = {
+        row["question_id"]: row
+        for row in first["per_question"]
+        if row["arm"] == "intent_first+value_linking"
+    }
+    repaired = rows["lm_01_datasets_using_so101"]
+    assert repaired["value_link_repairs"] == [
+        {
+            "alias": "r",
+            "class": "Robot",
+            "original_property": "label",
+            "new_property": "id",
+            "value": "SO-101",
+        }
+    ]
+    assert repaired["value_link_rejected"] is False
+    assert repaired["value_link_error"] is None
+    assert repaired["exec_ok"] is True
+
+    markdown = ch.render_markdown_table(first)
+    assert "intent_first+value_linking" in markdown
+    assert "Value Repairs" in markdown
+    assert "Value Rejects" in markdown
 
 
 def test_python_binding_reports_no_identifier_declared(tmp_path: Path) -> None:

@@ -167,6 +167,13 @@ uv run python examples/llm/eval/run_comparison.py
 
 Executes both arms and gold queries offline on embedded [Relate](https://github.com/relatedb/relate) (`relate = "=1.5.0"`, external OSS by Neo4j, Apache-2.0) via the non-published `relate-eval-runner` binary in `crates/ontographia-integration-tests`. Default runs replay committed synthetic `FIXTURE` recordings with no network, no API key, and no Neo4j. Live mode (`--live`) is opt-in only.
 
+The comparison also reports a separate `intent_first+value_linking` arm next to `intent_first` and `direct_text2cypher`, with `Value Repairs` and `Value Rejects` columns. Replay the recorded 2026-12-15 `gemini-3.8-flash` Intent outputs through that arm offline (no model call):
+
+```bash
+uv run python examples/llm/eval/run_comparison.py \
+    --recording-kind live --domains lerobot_mujoco,manufacturing
+```
+
 ## Artifacts
 
 | Path | Purpose |

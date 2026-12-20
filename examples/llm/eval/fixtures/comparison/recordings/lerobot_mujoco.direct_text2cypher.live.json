@@ -1,0 +1,63 @@
+{
+  "arm": "direct_text2cypher",
+  "domain": "lerobot_mujoco",
+  "model_id": "gemini-3.8-flash",
+  "outputs": {
+    "lm_01_datasets_using_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot)\nWHERE r.label = 'SO-101' OR r.id = 'SO-101' OR toLower(r.label) CONTAINS 'so-101'\nRETURN DISTINCT d.label\nLIMIT 20",
+      "params": {}
+    },
+    "lm_02_sim_assets_describing_so101": {
+      "cypher": "MATCH (sa:SimulationAsset)-[:describes]->(r:Robot)\nWHERE r.id = 'SO-101' OR r.label = 'SO-101'\nRETURN sa\nLIMIT 20",
+      "params": {}
+    },
+    "lm_03_mjcf_assets_for_so101": {
+      "cypher": "MATCH (sa:SimulationAsset)-[:describes]->(r:Robot)\nWHERE (r.label = 'SO-101' OR r.id = 'SO-101' OR r.label CONTAINS 'SO-101')\n  AND (sa.format = 'MJCF' OR sa.format CONTAINS 'MJCF')\nRETURN sa\nLIMIT 20",
+      "params": {}
+    },
+    "lm_04_urdf_assets_for_so101": {
+      "cypher": "MATCH (s:SimulationAsset)-[:describes]->(r:Robot)\nWHERE s.format = 'URDF' AND (r.label = 'SO-101' OR r.id = 'SO-101')\nRETURN s\nLIMIT 20",
+      "params": {}
+    },
+    "lm_05_apache_sim_assets_for_so101": {
+      "cypher": "MATCH (sa:SimulationAsset)-[:describes]->(r:Robot)\nWHERE sa.license = 'Apache-2.0' AND (r.label = 'SO-101' OR r.id = 'SO-101')\nRETURN sa\nLIMIT 20",
+      "params": {}
+    },
+    "lm_06_v21_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot)\nWHERE (d.codebase_version CONTAINS '2.1' OR d.codebase_version = 'v2.1')\n  AND (r.label CONTAINS 'SO-101' OR r.id CONTAINS 'SO-101')\nRETURN d\nLIMIT 20",
+      "params": {}
+    },
+    "lm_07_v30_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot)\nWHERE (r.label = 'SO-101' OR r.id = 'SO-101') AND (d.codebase_version = 'v3.0' OR d.codebase_version = '3.0')\nRETURN d.label, d.id\nLIMIT 20",
+      "params": {}
+    },
+    "lm_08_apache_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot)\nWHERE (d.license = 'Apache-2.0' OR d.license = 'apache-2.0') AND (r.label = 'SO-101' OR r.id = 'SO-101')\nRETURN d\nLIMIT 20",
+      "params": {}
+    },
+    "lm_09_models_derived_from_datasets": {
+      "cypher": "MATCH (m:Model)-[:derived_from]->(d:Dataset)\nRETURN m.id AS model_id, d.id AS dataset_id\nLIMIT 20",
+      "params": {}
+    },
+    "lm_10_models_derived_from_so101_datasets": {
+      "cypher": "MATCH (m:Model)-[:derived_from]->(d:Dataset)-[:uses]->(r:Robot)\nWHERE r.id = 'SO-101' OR r.label = 'SO-101'\nRETURN DISTINCT m\nLIMIT 20",
+      "params": {}
+    },
+    "lm_11_dataset_for_smolvla3": {
+      "cypher": "MATCH (m:Model)-[:derived_from]->(d:Dataset)\nWHERE m.id = 'DozenDucc/smolvla3' OR m.label = 'DozenDucc/smolvla3'\nRETURN d\nLIMIT 20",
+      "params": {}
+    },
+    "lm_12_depth_camera_datasets_for_so101": {
+      "cypher": "MATCH (d:Dataset)-[:uses]->(r:Robot)\nWHERE r.label = 'SO-101' AND d.camera_keys CONTAINS 'depth'\nRETURN d\nLIMIT 20",
+      "params": {}
+    }
+  },
+  "question_set_hash": "sha256:2f1819a3fbbfbf0839c833b541d522cb697ef4a88b811ee57e9cd539ca057aff",
+  "recorded_date": "2026-12-15",
+  "recording_kind": "live",
+  "schema_text_sha256": "sha256:cd1fd4aa6f3a7a51771ad0c26e2496a97df21abfcff62c15f8c05be0e0690854",
+  "schema_version": "1.0",
+  "settings": {
+    "temperature": 0.0
+  }
+}
