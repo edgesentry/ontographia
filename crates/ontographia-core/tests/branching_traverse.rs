@@ -10,6 +10,8 @@ fn branching_ontology() -> CanonicalOntology {
         iri: None,
         super_classes: vec![],
         description: None,
+        irdi: None,
+        exact_mappings: vec![],
     };
     let rel = |name: &str, to: &str| RelDef {
         name: name.into(),
@@ -27,6 +29,9 @@ fn branching_ontology() -> CanonicalOntology {
         required: false,
         unique: false,
         identifier: false,
+        unit: None,
+        irdi: None,
+        exact_mappings: vec![],
     };
 
     CanonicalOntology {

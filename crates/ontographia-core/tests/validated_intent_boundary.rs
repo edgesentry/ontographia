@@ -19,6 +19,8 @@ fn part_ontology() -> CanonicalOntology {
             iri: None,
             super_classes: vec![],
             description: None,
+            irdi: None,
+            exact_mappings: vec![],
         }],
         relationships: vec![],
         properties: vec![PropertyDef {
@@ -29,6 +31,9 @@ fn part_ontology() -> CanonicalOntology {
             required: false,
             unique: false,
             identifier: false,
+            unit: None,
+            irdi: None,
+            exact_mappings: vec![],
         }],
         constraints: vec![],
         namespaces: IndexMap::new(),

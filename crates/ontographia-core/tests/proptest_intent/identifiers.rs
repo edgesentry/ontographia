@@ -195,6 +195,8 @@ fn prop_unsafe_ontology_names_are_quoted(name_pick: usize) -> Result<(), TestCas
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             })
             .collect(),
         relationships: vec![RelDef {

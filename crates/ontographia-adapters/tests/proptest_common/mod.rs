@@ -210,6 +210,8 @@ mod tests {
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             }],
             relationships: vec![],
             properties: vec![],
@@ -252,6 +254,9 @@ mod tests {
             required: false,
             unique: false,
             identifier: false,
+            unit: None,
+            irdi: None,
+            exact_mappings: vec![],
         });
         assert!(assert_closed_and_consistent(&bad_owner).is_err());
 

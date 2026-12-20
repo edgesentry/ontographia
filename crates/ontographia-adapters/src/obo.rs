@@ -53,8 +53,8 @@ impl OntologyAdapter for OboAdapter {
     }
 
     fn parse(source: &[u8]) -> Result<CanonicalOntology> {
-        let text = std::str::from_utf8(source)
-            .map_err(|e| OntographiaError::Parse(e.to_string()))?;
+        let text =
+            std::str::from_utf8(source).map_err(|e| OntographiaError::Parse(e.to_string()))?;
 
         // Stanza pass: collect every `[Term]` / `[Typedef]` before resolving
         // cross-references, so a forward `is_a` / `relationship` target (and
@@ -104,7 +104,9 @@ impl OntologyAdapter for OboAdapter {
                 let mut parts = rel.split_whitespace();
                 if let (Some(rel_type), Some(target)) = (parts.next(), parts.next()) {
                     let target = target.split('!').next().unwrap_or(target);
-                    current.rels.push((rel_type.to_string(), target.to_string()));
+                    current
+                        .rels
+                        .push((rel_type.to_string(), target.to_string()));
                 }
             }
         }
@@ -156,6 +158,8 @@ impl OntologyAdapter for OboAdapter {
                 iri: Some(id.clone()),
                 super_classes: term.is_a.iter().map(|parent| term_name(parent)).collect(),
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             });
             properties.push(PropertyDef {
                 name: "label".into(),
@@ -165,6 +169,9 @@ impl OntologyAdapter for OboAdapter {
                 required: true,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             });
             for (rel_type, target) in &term.rels {
                 let rel_name = typedef_name(rel_type);

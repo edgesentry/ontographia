@@ -157,6 +157,8 @@ impl Model {
                     iri: None,
                     super_classes: self.supers[i].iter().map(|&s| class_name(s)).collect(),
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 })
                 .collect(),
             relationships: self
@@ -183,6 +185,9 @@ impl Model {
                     required: false,
                     unique: false,
                     identifier: false,
+                    unit: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 })
                 .collect(),
             constraints: vec![],

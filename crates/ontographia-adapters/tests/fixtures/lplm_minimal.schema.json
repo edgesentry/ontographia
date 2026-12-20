@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/lplm_minimal.schema.json",
+  "title": "Lean PLM Minimal Fixture",
+  "$defs": {
+    "ProductionItem": {
+      "type": "object",
+      "description": "Minimal production item record.",
+      "x-irdi": "0173-1#01-LPLM0001#001",
+      "x-exact-mappings": ["https://example.org/vocab/ProductionItem"],
+      "properties": {
+        "item_id": {
+          "type": "string"
+        },
+        "item_name": {
+          "type": "string"
+        },
+        "mass": {
+          "type": "number",
+          "x-ucum-code": "kg",
+          "x-qudt-unit": "http://qudt.org/vocab/unit/KiloGM"
+        },
+        "lifecycle_state": {
+          "type": "string",
+          "enum": ["draft", "released", "obsolete"]
+        },
+        "configuration": {
+          "$ref": "#/$defs/ItemConfiguration"
+        }
+      },
+      "required": ["item_id", "item_name"],
+      "additionalProperties": false
+    },
+    "ItemConfiguration": {
+      "type": "object",
+      "description": "Configuration entry for a production item.",
+      "properties": {
+        "revision": {
+          "type": "string"
+        },
+        "effective_date": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": ["revision"]
+    },
+    "ProductionProcess": {
+      "type": "object",
+      "description": "Manufacturing process composed of ordered steps.",
+      "properties": {
+        "process_id": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProductionStep"
+          }
+        }
+      },
+      "required": ["process_id"]
+    },
+    "ProductionStep": {
+      "type": "object",
+      "description": "Single step inside a manufacturing process.",
+      "properties": {
+        "step_id": {
+          "type": "string"
+        },
+        "cycle_time": {
+          "type": "number",
+          "x-ucum-code": "s"
+        }
+      },
+      "required": ["step_id"]
+    }
+  }
+}

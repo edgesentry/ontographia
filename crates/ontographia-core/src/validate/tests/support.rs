@@ -1,9 +1,9 @@
 use crate::com::{CanonicalOntology, ClassDef, Datatype, PropertyDef, RelDef, RelPropertyDef};
+use crate::intent::Intent;
 use crate::intent::{
     Direction, FilterExpr, FilterOp, NodeRef, OrderBy, ReturnItem, SubPattern, TraverseStep,
 };
 use crate::validate::{build_ast, validate_intent};
-use crate::intent::Intent;
 
 pub(super) fn sample_ontology() -> CanonicalOntology {
     CanonicalOntology {
@@ -12,6 +12,8 @@ pub(super) fn sample_ontology() -> CanonicalOntology {
             iri: None,
             super_classes: vec![],
             description: None,
+            irdi: None,
+            exact_mappings: vec![],
         }],
         relationships: vec![RelDef {
             name: "knows".into(),
@@ -30,6 +32,9 @@ pub(super) fn sample_ontology() -> CanonicalOntology {
                 required: true,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             PropertyDef {
                 name: "age".into(),
@@ -39,6 +44,9 @@ pub(super) fn sample_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
         ],
         constraints: vec![],
@@ -94,12 +102,16 @@ pub(super) fn part_usage_ontology() -> CanonicalOntology {
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             ClassDef {
                 name: "Usage".into(),
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
         ],
         relationships: vec![
@@ -131,6 +143,9 @@ pub(super) fn part_usage_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             PropertyDef {
                 name: "category_slug".into(),
@@ -140,6 +155,9 @@ pub(super) fn part_usage_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             PropertyDef {
                 name: "match_method".into(),
@@ -149,6 +167,9 @@ pub(super) fn part_usage_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
         ],
         constraints: vec![],
@@ -167,12 +188,16 @@ pub(super) fn link_evidence_ontology() -> CanonicalOntology {
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             ClassDef {
                 name: "Robot".into(),
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
         ],
         relationships: vec![RelDef {
@@ -205,6 +230,9 @@ pub(super) fn link_evidence_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             PropertyDef {
                 name: "label".into(),
@@ -214,6 +242,9 @@ pub(super) fn link_evidence_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             PropertyDef {
                 name: "id".into(),
@@ -223,6 +254,9 @@ pub(super) fn link_evidence_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             PropertyDef {
                 name: "label".into(),
@@ -232,6 +266,9 @@ pub(super) fn link_evidence_ontology() -> CanonicalOntology {
                 required: false,
                 unique: false,
                 identifier: false,
+                unit: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
         ],
         constraints: vec![],
@@ -367,12 +404,16 @@ pub(super) fn model_lineage_ontology() -> CanonicalOntology {
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
             ClassDef {
                 name: "Dataset".into(),
                 iri: None,
                 super_classes: vec![],
                 description: None,
+                irdi: None,
+                exact_mappings: vec![],
             },
         ],
         relationships: vec![RelDef {

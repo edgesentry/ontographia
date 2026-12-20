@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/aas_submodel_minimal.schema.json",
+  "title": "AAS Submodel Minimal Fixture",
+  "$defs": {
+    "Nameplate": {
+      "type": "object",
+      "description": "Synthetic nameplate submodel structure.",
+      "x-irdi": "0173-1#01-SYNTH001#001",
+      "properties": {
+        "manufacturer_name": {
+          "type": "string",
+          "x-irdi": "0173-1#02-SYNTH002#001"
+        },
+        "serial_number": {
+          "type": "string",
+          "x-irdi": "0173-1#02-SYNTH003#001"
+        },
+        "technical_data": {
+          "$ref": "#/$defs/TechnicalData"
+        }
+      },
+      "required": ["manufacturer_name"]
+    },
+    "TechnicalData": {
+      "type": "object",
+      "description": "Synthetic technical data submodel structure.",
+      "x-irdi": "0173-1#01-SYNTH010#001",
+      "properties": {
+        "nominal_length": {
+          "type": "number",
+          "x-qudt-unit": "http://qudt.org/vocab/unit/MilliM",
+          "x-ucum-code": "mm",
+          "x-irdi": "0173-1#02-SYNTH011#001",
+          "x-exact-mappings": ["https://example.org/vocab/length"]
+        },
+        "is_active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["nominal_length"]
+    }
+  }
+}

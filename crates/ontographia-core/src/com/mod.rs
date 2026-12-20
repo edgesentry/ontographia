@@ -26,6 +26,10 @@ pub struct ClassDef {
     pub super_classes: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub irdi: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exact_mappings: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -63,6 +67,22 @@ pub enum RelDirection {
     Both,
 }
 
+/// Unit metadata carried on a property without performing unit conversion
+/// inside `ontographia-core`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct UnitMetadata {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qudt_uri: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ucum_code: Option<String>,
+}
+
+impl UnitMetadata {
+    pub fn is_empty(&self) -> bool {
+        self.qudt_uri.is_none() && self.ucum_code.is_none()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PropertyDef {
     pub name: String,
@@ -76,6 +96,12 @@ pub struct PropertyDef {
     pub unique: bool,
     #[serde(default)]
     pub identifier: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<UnitMetadata>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub irdi: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exact_mappings: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -273,6 +299,56 @@ impl CanonicalOntology {
                     ));
                 }
             }
+            if let Some(irdi) = &class.irdi {
+                if !is_non_empty_token(irdi) {
+                    errors.push(format!("invalid irdi '{}' on class '{}'", irdi, class.name));
+                }
+            }
+            for mapping in &class.exact_mappings {
+                if !is_non_empty_token(mapping) {
+                    errors.push(format!(
+                        "invalid exact_mapping '{}' on class '{}'",
+                        mapping, class.name
+                    ));
+                }
+            }
+        }
+
+        for prop in &self.properties {
+            if let Some(irdi) = &prop.irdi {
+                if !is_non_empty_token(irdi) {
+                    errors.push(format!(
+                        "invalid irdi '{}' on property '{}.{}'",
+                        irdi, prop.owner_class, prop.name
+                    ));
+                }
+            }
+            for mapping in &prop.exact_mappings {
+                if !is_non_empty_token(mapping) {
+                    errors.push(format!(
+                        "invalid exact_mapping '{}' on property '{}.{}'",
+                        mapping, prop.owner_class, prop.name
+                    ));
+                }
+            }
+            if let Some(unit) = &prop.unit {
+                if let Some(qudt) = &unit.qudt_uri {
+                    if !is_non_empty_token(qudt) {
+                        errors.push(format!(
+                            "invalid qudt_uri '{}' on property '{}.{}'",
+                            qudt, prop.owner_class, prop.name
+                        ));
+                    }
+                }
+                if let Some(ucum) = &unit.ucum_code {
+                    if !is_non_empty_token(ucum) {
+                        errors.push(format!(
+                            "invalid ucum_code '{}' on property '{}.{}'",
+                            ucum, prop.owner_class, prop.name
+                        ));
+                    }
+                }
+            }
         }
 
         if errors.is_empty() {
@@ -281,6 +357,10 @@ impl CanonicalOntology {
             Err(OntographiaError::Validation(errors.join("; ")))
         }
     }
+}
+
+fn is_non_empty_token(value: &str) -> bool {
+    !value.is_empty() && !value.chars().any(char::is_whitespace)
 }
 
 #[cfg(test)]
@@ -295,12 +375,16 @@ mod tests {
                     iri: None,
                     super_classes: vec![],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
                 ClassDef {
                     name: "Employee".into(),
                     iri: None,
                     super_classes: vec!["Person".into()],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
             ],
             relationships: vec![RelDef {
@@ -320,6 +404,9 @@ mod tests {
                     required: true,
                     unique: false,
                     identifier: false,
+                    unit: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
                 PropertyDef {
                     name: "age".into(),
@@ -329,6 +416,9 @@ mod tests {
                     required: false,
                     unique: false,
                     identifier: false,
+                    unit: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
             ],
             constraints: vec![],
@@ -360,18 +450,24 @@ mod tests {
                     iri: None,
                     super_classes: vec!["B".into()],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
                 ClassDef {
                     name: "B".into(),
                     iri: None,
                     super_classes: vec!["A".into()],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
                 ClassDef {
                     name: "C".into(),
                     iri: None,
                     super_classes: vec![],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
             ],
             relationships: vec![],
@@ -398,6 +494,8 @@ mod tests {
             iri: None,
             super_classes: vec![],
             description: None,
+            irdi: None,
+            exact_mappings: vec![],
         });
         let err = ont.validate_structure().unwrap_err();
         let msg = err.to_string();
@@ -495,6 +593,9 @@ mod tests {
             required: false,
             unique: false,
             identifier: false,
+            unit: None,
+            irdi: None,
+            exact_mappings: vec![],
         });
         let err = ont.validate_structure().unwrap_err();
         let msg = err.to_string();
