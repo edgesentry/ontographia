@@ -1,6 +1,4 @@
-use ontographia_core::com::{
-    CanonicalOntology, ClassDef, RelDef, RelDirection, SourceMetadata,
-};
+use ontographia_core::com::{CanonicalOntology, ClassDef, RelDef, RelDirection, SourceMetadata};
 use ontographia_core::error::Result;
 
 use crate::registry::OntologyAdapter;
@@ -32,6 +30,8 @@ impl OntologyAdapter for SkosAdapter {
                 iri: Some("http://www.w3.org/2004/02/skos/core#Concept".into()),
                 super_classes: vec![],
                 description: Some("SKOS Concept".into()),
+                irdi: None,
+                exact_mappings: vec![],
             });
         }
         let skos_rels = [

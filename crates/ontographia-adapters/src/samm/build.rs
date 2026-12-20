@@ -49,6 +49,8 @@ pub(super) fn build_ontology(graph: &Graph, model: &Model) -> Result<CanonicalOn
             iri: Some(info.iri.clone()),
             super_classes: vec![],
             description: None,
+            irdi: None,
+            exact_mappings: vec![],
         });
 
         let Some(head) = graph.meta_single(class_key, "properties", &class_name)? else {
@@ -107,7 +109,11 @@ pub(super) fn build_ontology(graph: &Graph, model: &Model) -> Result<CanonicalOn
                 &mut path,
             )?;
             match resolved {
-                Resolved::Scalar { datatype, allowed } => {
+                Resolved::Scalar {
+                    datatype,
+                    allowed,
+                    unit,
+                } => {
                     properties.push(PropertyDef {
                         name: prop_name.clone(),
                         iri: Some(prop_iri.clone()),
@@ -117,6 +123,9 @@ pub(super) fn build_ontology(graph: &Graph, model: &Model) -> Result<CanonicalOn
                         required: !(item_optional || entry.optional),
                         unique: false,
                         identifier: false,
+                        unit,
+                        irdi: None,
+                        exact_mappings: vec![],
                     });
                     if let Some(values) = allowed {
                         constraints.push(Constraint {

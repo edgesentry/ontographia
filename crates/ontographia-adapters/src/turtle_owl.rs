@@ -70,9 +70,9 @@ impl OntologyAdapter for TurtleOwlAdapter {
         if path_hint.is_some_and(|p| p.ends_with(".shacl.ttl") || p.ends_with(".skos.ttl")) {
             return false;
         }
-        if path_hint.is_some_and(|p| {
-            p.ends_with(".ttl") || p.ends_with(".turtle") || p.ends_with(".owl")
-        }) {
+        if path_hint
+            .is_some_and(|p| p.ends_with(".ttl") || p.ends_with(".turtle") || p.ends_with(".owl"))
+        {
             return true;
         }
         let text = String::from_utf8_lossy(source);
@@ -130,6 +130,8 @@ impl OntologyAdapter for TurtleOwlAdapter {
                             iri: Some(triple.subject.to_string()),
                             super_classes: vec![],
                             description: None,
+                            irdi: None,
+                            exact_mappings: vec![],
                         });
                     } else if object_iri == OWL_OBJECT_PROPERTY {
                         let info = props.entry(key).or_default();
@@ -182,6 +184,9 @@ impl OntologyAdapter for TurtleOwlAdapter {
                         required: false,
                         unique: false,
                         identifier: false,
+                        unit: None,
+                        irdi: None,
+                        exact_mappings: vec![],
                     });
                 }
             }
@@ -214,7 +219,10 @@ fn subject_key(subject: &rio_api::model::Subject<'_>) -> String {
     }
 }
 
-fn subject_name(subject: &rio_api::model::Subject<'_>, prefixes: &IndexMap<String, String>) -> String {
+fn subject_name(
+    subject: &rio_api::model::Subject<'_>,
+    prefixes: &IndexMap<String, String>,
+) -> String {
     match subject {
         rio_api::model::Subject::NamedNode(node) => shorten_iri(node.iri, prefixes),
         rio_api::model::Subject::BlankNode(b) => format!("_:{}", b.id),

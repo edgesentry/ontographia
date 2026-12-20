@@ -1,3 +1,4 @@
+pub mod json_schema;
 pub mod jsonld;
 pub mod linkml;
 pub mod obo;

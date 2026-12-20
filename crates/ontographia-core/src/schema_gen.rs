@@ -87,12 +87,16 @@ mod tests {
                     iri: None,
                     super_classes: vec![],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
                 ClassDef {
                     name: "Plant".into(),
                     iri: None,
                     super_classes: vec![],
                     description: None,
+                    irdi: None,
+                    exact_mappings: vec![],
                 },
             ],
             relationships: vec![RelDef {

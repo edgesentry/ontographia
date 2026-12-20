@@ -59,6 +59,10 @@ impl AdapterRegistry {
             crate::obo::OboAdapter::parse(source)?
         } else if crate::jsonld::JsonLdAdapter::detect(source, path_hint) {
             crate::jsonld::JsonLdAdapter::parse(source)?
+        } else if crate::json_schema::JsonSchemaAdapter::detect(source, path_hint) {
+            // Runs after JsonLdAdapter so JSON-LD documents (`@context` /
+            // `@graph`) are never misclassified as JSON Schema.
+            crate::json_schema::JsonSchemaAdapter::parse(source)?
         } else if crate::samm::SammAdapter::detect(source, path_hint) {
             // SAMM Aspect Models are Turtle too, but belong to the SAMM
             // mapping: this content-based probe runs before the Turtle/OWL

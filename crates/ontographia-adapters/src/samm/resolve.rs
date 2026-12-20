@@ -3,7 +3,7 @@
 //! plus the pre-assembly validation pass over every declared property and
 //! characteristic.
 
-use ontographia_core::com::Datatype;
+use ontographia_core::com::{Datatype, UnitMetadata};
 use ontographia_core::error::{OntographiaError, Result};
 
 use super::graph::{collection_items, Graph, Node, RDF_LANGSTRING};
@@ -15,6 +15,7 @@ pub(super) enum Resolved {
     Scalar {
         datatype: Datatype,
         allowed: Option<Vec<serde_json::Value>>,
+        unit: Option<UnitMetadata>,
     },
     Entity {
         class_iri: String,
@@ -156,12 +157,36 @@ fn resolve_kind(
         CharKind::FixedScalar(datatype) => Ok(Resolved::Scalar {
             datatype: datatype.clone(),
             allowed: None,
+            unit: None,
         }),
+        CharKind::UnitReference => {
+            let unit = match graph.char_single(subject_key, "unit", name)? {
+                Some(node) => {
+                    let Some(iri) = node.iri() else {
+                        return Err(OntographiaError::Validation(format!(
+                            "samm-c:UnitReference '{name}'{} has a non-IRI samm-c:unit",
+                            used_by.clause()
+                        )));
+                    };
+                    Some(UnitMetadata {
+                        qudt_uri: Some(iri.to_string()),
+                        ucum_code: None,
+                    })
+                }
+                None => None,
+            };
+            Ok(Resolved::Scalar {
+                datatype: Datatype::Iri,
+                allowed: None,
+                unit,
+            })
+        }
         CharKind::Code => {
             let datatype_iri = xsd_datatype_iri(graph, subject_key, name, &used_by)?;
             Ok(Resolved::Scalar {
                 datatype: xsd_datatype(local_name(&datatype_iri)),
                 allowed: None,
+                unit: None,
             })
         }
         CharKind::Enumeration => {
@@ -170,6 +195,7 @@ fn resolve_kind(
             Ok(Resolved::Scalar {
                 datatype: xsd_datatype(local_name(&datatype_iri)),
                 allowed: Some(allowed),
+                unit: None,
             })
         }
         CharKind::SingleEntity => {
@@ -249,6 +275,7 @@ fn scalar_or_entity(model: &Model, datatype: &Node, used_by: &UsedBy<'_>) -> Res
         Some(iri) if is_datatype_iri(iri) => Ok(Resolved::Scalar {
             datatype: xsd_datatype(local_name(iri)),
             allowed: None,
+            unit: None,
         }),
         _ => entity_target(model, datatype, used_by),
     }

@@ -7,6 +7,8 @@ use super::rel_properties::{LinkMlRelProperty, RelPropertiesAnnotation};
 #[derive(Debug, Default)]
 pub(super) struct LinkMlAnnotations {
     pub(super) relationship_properties: Option<RelPropertiesAnnotation>,
+    pub(super) irdi: Option<String>,
+    pub(super) qudt_uri: Option<String>,
 }
 
 impl<'de> Deserialize<'de> for LinkMlAnnotations {
@@ -50,7 +52,13 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
             }
         }
 
-        struct AnnotationListItem(Option<RelPropertiesAnnotation>);
+        enum AnnotationValue {
+            RelProps(RelPropertiesAnnotation),
+            Irdi(String),
+            QudtUri(String),
+        }
+
+        struct AnnotationListItem(Option<AnnotationValue>);
 
         impl<'de> Deserialize<'de> for AnnotationListItem {
             fn deserialize<D2>(deserializer: D2) -> std::result::Result<Self, D2::Error>
@@ -108,6 +116,7 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
                     {
                         let mut tag: Option<Option<String>> = None;
                         let mut parsed_value: Option<UniqueRelPropsMap> = None;
+                        let mut parsed_str: Option<String> = None;
                         let mut buffered_value: Option<serde_yaml::Value> = None;
                         let mut duplicate_value = false;
 
@@ -124,6 +133,14 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
                                         } else {
                                             parsed_value =
                                                 Some(map.next_value::<UniqueRelPropsMap>()?);
+                                        }
+                                    }
+                                    Some("irdi") | Some("qudt_uri") => {
+                                        if parsed_str.is_some() || buffered_value.is_some() {
+                                            duplicate_value = true;
+                                            let _ = map.next_value::<IgnoredAny>()?;
+                                        } else {
+                                            parsed_str = Some(map.next_value::<String>()?);
                                         }
                                     }
                                     Some(_) => {
@@ -144,32 +161,53 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
                             }
                         }
 
-                        if tag.as_ref().and_then(|t| t.as_deref())
-                            == Some("relationship_properties")
-                        {
-                            if duplicate_value {
-                                return Err(Error::custom(
-                                    "duplicate 'value' in relationship_properties annotation",
-                                ));
+                        match tag.as_ref().and_then(|t| t.as_deref()) {
+                            Some("relationship_properties") => {
+                                if duplicate_value {
+                                    return Err(Error::custom(
+                                        "duplicate 'value' in relationship_properties annotation",
+                                    ));
+                                }
+                                if let Some(props) = parsed_value {
+                                    return Ok(AnnotationListItem(Some(
+                                        AnnotationValue::RelProps(RelPropertiesAnnotation(props.0)),
+                                    )));
+                                }
+                                if let Some(raw_val) = buffered_value {
+                                    let props = UniqueRelPropsMap::deserialize(raw_val)
+                                        .map_err(Error::custom)?;
+                                    return Ok(AnnotationListItem(Some(
+                                        AnnotationValue::RelProps(RelPropertiesAnnotation(props.0)),
+                                    )));
+                                }
+                                Err(Error::custom(
+                                    "relationship_properties annotation object is missing 'value'",
+                                ))
                             }
-                            if let Some(props) = parsed_value {
-                                return Ok(AnnotationListItem(Some(RelPropertiesAnnotation(
-                                    props.0,
-                                ))));
+                            Some(tag_name @ ("irdi" | "qudt_uri")) => {
+                                if duplicate_value {
+                                    return Err(Error::custom(format!(
+                                        "duplicate 'value' in {tag_name} annotation"
+                                    )));
+                                }
+                                let s = if let Some(s) = parsed_str {
+                                    s
+                                } else if let Some(raw_val) = buffered_value {
+                                    String::deserialize(raw_val).map_err(Error::custom)?
+                                } else {
+                                    return Err(Error::custom(format!(
+                                        "{tag_name} annotation object is missing 'value'"
+                                    )));
+                                };
+                                let v = if tag_name == "irdi" {
+                                    AnnotationValue::Irdi(s)
+                                } else {
+                                    AnnotationValue::QudtUri(s)
+                                };
+                                Ok(AnnotationListItem(Some(v)))
                             }
-                            if let Some(raw_val) = buffered_value {
-                                let props = UniqueRelPropsMap::deserialize(raw_val)
-                                    .map_err(Error::custom)?;
-                                return Ok(AnnotationListItem(Some(RelPropertiesAnnotation(
-                                    props.0,
-                                ))));
-                            }
-                            return Err(Error::custom(
-                                "relationship_properties annotation object is missing 'value'",
-                            ));
+                            _ => Ok(AnnotationListItem(None)),
                         }
-
-                        Ok(AnnotationListItem(None))
                     }
                 }
 
@@ -199,21 +237,40 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
                 A: MapAccess<'de>,
             {
                 let mut relationship_properties = None;
+                let mut irdi = None;
+                let mut qudt_uri = None;
                 while let Some(key) = map.next_key::<String>()? {
-                    if key == "relationship_properties" {
-                        if relationship_properties.is_some() {
-                            return Err(Error::custom(
-                                "duplicate 'relationship_properties' annotation",
-                            ));
+                    match key.as_str() {
+                        "relationship_properties" => {
+                            if relationship_properties.is_some() {
+                                return Err(Error::custom(
+                                    "duplicate 'relationship_properties' annotation",
+                                ));
+                            }
+                            relationship_properties =
+                                Some(map.next_value::<RelPropertiesAnnotation>()?);
                         }
-                        relationship_properties =
-                            Some(map.next_value::<RelPropertiesAnnotation>()?);
-                    } else {
-                        let _ = map.next_value::<IgnoredAny>()?;
+                        "irdi" => {
+                            if irdi.is_some() {
+                                return Err(Error::custom("duplicate 'irdi' annotation"));
+                            }
+                            irdi = Some(map.next_value::<String>()?);
+                        }
+                        "qudt_uri" => {
+                            if qudt_uri.is_some() {
+                                return Err(Error::custom("duplicate 'qudt_uri' annotation"));
+                            }
+                            qudt_uri = Some(map.next_value::<String>()?);
+                        }
+                        _ => {
+                            let _ = map.next_value::<IgnoredAny>()?;
+                        }
                     }
                 }
                 Ok(LinkMlAnnotations {
                     relationship_properties,
+                    irdi,
+                    qudt_uri,
                 })
             }
 
@@ -222,18 +279,37 @@ impl<'de> Deserialize<'de> for LinkMlAnnotations {
                 A: SeqAccess<'de>,
             {
                 let mut relationship_properties = None;
+                let mut irdi = None;
+                let mut qudt_uri = None;
                 while let Some(item) = seq.next_element::<AnnotationListItem>()? {
-                    if let Some(rel_props) = item.0 {
-                        if relationship_properties.is_some() {
-                            return Err(Error::custom(
-                                "duplicate 'relationship_properties' annotation",
-                            ));
+                    match item.0 {
+                        Some(AnnotationValue::RelProps(rel_props)) => {
+                            if relationship_properties.is_some() {
+                                return Err(Error::custom(
+                                    "duplicate 'relationship_properties' annotation",
+                                ));
+                            }
+                            relationship_properties = Some(rel_props);
                         }
-                        relationship_properties = Some(rel_props);
+                        Some(AnnotationValue::Irdi(v)) => {
+                            if irdi.is_some() {
+                                return Err(Error::custom("duplicate 'irdi' annotation"));
+                            }
+                            irdi = Some(v);
+                        }
+                        Some(AnnotationValue::QudtUri(v)) => {
+                            if qudt_uri.is_some() {
+                                return Err(Error::custom("duplicate 'qudt_uri' annotation"));
+                            }
+                            qudt_uri = Some(v);
+                        }
+                        None => {}
                     }
                 }
                 Ok(LinkMlAnnotations {
                     relationship_properties,
+                    irdi,
+                    qudt_uri,
                 })
             }
         }

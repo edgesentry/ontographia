@@ -1,11 +1,13 @@
 use ontographia_core::com::{
-    CanonicalOntology, ClassDef, PropertyDef, RelDef, RelDirection, SourceMetadata,
+    CanonicalOntology, ClassDef, PropertyDef, RelDef, RelDirection, SourceMetadata, UnitMetadata,
 };
 use ontographia_core::error::{OntographiaError, Result};
 
 use crate::registry::OntologyAdapter;
 
-use super::rel_properties::{convert_rel_properties, linkml_range_to_datatype, merge_rel_properties};
+use super::rel_properties::{
+    convert_rel_properties, linkml_range_to_datatype, merge_rel_properties,
+};
 use super::schema::LinkMlSchema;
 
 pub struct LinkMlAdapter;
@@ -93,6 +95,8 @@ impl OntologyAdapter for LinkMlAdapter {
                 iri: schema.prefixes.get("linkml").map(|_| name.clone()),
                 super_classes: class.is_a.clone().into_iter().collect(),
                 description: class.description.clone(),
+                irdi: class.annotations.irdi.clone(),
+                exact_mappings: class.exact_mappings.clone(),
             });
 
             for slot_name in &class.slots {
@@ -132,6 +136,20 @@ impl OntologyAdapter for LinkMlAdapter {
                                 usage.and_then(|u| u.key).or(slot.key).unwrap_or(false);
                             let identifier = effective_identifier || effective_key;
                             let unique = identifier;
+                            let qudt_uri = slot
+                                .unit
+                                .as_ref()
+                                .and_then(|u| u.annotations.qudt_uri.clone())
+                                .or_else(|| slot.annotations.qudt_uri.clone());
+                            let ucum_code = slot.unit.as_ref().and_then(|u| u.ucum_code.clone());
+                            let unit = if qudt_uri.is_some() || ucum_code.is_some() {
+                                Some(UnitMetadata {
+                                    qudt_uri,
+                                    ucum_code,
+                                })
+                            } else {
+                                None
+                            };
                             properties.push(PropertyDef {
                                 name: slot_name.clone(),
                                 iri: slot.slot_uri.clone(),
@@ -140,6 +158,9 @@ impl OntologyAdapter for LinkMlAdapter {
                                 required: slot.required.unwrap_or(false),
                                 unique,
                                 identifier,
+                                unit,
+                                irdi: slot.annotations.irdi.clone(),
+                                exact_mappings: slot.exact_mappings.clone(),
                             });
                         }
                     }

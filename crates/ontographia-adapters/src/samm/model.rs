@@ -33,6 +33,8 @@ pub(super) struct CharEntry {
 pub(super) enum CharKind {
     /// Standard characteristic with a fixed scalar datatype.
     FixedScalar(Datatype),
+    /// `samm-c:UnitReference` — IRI scalar with optional `samm-c:unit` metadata.
+    UnitReference,
     /// `samm-c:Code` — datatype from its `samm:dataType`.
     Code,
     /// `samm-c:Enumeration` / `samm-c:State` — allowed values.
@@ -56,7 +58,7 @@ pub(super) fn standard_kind(local: &str) -> CharKind {
         "Text" | "Locale" | "Language" => CharKind::FixedScalar(Datatype::String),
         "Boolean" => CharKind::FixedScalar(Datatype::Boolean),
         "Timestamp" => CharKind::FixedScalar(Datatype::DateTime),
-        "UnitReference" => CharKind::FixedScalar(Datatype::Iri),
+        "UnitReference" => CharKind::UnitReference,
         "Code" => CharKind::Code,
         "Enumeration" | "State" => CharKind::Enumeration,
         "SingleEntity" => CharKind::SingleEntity,

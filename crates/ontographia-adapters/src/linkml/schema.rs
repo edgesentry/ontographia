@@ -30,6 +30,10 @@ pub(super) struct LinkMlClass {
     pub(super) slot_usage: Option<IndexMap<String, Option<LinkMlSlotUsage>>>,
     #[serde(default)]
     pub(super) description: Option<String>,
+    #[serde(default)]
+    pub(super) exact_mappings: Vec<String>,
+    #[serde(default)]
+    pub(super) annotations: LinkMlAnnotations,
 }
 
 /// Only `annotations.relationship_properties`, `identifier`, and `key` are read
@@ -84,6 +88,14 @@ impl<'de> Deserialize<'de> for UniqueClasses {
     }
 }
 
+#[derive(Debug, Default, Deserialize)]
+pub(super) struct LinkMlUnit {
+    #[serde(default)]
+    pub(super) ucum_code: Option<String>,
+    #[serde(default)]
+    pub(super) annotations: LinkMlAnnotations,
+}
+
 #[derive(Debug, Deserialize)]
 #[allow(dead_code)]
 pub(super) struct LinkMlSlot {
@@ -99,6 +111,10 @@ pub(super) struct LinkMlSlot {
     pub(super) multivalued: Option<bool>,
     #[serde(default)]
     pub(super) slot_uri: Option<String>,
+    #[serde(default)]
+    pub(super) unit: Option<LinkMlUnit>,
+    #[serde(default)]
+    pub(super) exact_mappings: Vec<String>,
     #[serde(default)]
     pub(super) annotations: LinkMlAnnotations,
 }
