@@ -74,9 +74,33 @@ python scripts/neo4j_integration_test.py
 
 - **Unit tests** in `ontographia-core` and adapter modules.
 - **Integration tests** in `crates/ontographia-adapters/tests/integration.rs`.
-- **CI**: `.github/workflows/ci.yml` — do not disable without reason.
+- **CI**: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — do not disable without reason.
 
-When changing emitters or validation, run `cargo test --workspace`.
+### Local verification (pre-push)
+
+Run Rust / repo-wide checks matching [`.github/workflows/ci.yml`](.github/workflows/ci.yml) before pushing:
+
+```bash
+python3 scripts/check_file_size.py   # 800-line source file limit
+cargo test --workspace
+bash scripts/test-version-sync.sh
+cargo clippy --workspace --all-targets -- -D warnings
+bash scripts/cli_smoke_test.sh
+```
+
+When Python files or bindings change, also run:
+
+```bash
+uv sync --group dev
+uv run pytest tests/python/test_file_size_limit.py tests/python/llm tests/python/mcp tests/python/cli -q
+```
+
+## Contribution guardrails
+
+- **Keep changes minimal:** Limit edits strictly to what the task or issue requires.
+- **Protect CI workflows:** Do not modify `.github/workflows/` without explicit human approval.
+- **Branching and PRs:** Never push directly to `main`. Create a feature branch from `main` and open **Draft PRs only** (`gh pr create --draft`).
+- **No privileged actions:** Never merge a PR, mark a Draft PR ready for review, close or delete issues/PRs, edit labels, create releases, or change repository settings or secrets.
 
 ## Out of scope for agents (unless explicitly requested)
 
